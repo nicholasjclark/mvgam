@@ -7,6 +7,33 @@
   [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and
   [`conditional_effects()`](https://paulbuerkner.com/brms/reference/conditional_effects.brmsfit.html).
   The marginaleffects functions take it too
+- A
+  [`beta_nb()`](https://nicholasjclark.github.io/mvgam/reference/beta_nb.md)
+  response with a lower [`trunc()`](https://rdrr.io/r/base/Round.html)
+  bound alone, or with right censoring, made
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
+  [`loo()`](https://mc-stan.org/loo/reference/loo.html) and
+  [`residuals()`](https://rdrr.io/r/stats/residuals.html) loop forever.
+  They now return
+  ([\#129](https://github.com/nicholasjclark/mvgam/issues/129),
+  [@chenyangsu](https://github.com/chenyangsu))
+- `posterior_epred()` of a truncated count response evaluates each count
+  once. A heavy-tailed
+  [`beta_nb()`](https://nicholasjclark.github.io/mvgam/reference/beta_nb.md)
+  mean that ran for minutes takes under a second
+- The mass functions of three families give an infinite or out-of-range
+  count zero probability. COM-Poisson and
+  [`beta_nb()`](https://nicholasjclark.github.io/mvgam/reference/beta_nb.md)
+  returned `NaN` for an infinite count.
+  [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md)
+  indexed past its lookup table for a count outside its trials
+- The
+  [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md)
+  distribution function sums each tail on its own. Its upper tail was
+  one minus the lower, which gave `NaN` for a bound far above the mean
+- Hurdle Poisson and negative binomial means stay finite as `mu`
+  approaches zero. The inverse cloglog link keeps its precision for a
+  predictor below -30, where it returned zero or a rounded value
 
 ## mvgam 2.0.0
 
