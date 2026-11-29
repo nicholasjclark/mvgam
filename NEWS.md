@@ -1,7 +1,7 @@
 # mvgam (development version)
 
 * `dpar` returns a distributional parameter, such as `sigma` in `bf(y ~ x, sigma ~ z)`, from `posterior_epred()`, `fitted()` and `conditional_effects()`. The marginaleffects functions take it too
-* A `beta_nb()` response with a lower `trunc()` bound alone, or with right censoring, made `log_lik()`, `loo()` and `residuals()` loop forever. They now return (#129, @chenyangsu)
+* A `beta_nb()` response with a lower `trunc()` bound alone, or with right censoring, made `log_lik()`, `loo()` and `residuals()` loop forever. They now return (thanks to @chenyangsu #129)
 * `posterior_epred()` of a truncated count response evaluates each count once. A heavy-tailed `beta_nb()` mean that ran for minutes takes under a second
 * The mass functions of three families give an infinite or out-of-range count zero probability. COM-Poisson and `beta_nb()` returned `NaN` for an infinite count. `com_binomial()` indexed past its lookup table for a count outside its trials
 * The `com_binomial()` distribution function sums each tail on its own. Its upper tail was one minus the lower, which gave `NaN` for a bound far above the mean
