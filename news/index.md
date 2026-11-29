@@ -14,9 +14,9 @@
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
   [`loo()`](https://mc-stan.org/loo/reference/loo.html) and
   [`residuals()`](https://rdrr.io/r/stats/residuals.html) loop forever.
-  They now return
-  ([\#129](https://github.com/nicholasjclark/mvgam/issues/129),
-  [@chenyangsu](https://github.com/chenyangsu))
+  They now return (thanks to
+  [@chenyangsu](https://github.com/chenyangsu)
+  [\#129](https://github.com/nicholasjclark/mvgam/issues/129))
 - `posterior_epred()` of a truncated count response evaluates each count
   once. A heavy-tailed
   [`beta_nb()`](https://nicholasjclark.github.io/mvgam/reference/beta_nb.md)
