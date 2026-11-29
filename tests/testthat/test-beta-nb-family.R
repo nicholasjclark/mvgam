@@ -146,11 +146,14 @@ test_that("pbeta_nb_mvgam() has no mass below zero", {
   )
   expect_equal(mvgam:::pbeta_nb_mvgam(-1, 5, 2, 2), 0)
   expect_equal(mvgam:::dbeta_nb_mvgam(c(-1, 1.5, Inf), 5, 2, 2), c(0, 0, 0))
-  # Clamping accumulated log-CDF at 0 keeps the upper tail finite in the far right tail
+  # The upper tail is one minus the accumulated distribution function.
+  # Far out the accumulated value rounds to one, a hair above it before
+  # the clamp, and the upper tail is zero where `log1mexp()` would give
+  # NaN. The true log tail here is about -39.9. The Stan lccdf rounds to
+  # zero there too.
   far <- mvgam:::pbeta_nb_mvgam(5000, 1, 2, 5, lower.tail = FALSE,
                                 log.p = TRUE)
-  expect_false(is.nan(far))
-  expect_true(far <= 0)
+  expect_identical(far, -Inf)
 })
 
 test_that("pbeta_nb_mvgam() equals the mass function at zero", {

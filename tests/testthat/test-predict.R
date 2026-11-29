@@ -406,6 +406,11 @@ test_that("posterior_epred_hurdle_poisson computes E[Y|Y>0] * P(Y>0)", {
   # E[Y] = mu / (1 - exp(-mu)) * (1 - hu)
   expected <- mu / (1 - exp(-mu)) * (1 - hu)
   expect_equal(result, expected)
+  # As mu falls to zero a nonzero count is almost surely a one. Both
+  # hurdle counts then have mean 1 - hu, where `1 - P(0)` rounds to zero.
+  tiny <- list(dpars = list(mu = 1e-17, hu = 0.25, shape = 2))
+  expect_equal(posterior_epred_hurdle_poisson(tiny), 0.75)
+  expect_equal(posterior_epred_hurdle_negbinomial(tiny), 0.75)
 })
 
 test_that("posterior_epred_hurdle_negbinomial uses shape parameter", {
@@ -635,6 +640,26 @@ test_that("a truncated mean is the mean of the truncated law", {
   expect_equal(counts[1L], sum(ys * dpois(ys, 3)) / (1 - ppois(1, 3)))
   expect_equal(counts[2L], sum(1:4 * dpois(1:4, 3)) /
                  (ppois(4, 3) - ppois(0, 3)))
+  # A bound far in the tail leaves the window under 1e-6 of the mass.
+  # Its mean is summed upward instead of taken as a complement.
+  far <- truncated_family_mean(poisson(), matrix(log(3)), list(), NULL,
+                               lb = 20, ub = Inf)
+  ys <- 20:80
+  expect_equal(c(far), sum(ys * dpois(ys, 3)) /
+                 ppois(19, 3, lower.tail = FALSE))
+  # A heavy beta-NB tail needs no sum above the bound. Zero truncation
+  # divides the mean by the probability of a nonzero count.
+  nb_pars <- list(shape = matrix(2), mtail = matrix(0.5))
+  zero_trunc <- truncated_family_mean(beta_nb(), matrix(log(5)), nb_pars,
+                                      NULL, lb = 1, ub = Inf)
+  expect_equal(c(zero_trunc), 5 / (1 - dbeta_nb_mvgam(0, 5, 2, 0.5)))
+  # A sum that would run past its limit is refused
+  spec <- family_dist_spec("poisson", "log", matrix(log(3)), list(), NULL)
+  expect_error(
+    count_truncated_mean(spec, matrix(log(3)), list(lo = 19, hi = Inf),
+                         mean = matrix(3), max_terms = 3L),
+    "needs over 3 terms"
+  )
 
   expect_error(
     truncated_family_mean(

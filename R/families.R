@@ -4434,19 +4434,19 @@ attach_family_stanvars <- function(stanvars, families) {
 
 #' COM-Binomial PMF on the support `0:T` for a single (mu, nu, T)
 #'
-#' Returns a `T + 1` vector of probabilities. Used by `.cmb_cdf`
-#' for the Dunn-Smyth residual quantile computation. Vector hot
-#' paths (mean / var / pmf summed log densities / random draws)
-#' use the dedicated `*_vec` helpers below; this scalar form
-#' exists for the per-observation CDF loop where vectorising over
-#' the support is the right granularity.
+#' Returns a `T + 1` vector of probabilities, or of their logs with
+#' `log = TRUE`. `pcmb()` sums its tails from the logs. The mean, the
+#' variance, the log densities and the draws use the `*_vec` helpers
+#' below, vectorised over observations. This scalar form serves a loop
+#' over observations, each vectorised over its support.
 #' @noRd
-cmb_pmf <- function(mu, nu, T) {
+cmb_pmf <- function(mu, nu, T, log = FALSE) {
   theta <- qlogis(mu)
   lc <- .cmb_lchoose(T)
   x <- 0:T
   lw <- nu * lc + theta * x
-  exp(lw - log_sum_exp(lw))
+  lp <- lw - log_sum_exp(lw)
+  if (log) lp else exp(lp)
 }
 
 
@@ -4530,25 +4530,6 @@ rcmb_vec <- function(mu, nu, T) {
 }
 
 
-#' COM-Binomial CDF `P(X <= q)`, one element per observation
-#'
-#' A quantile below zero has no mass. The randomised quantile
-#' residual of `y = 0` asks for `P(X <= -1)` as its lower bound and
-#' gets 0, giving the interval `[0, P(Y = 0)]`. A missing quantile
-#' gives a missing probability, as the distribution functions in
-#' stats do. A missing response then leaves its residual missing.
-#' @noRd
-.cmb_cdf <- function(q, mu, nu, size) {
-  vapply(seq_along(q), function(i) {
-    if (is.na(q[i])) return(NA_real_)
-    kk <- floor(q[i] + 1e-9)
-    if (kk < 0) return(0)
-    if (kk >= size[i]) return(1)
-    sum(cmb_pmf(mu[i], nu[i], size[i])[seq_len(kk + 1L)])
-  }, numeric(1))
-}
-
-
 #' Compound Poisson-gamma distribution and density for `tweedie()`
 #'
 #' A Tweedie with `1 < p < 2` is a Poisson sum of gamma variates, so
@@ -4621,11 +4602,12 @@ dtweedie_cpg <- function(x, power, mu, phi, log = FALSE) {
 #'
 #' `family_dist_spec()` names one R distribution per family and hands
 #' its callers a `p` and a `d` for it. COM-binomial has neither in
-#' base R. The two vectorised kernels the package already carries are
-#' given those signatures here: `.cmb_cdf()` for the distribution and
-#' `cmb_lpmf_vec()` for the density. That makes `com_binomial()`
-#' reachable from every consumer of the spec. Those consumers include the
-#' randomised quantile residual and the `cens()` and `trunc()` terms.
+#' base R. These two give the package's kernels those signatures.
+#' `pcmb()` sums the masses of `cmb_pmf()` tail by tail through
+#' `bounded_count_cdf()`. `dcmb()` calls `cmb_lpmf_vec()`. That makes
+#' `com_binomial()` reachable from every consumer of the spec. Those
+#' consumers include the randomised quantile residual and the `cens()`
+#' and `trunc()` terms.
 #'
 #' @param q,x Quantile, recycled against the parameters.
 #' @param mu Numeric vector on the probability scale.
@@ -4635,20 +4617,26 @@ dtweedie_cpg <- function(x, power, mu, phi, log = FALSE) {
 #' @return Numeric vector the length of the recycled arguments.
 #' @noRd
 pcmb <- function(q, mu, nu, size, lower.tail = TRUE, log.p = FALSE) {
-  n <- max(length(q), length(mu), length(nu), length(size))
-  p <- .cmb_cdf(rep_len(q, n), mu = rep_len(mu, n),
-                nu = rep_len(nu, n), size = rep_len(size, n))
-  if (!lower.tail) p <- 1 - p
-  if (log.p) log(p) else p
+  a <- recycle_args(q = q, mu = mu, nu = nu, size = size)
+  bounded_count_cdf(a$q, a$size, function(i) {
+    cmb_pmf(a$mu[i], a$nu[i], a$size[i], log = TRUE)
+  }, lower.tail = lower.tail, log.p = log.p)
 }
 
 
 #' @rdname pcmb
 #' @noRd
 dcmb <- function(x, mu, nu, size, log = FALSE) {
-  n <- max(length(x), length(mu), length(nu), length(size))
-  ld <- cmb_lpmf_vec(rep_len(x, n), mu = rep_len(mu, n),
-                     nu = rep_len(nu, n), T = rep_len(size, n))
+  a <- recycle_args(x = x, mu = mu, nu = nu, size = size)
+  # The kernel indexes a table of `lchoose(size, 0:size)` by the count.
+  # A value outside `0:size` has no mass and stays out of the table.
+  ok <- in_count_support(a$x, a$size)
+  ld <- rep(-Inf, length(a$x))
+  ld[is.na(a$x)] <- NA_real_
+  if (any(ok)) {
+    ld[ok] <- cmb_lpmf_vec(a$x[ok], mu = a$mu[ok], nu = a$nu[ok],
+                           T = a$size[ok])
+  }
   if (log) ld else exp(ld)
 }
 

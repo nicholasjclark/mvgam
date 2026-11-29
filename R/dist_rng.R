@@ -3,6 +3,23 @@
 # families. brms does not export the equivalent generators. The
 # COM-Poisson kernels are in R/dist_com_poisson.R.
 
+
+#' Whether each value is a count a discrete distribution can take
+#'
+#' Every mass function of the package gives a value outside this
+#' support a probability of zero. A missing value lies outside it. Each
+#' mass function returns `NA` for a missing value.
+#'
+#' @param x Numeric values
+#' @param size Largest count in the support, recycled with `x`
+#' @return Logical vector along `x`
+#' @noRd
+in_count_support <- function(x, size = Inf) {
+  !is.na(x) & is.finite(x) & x >= 0 & x == floor(x) & !is.na(size) &
+    x <= size
+}
+
+
 # Draw `n` values from the discrete Weibull distribution in the
 # (mu, shape) parameterisation, where P(Y >= y) = mu ^ (y ^ shape),
 # via inverse-CDF sampling.
@@ -30,15 +47,20 @@ rbeta_nb_mvgam <- function(n, mu, shape, mtail) {
 # Beta negative binomial mass function under the same
 # parameterisation, the density `family_dist_spec()` names for
 # `beta_nb()`. Written with `lbeta()` so the Gamma-function ratio stays
-# on the log scale for large counts. A count below zero has no mass.
+# on the log scale for large counts. A value outside the counts has no
+# mass.
 dbeta_nb_mvgam <- function(x, mu, shape, mtail, log = FALSE) {
-  alpha <- 1 + mtail
-  beta <- mu * mtail / shape
-  x_safe <- x
-  x_safe[!is.na(x) & (!is.finite(x) | x < 0)] <- 0
-  out <- lgamma(x_safe + shape) - lgamma(x_safe + 1) - lgamma(shape) +
-    lbeta(beta + x_safe, alpha + shape) - lbeta(beta, alpha)
-  out[!is.na(x) & (!is.finite(x) | x < 0 | x != floor(x))] <- -Inf
+  a <- recycle_args(x = x, mu = mu, shape = shape, mtail = mtail)
+  ok <- in_count_support(a$x)
+  # Outside the support the formula is evaluated at zero and discarded,
+  # which keeps `lgamma()` from an infinite or negative argument. A
+  # missing value passes through as `NA`.
+  x <- ifelse(ok | is.na(a$x), a$x, 0)
+  alpha <- 1 + a$mtail
+  beta <- a$mu * a$mtail / a$shape
+  out <- lgamma(x + a$shape) - lgamma(x + 1) - lgamma(a$shape) +
+    lbeta(beta + x, alpha + a$shape) - lbeta(beta, alpha)
+  out[!ok & !is.na(a$x)] <- -Inf
   if (log) out else exp(out)
 }
 

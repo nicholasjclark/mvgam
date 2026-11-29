@@ -26,14 +26,23 @@ com_poisson_controls <- function() {
 #' @return `NULL`, invisibly
 #' @noRd
 assert_com_poisson_pars <- function(mu, shape) {
-  bad <- c(!is.finite(mu) | mu <= 0, !is.finite(shape) | shape <= 0)
-  if (any(bad, na.rm = TRUE)) {
+  # A missing value fails `is.finite()` and is refused with the rest
+  offending <- function(name, value) {
+    bad <- which(!is.finite(value) | value <= 0)
+    if (!length(bad)) return(NULL)
+    first <- format(value[bad[1L]])
+    if (length(bad) == 1L) {
+      paste0("'", name, "' has 1 invalid value: ", first, ".")
+    } else {
+      paste0("'", name, "' has ", length(bad),
+             " invalid values, starting with ", first, ".")
+    }
+  }
+  details <- c(offending("mu", mu), offending("shape", shape))
+  if (length(details)) {
     stop(insight::format_error(c(
       "COM-Poisson needs a finite positive 'mu' and 'shape'.",
-      x = paste0("Got 'mu' in [", format(min(mu, na.rm = TRUE)), ", ",
-                 format(max(mu, na.rm = TRUE)), "] and 'shape' in [",
-                 format(min(shape, na.rm = TRUE)), ", ",
-                 format(max(shape, na.rm = TRUE)), "].")
+      stats::setNames(details, rep("x", length(details)))
     )), call. = FALSE)
   }
   invisible(NULL)
@@ -269,7 +278,7 @@ mean_com_poisson <- function(mu, shape, approx = TRUE) {
 
 #' COM-Poisson probability mass function
 #'
-#' A value that is negative or not whole has no mass.
+#' A value outside the counts has no mass.
 #'
 #' @param x Numeric values
 #' @param mu,shape Parameters, recycled with `x`
@@ -277,13 +286,14 @@ mean_com_poisson <- function(mu, shape, approx = TRUE) {
 #' @return Numeric vector along the recycled arguments
 #' @noRd
 dcom_poisson_mvgam <- function(x, mu, shape, log = FALSE) {
-  n <- max(length(x), length(mu), length(shape))
-  x <- rep_len(x, n)
-  mu <- rep_len(mu, n)
-  shape <- rep_len(shape, n)
-  out <- com_poisson_log_weight(pmax(x, 0), log(mu), shape) -
-    com_poisson_normaliser(mu, shape)$log_z
-  out[!is.na(x) & (x < 0 | x != floor(x))] <- -Inf
+  a <- recycle_args(x = x, mu = mu, shape = shape)
+  ok <- in_count_support(a$x)
+  # The weight is evaluated at zero outside the support and discarded.
+  # An infinite count would otherwise give `Inf - Inf`.
+  x <- ifelse(ok | is.na(a$x), a$x, 0)
+  out <- com_poisson_log_weight(x, log(a$mu), a$shape) -
+    com_poisson_normaliser(a$mu, a$shape)$log_z
+  out[!ok & !is.na(a$x)] <- -Inf
   if (log) out else exp(out)
 }
 

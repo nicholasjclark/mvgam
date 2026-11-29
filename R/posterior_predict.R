@@ -125,7 +125,7 @@ dbeta_binomial_mvgam <- function(x, size, mu, phi, log = FALSE) {
   a <- recycle_args(x = x, size = size, mu = mu, phi = phi)
   ld <- rep(-Inf, length(a$x))
   ld[is.na(a$x) | is.na(a$size) | is.na(a$mu) | is.na(a$phi)] <- NA_real_
-  ok <- !is.na(ld) & a$x >= 0 & a$x <= a$size & a$x == floor(a$x)
+  ok <- !is.na(ld) & in_count_support(a$x, a$size)
   x <- a$x[ok]
   size <- a$size[ok]
   shape1 <- a$mu[ok] * a$phi[ok]
@@ -140,17 +140,46 @@ dbeta_binomial_mvgam <- function(x, size, mu, phi, log = FALSE) {
 #' @noRd
 pbeta_binomial_mvgam <- function(q, size, mu, phi, lower.tail = TRUE,
                                  log.p = FALSE) {
+  a <- recycle_args(q = q, size = size, mu = mu, phi = phi)
+  bounded_count_cdf(a$q, a$size, function(i) {
+    dbeta_binomial_mvgam(0:a$size[i], a$size[i], a$mu[i], a$phi[i],
+                         log = TRUE)
+  }, lower.tail = lower.tail, log.p = log.p)
+}
+
+
+#' Distribution function of a count on `0:size`, tail by tail
+#'
+#' Each tail is the log of the sum of its own masses. A far tail then
+#' keeps its precision, which `1 - p` would lose. A missing quantile or
+#' parameter gives `NA`, as the distribution functions in stats do. A
+#' quantile is floored to a count after a `1e-9` allowance for rounding
+#' below a whole number.
+#'
+#' @param q Numeric quantiles
+#' @param size Largest counts, one per element of `q`
+#' @param log_pmf Function of an element's index returning the log
+#'   masses of `0:size` for that element
+#' @param lower.tail Logical. `P(Y <= q)` when `TRUE`, `P(Y > q)`
+#'   otherwise.
+#' @param log.p Logical. Return the log of the value?
+#' @return Numeric vector along `q`
+#' @noRd
+bounded_count_cdf <- function(q, size, log_pmf, lower.tail, log.p) {
+  checkmate::assert_numeric(q)
+  checkmate::assert_numeric(size, len = length(q))
+  checkmate::assert_function(log_pmf)
   checkmate::assert_flag(lower.tail)
   checkmate::assert_flag(log.p)
-  a <- recycle_args(q = q, size = size, mu = mu, phi = phi)
-  lp <- vapply(seq_along(a$q), function(i) {
-    if (anyNA(c(a$q[i], a$size[i], a$mu[i], a$phi[i]))) return(NA_real_)
-    k <- floor(a$q[i])
+  lp <- vapply(seq_along(q), function(i) {
+    if (is.na(q[i]) || is.na(size[i])) return(NA_real_)
+    masses <- log_pmf(i)
+    if (anyNA(masses)) return(NA_real_)
+    k <- floor(q[i] + 1e-9)
     from <- if (lower.tail) 0 else max(k + 1, 0)
-    to <- if (lower.tail) min(k, a$size[i]) else a$size[i]
+    to <- if (lower.tail) min(k, size[i]) else size[i]
     if (to < from) return(-Inf)
-    log_sum_exp(dbeta_binomial_mvgam(from:to, a$size[i], a$mu[i],
-                                     a$phi[i], log = TRUE))
+    log_sum_exp(masses[seq(from, to) + 1L])
   }, numeric(1L))
   if (log.p) lp else exp(lp)
 }
@@ -870,7 +899,8 @@ inv_link <- function(x, link) {
     probit = stats::pnorm(x),
     probit_approx = stats::pnorm(x),
     cauchit = stats::pcauchy(x),
-    cloglog = 1 - exp(-exp(x)),
+    # `1 - exp(-exp(x))` rounds to zero from about x = -37.5 down
+    cloglog = -expm1(-exp(x)),
     softplus = log1p_exp(x),
     squareplus = (x + sqrt(x^2 + 4)) / 2,
     softit = {

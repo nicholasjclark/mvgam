@@ -71,6 +71,7 @@ test_that("the COM-Poisson normaliser and mean match a brute-force sum", {
   expect_true(com_poisson_use_gaunt(log(300), 1.7))
   expect_identical(mean_com_poisson(1.2, 1), 1.2)
   expect_error(mean_com_poisson(3, 0), "finite positive 'mu' and 'shape'")
+  expect_error(mean_com_poisson(NA, 1), "'mu' has 1 invalid value: NA")
 })
 
 

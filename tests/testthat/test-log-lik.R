@@ -384,6 +384,17 @@ test_that("the COM-binomial distribution function is the binomial at nu = 1", {
       )
     }
   }
+  # Far in the upper tail `1 - P(Y <= q)` rounds to zero. The tail is
+  # summed on its own.
+  expect_equal(
+    mvgam:::pcmb(45, 0.05, nu = 1, size = 60, lower.tail = FALSE,
+                 log.p = TRUE),
+    stats::pbinom(45, 60, 0.05, lower.tail = FALSE, log.p = TRUE)
+  )
+  # The mass function covers the same values, those outside 0:size
+  # included
+  expect_equal(mvgam:::dcmb(q, mu, nu = 1, size = 5),
+               stats::dbinom(q, 5, mu))
 })
 
 

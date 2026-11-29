@@ -382,21 +382,26 @@ truncated_dist_draws <- function(spec, cells, lb, ub, discrete) {
 #'
 #' @param spec Distribution spec from `family_dist_spec()`
 #' @param linpred Numeric linear predictor matrix, one row per draw
-#' @param y Numeric responses, one per observation or a single value
-#' @return Numeric matrix with dimensions `[ndraws, nobs]`
+#' @param y Numeric responses, one per column of `cols` or a single
+#'   value
+#' @param cols Integer observations to evaluate, all by default
+#' @return Numeric matrix with dimensions `[ndraws, length(cols)]`
 #' @noRd
-dist_log_density <- function(spec, linpred, y) {
+dist_log_density <- function(spec, linpred, y,
+                             cols = seq_len(ncol(linpred))) {
   checkmate::assert_list(spec)
   checkmate::assert_matrix(linpred)
-  n <- ncol(linpred)
-  y <- if (length(y) == 1L) rep(y, n) else y
+  checkmate::assert_integerish(cols, lower = 1L, upper = ncol(linpred),
+                               any.missing = FALSE)
+  y <- if (length(y) == 1L) rep(y, length(cols)) else y
+  checkmate::assert_numeric(y, len = length(cols))
   dfun <- dist_fun(spec$dist, "d")
-  out <- matrix(NA_real_, nrow = nrow(linpred), ncol = n)
-  for (j in seq_len(n)) {
-    std <- standardise_for_dist(y[j], spec$args(j))
+  out <- matrix(NA_real_, nrow = nrow(linpred), ncol = length(cols))
+  for (i in seq_along(cols)) {
+    std <- standardise_for_dist(y[i], spec$args(cols[i]))
     val <- do.call(dfun, c(list(std$value), std$args, list(log = TRUE)))
     # Standardising divides by the scale, which a density pays for.
-    out[, j] <- if (is.null(std$scale)) val else val - log(std$scale)
+    out[, i] <- if (is.null(std$scale)) val else val - log(std$scale)
   }
   out
 }

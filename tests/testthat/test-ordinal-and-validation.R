@@ -265,6 +265,8 @@ test_that("inv_link inverts every link brms offers", {
   expect_equal(inv_link(log(2), "softplus"), log(3))
   # `exp()` overflows past 709, where softplus is the identity.
   expect_equal(inv_link(800, "softplus"), 800)
+  # `1 - exp(-exp(-40))` rounds to zero. The probability is exp(-40).
+  expect_equal(inv_link(-40, "cloglog"), exp(-40), tolerance = 1e-12)
   x <- matrix(c(-1, 0, 1, 2), nrow = 2L)
   expect_equal(inv_link(x, "logit"), stats::plogis(x))
   expect_error(inv_link(0, "magic"), "is not supported")

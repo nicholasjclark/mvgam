@@ -683,10 +683,8 @@ family_mean_from_kernel <- function(family_name, mu, family_pars,
 #' family's partial expectation over the window is its mean times the
 #' mass of its size-biased law, which is again a gamma or a lognormal.
 #' A location-scale family's is a difference of two density values.
-#' A count family's mean is
-#' `lo + 1` plus the sum over `j` of `P(j < Y <= hi) / P(lo < Y <= hi)`,
-#' over the window `truncation_window()` gives. The sum stops once a
-#' term falls below `1e-12`.
+#' A count family's mean is a sum over its window, taken by
+#' `count_truncated_mean()`.
 #'
 #' @param family The response's family
 #' @param linpred `[ndraws x nobs]` link-scale predictor
@@ -792,19 +790,97 @@ truncated_family_mean <- function(family, linpred, family_pars, trials,
       i = "'posterior_predict()' draws within the bounds."
     )), call. = FALSE)
   }
-  cdf <- spec_cdf(spec, linpred)
-  window <- truncation_window(lb, ub, ncol(mu), discrete = TRUE)
-  # A count's support starts at zero.
+  count_truncated_mean(
+    spec, linpred,
+    window = truncation_window(lb, ub, ncol(mu), discrete = TRUE),
+    mean = compute_family_epred(linpred, family, trials, family_pars)
+  )
+}
+
+
+#' The mean of a count family truncated to a window
+#'
+#' The mean is the sum of `y * p(y)` over the window
+#' `truncation_window()` gives, divided by the window's mass. A window
+#' open above, holding at least `1e-6` of the mass, takes the sum as the
+#' untruncated mean less the sum over the counts up to its lower end.
+#' That needs one term per count below the window. The floor on the
+#' mass keeps the rounding error of the difference near `1e-10` of the
+#' mean. Every other window sums upward from its lower end, one density
+#' evaluation per count. That sum stops at the upper end, or once less
+#' than `1e-12` of the window's mass remains unsummed.
+#'
+#' @param spec Distribution spec from `family_dist_spec()`
+#' @param linpred `[ndraws x nobs]` link-scale predictor
+#' @param window List of `lo` and `hi`, one per observation, from
+#'   `truncation_window()`
+#' @param mean `[ndraws x nobs]` matrix of untruncated means
+#' @param max_terms Largest number of counts either sum takes
+#' @return `[ndraws x nobs]` matrix of truncated means
+#' @noRd
+count_truncated_mean <- function(spec, linpred, window, mean,
+                                 max_terms = 100000L) {
+  checkmate::assert_list(spec)
+  checkmate::assert_matrix(linpred)
+  checkmate::assert_list(window)
+  checkmate::assert_matrix(mean, nrows = nrow(linpred),
+                           ncols = ncol(linpred))
+  checkmate::assert_count(max_terms, positive = TRUE)
+  refuse_long_sum <- function(obs) {
+    stop(insight::format_error(c(
+      paste0("The mean of a truncated response needs over ", max_terms,
+             " terms."),
+      x = paste0("The sum for observation ", obs, " stopped at that ",
+                 "limit with mass left to add."),
+      i = "'posterior_predict()' draws within the bounds."
+    )), call. = FALSE)
+  }
+  # A count's support starts at zero
   from <- pmax(window$lo, -1)
-  log_mass <- log_interval_mass(cdf, from, window$hi)
-  out <- data2draws(from + 1, dim(mu))
-  j <- from + 1
-  while (any(j < window$hi)) {
-    j <- pmin(j, window$hi)
-    term <- exp(log_interval_mass(cdf, j, window$hi) - log_mass)
-    out <- out + term
-    if (max(term, na.rm = TRUE) < 1e-12) break
-    j <- j + 1
+  hi <- window$hi
+  log_mass <- log_interval_mass(spec_cdf(spec, linpred), from, hi)
+  out <- matrix(NA_real_, nrow(linpred), ncol(linpred))
+  # A missing mass keeps its column out of the complement
+  complement <- which(is.infinite(hi) &
+                        colSums(!(log_mass >= log(1e-6))) == 0)
+
+  if (length(complement)) {
+    top <- from[complement]
+    if (max(top) > max_terms) refuse_long_sum(complement[which.max(top)])
+    below <- matrix(0, nrow(linpred), length(complement))
+    for (y in seq_len(max(top, 0))) {
+      cols <- which(top >= y)
+      below[, cols] <- below[, cols] + y * exp(
+        dist_log_density(spec, linpred, y, complement[cols])
+      )
+    }
+    out[, complement] <- (mean[, complement, drop = FALSE] - below) /
+      exp(log_mass[, complement, drop = FALSE])
+  }
+
+  upward <- setdiff(seq_len(ncol(linpred)), complement)
+  if (length(upward)) {
+    sum_y <- matrix(0, nrow(linpred), length(upward))
+    unsummed <- matrix(1, nrow(linpred), length(upward))
+    y <- from[upward] + 1
+    active <- seq_along(upward)
+    for (step in seq_len(max_terms)) {
+      cols <- upward[active]
+      # Each count's share of the window's mass
+      share <- exp(dist_log_density(spec, linpred, y[active], cols) -
+                     log_mass[, cols, drop = FALSE])
+      sum_y[, active] <- sum_y[, active] +
+        share * rep(y[active], each = nrow(share))
+      unsummed[, active] <- unsummed[, active] - share
+      left <- apply(unsummed[, active, drop = FALSE], 2L, max)
+      # A missing share ends its column, which then stays missing
+      done <- y[active] >= hi[cols] | is.na(left) | left < 1e-12
+      y[active] <- y[active] + 1
+      active <- active[!done]
+      if (!length(active)) break
+    }
+    if (length(active)) refuse_long_sum(upward[active[1L]])
+    out[, upward] <- sum_y
   }
   out
 }
@@ -1033,14 +1109,22 @@ posterior_epred_zero_inflated_asym_laplace <- function(prep) {
 
 # --- Hurdle families ---
 
+# A hurdle mean divides the base mean by the base's probability of a
+# nonzero count. brms writes that probability as `1 - P(0)`, which
+# rounds to zero when `mu` is below about 1e-16 and makes the mean
+# infinite. `-expm1()` keeps its precision there and gives the brms
+# value elsewhere.
+
 #' @noRd
 posterior_epred_hurdle_poisson <- function(prep) {
-  with(prep$dpars, mu / (1 - exp(-mu)) * (1 - hu))
+  with(prep$dpars, mu / -expm1(-mu) * (1 - hu))
 }
 
 #' @noRd
 posterior_epred_hurdle_negbinomial <- function(prep) {
-  with(prep$dpars, mu / (1 - (shape / (mu + shape))^shape) * (1 - hu))
+  # P(0) = (shape / (mu + shape))^shape = exp(-shape * log1p(mu / shape))
+  with(prep$dpars,
+       mu / -expm1(-shape * log1p(mu / shape)) * (1 - hu))
 }
 
 #' @noRd
