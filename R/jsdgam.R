@@ -117,8 +117,8 @@
 #'   cophenetic distances are taken, or a numeric distance matrix
 #'   with row and column names matching `levels(data[[species]])`.
 #'   The distances are rescaled to a maximum of 1 and become
-#'   `loadings_prior$distances$phylo`. A tree that is not ultrametric
-#'   draws a warning once. A tree requires the \pkg{ape} package.
+#'   `loadings_prior$distances$phylo`. A tree requires the \pkg{ape}
+#'   package.
 #'   Supplying an explicit `loadings_prior` as well is refused.
 #' @param loadings_prior Optional structured prior on the loadings, as
 #'   `loadings_prior` of [mvgam()] takes it. Supplying `traits` or
@@ -405,15 +405,6 @@ jsdgam <- function(formula,
     species_levels = species_levels
   )
 
-  # A simplex family whose `formula` has no species term draws a
-  # warning. The family a univariate `bf()` names is the model's, as
-  # in `mvgam()`.
-  if (is_simplex_response_family(
-    resolve_observation_family(formula, family)$family
-  )) {
-    warn_simplex_obs_formula_lacks_species(formula, species_chr)
-  }
-
   # `trait_slopes` adds to `formula` each term's response to the traits
   # and a species deviation of each term. The coefficients and the
   # species SDs take default priors. A user prior on the same class and
@@ -646,40 +637,6 @@ copy_axis_column <- function(data, from, to, arg) {
 }
 
 
-#' Warn once when a simplex formula has no species term
-#'
-#' Without a term naming the species, every category shares each
-#' coefficient. A shared coefficient such as `b_Intercept` or `b_env`
-#' cancels from the softmax likelihood and takes its prior alone. The
-#' latent factors carry every difference among categories.
-#'
-#' @param formula The observation formula
-#' @param species_chr The user's species column
-#' @return `NULL`, invisibly
-#' @noRd
-warn_simplex_obs_formula_lacks_species <- function(formula, species_chr) {
-  if (!inherits(formula, "formula") && !inherits(formula, "brmsformula")) {
-    return(invisible(NULL))
-  }
-  rhs_formula <- obs_arm_main_formula(formula)
-  rhs_vars <- all.vars(rhs_formula[[length(rhs_formula)]])
-  if (species_chr %in% rhs_vars || "series" %in% rhs_vars) {
-    return(invisible(NULL))
-  }
-  warn_once(
-    paste0(
-      "All fixed effects in 'formula' are shared across categories. ",
-      "The factor model 'Z' will carry the per-category differentiation. ",
-      "For interpretable per-category fixed effects, consider ",
-      "'y ~ env * ", species_chr, "' or ",
-      "'y ~ 0 + ", species_chr, " + env:", species_chr, "'."
-    ),
-    "jsdgam_simplex_no_species_interaction"
-  )
-  invisible(NULL)
-}
-
-
 #' The unit and species columns a `jsdgam()` fit was given
 #'
 #' @param object A fitted `mvgam` object
@@ -889,9 +846,8 @@ build_jsdgam_loadings_prior <- function(traits,
 
 #' A phylogeny as a distance matrix over the species
 #'
-#' An `ape::phylo` tree gives its cophenetic distances, with a warning
-#' once when it is not ultrametric. A numeric matrix passes after a
-#' check of its names. `validate_pairwise_distance()` checks symmetry,
+#' An `ape::phylo` tree gives its cophenetic distances. A numeric matrix
+#' passes after a check of its names. `validate_pairwise_distance()` checks symmetry,
 #' the zero diagonal and the signs. It rescales to a maximum of 1.
 #'
 #' @param phylo An `ape::phylo` tree or a numeric distance matrix
@@ -903,18 +859,6 @@ jsdgam_phylo_to_dist <- function(phylo, species_levels) {
                               any.missing = FALSE)
   if (inherits(phylo, "phylo")) {
     insight::check_if_installed("ape")
-    if (!ape::is.ultrametric(phylo)) {
-      warn_once(
-        c(
-          paste0(
-            "Phylogeny passed to 'phylo' has unequal root-to-tip ",
-            "path lengths."
-          ),
-          i = "The cophenetic distances are rescaled to a maximum of 1."
-        ),
-        "jsdgam_non_ultrametric_phylo"
-      )
-    }
     d <- ape::cophenetic.phylo(phylo)
   } else if (is.matrix(phylo) || is.data.frame(phylo)) {
     d <- as.matrix(phylo)

@@ -289,38 +289,6 @@ test_that(
   expect_true(all(grepl("student_t\\(3, 0, 2\\.5\\)", pr$prior)))
 })
 
-test_that(
-  "warn_simplex_obs_formula_lacks_species() detects K-shared-only forms", {
-  local_verbose_warnings()
-  withr::with_envvar(c(TESTTHAT = ""), {
-    # Warns when no species term
-    expect_warning(
-      mvgam:::warn_simplex_obs_formula_lacks_species(
-        y ~ env, species_chr = "series"
-      ),
-      "shared across categories"
-    )
-    # No warn when series appears as a main effect
-    expect_no_warning(
-      mvgam:::warn_simplex_obs_formula_lacks_species(
-        y ~ env * series, species_chr = "series"
-      )
-    )
-    # No warn under brms-native form
-    expect_no_warning(
-      mvgam:::warn_simplex_obs_formula_lacks_species(
-        y ~ 0 + series + env:series, species_chr = "series"
-      )
-    )
-    # No warn when the user uses a non-default species column
-    expect_no_warning(
-      mvgam:::warn_simplex_obs_formula_lacks_species(
-        y ~ env * habitat, species_chr = "habitat"
-      )
-    )
-  })
-})
-
 test_that("build_closure_unit_arrays() returns correctly shaped arrays", {
   d <- make_nmix_data(n_unit = 4, n_visit = 3)
   arrs <- build_closure_unit_arrays(d, response_var = "y")
@@ -591,34 +559,6 @@ test_that("each nmix() variant carries its response type and cap rule", {
   ppm <- nmix("poisson_poisson")
   expect_identical(ppm$link_p, "log")
   expect_true(is.na(ppm$ub[2L]))
-})
-
-test_that("nmix('poisson_poisson') warns that intercepts alone are weak", {
-  # The data identify only lambda * p when neither formula has a
-  # covariate. Verbose warnings lift the once-per-session limit.
-  local_verbose_warnings()
-  withr::local_envvar(TESTTHAT = "")
-  set.seed(99)
-  n_unit <- 15L; n_visit <- 3L
-  d <- data.frame(
-    series = factor(rep(seq_len(n_unit), each = n_visit)),
-    time   = rep(1L, n_unit * n_visit),
-    y      = rpois(n_unit * n_visit, 2),
-    cap    = rep(20L, n_unit * n_visit)
-  )
-  prepare <- function(has_obs_covariates) {
-    prepare_closure_unit_family(
-      nmix("poisson_poisson"), data = d, response_var = "y",
-      has_obs_covariates = has_obs_covariates,
-      has_det_covariates = FALSE,
-      series_var = "series", time_var = "time"
-    )
-  }
-  expect_warning(
-    prepare(FALSE),
-    class = "nmix_poisson_poisson_intercept_only"
-  )
-  expect_no_warning(prepare(TRUE))
 })
 
 test_that("latent_N_saturation rejects non-closure-unit fits", {

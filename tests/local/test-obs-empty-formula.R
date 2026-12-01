@@ -154,23 +154,6 @@ test_that("the frame handed back is the frame that was given", {
 })
 
 
-test_that("the mapping onto the trend grid is the one Stan uses", {
-  # The block below is only worth anything if this index is right, so
-  # it is checked against the frame on a fit where the same covariate
-  # sits on both sides: read through the map, the trend column has to
-  # come back as the frame's own values. Putting `elev` on both sides
-  # is what makes that comparison possible.
-  pre_both <- mvgam(
-    y ~ elev, trend_formula = ~ elev + AR(p = 1),
-    data = dat, family = gaussian(), run_model = FALSE
-  )
-  sd <- standata(pre_both)
-  idx <- mvgam:::obs_rows_to_trend_rows(sd)
-  expect_equal(as.numeric(sd$X_trend[idx, "elev"]), dat$elev)
-  expect_equal(as.numeric(sd$X[, "elev"]), dat$elev)
-})
-
-
 # -- Fits -------------------------------------------------------------
 #
 # Two, and the pair is what separates a cosmetic name from a

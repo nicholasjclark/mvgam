@@ -147,8 +147,8 @@ deviation. See \emph{Trait-mediated responses}.}
 cophenetic distances are taken, or a numeric distance matrix
 with row and column names matching \code{levels(data[[species]])}.
 The distances are rescaled to a maximum of 1 and become
-\code{loadings_prior$distances$phylo}. A tree that is not ultrametric
-draws a warning once. A tree requires the \pkg{ape} package.
+\code{loadings_prior$distances$phylo}. A tree requires the \pkg{ape}
+package.
 Supplying an explicit \code{loadings_prior} as well is refused.}
 
 \item{loadings_prior}{Optional structured prior on the loadings, as

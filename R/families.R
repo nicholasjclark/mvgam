@@ -4316,20 +4316,6 @@ prepare_closure_unit_family <- function(family, data, response_var,
     )
   }
   family$vars <- family_vars
-  # With intercepts alone, only the extra variance of Neyman Type A
-  # counts separates the abundance from the encounter rate
-  if (identical(family_name, "nmix_poisson_poisson") &&
-      !has_obs_covariates && !has_det_covariates) {
-    warn_once(
-      c(
-        "nmix('poisson_poisson') with intercepts alone is weakly identified.",
-        x = "The data mainly identify the product of 'mu' and 'p'.",
-        i = "Add a covariate to the formula of 'mu' or of 'p'.",
-        i = "Or give one intercept an informative prior."
-      ),
-      "nmix_poisson_poisson_intercept_only"
-    )
-  }
   # Stash the arrays on the family so downstream code (predict /
   # posterior_predict / log_lik) can reuse the same closure-unit
   # grouping without re-deriving it from data.

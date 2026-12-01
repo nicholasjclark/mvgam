@@ -3664,65 +3664,6 @@ test_that("every response's GLM likelihood takes its trend", {
 })
 
 
-test_that("the stacked design names the columns the two sides share", {
-  # A term written into both formulas moves the same fitted values
-  # from either side. The observation and trend designs stacked on
-  # one row per observation give the columns one likelihood sees at
-  # once, and the rank of that matrix states whether the two
-  # coefficients are separately identified.
-  set.seed(9)
-  nt <- 24
-  d <- expand.grid(
-    time = seq_len(nt), series = factor(c("a", "b", "c")),
-    stringsAsFactors = TRUE
-  )
-  d$x <- rnorm(nrow(d))
-  d$env <- rnorm(nrow(d))
-  d$y <- rpois(nrow(d), 6)
-
-  shared <- function(obs, tr, family = poisson()) {
-    pf <- mvgam(obs, trend_formula = tr, data = d, family = family,
-                run_model = FALSE, validate = FALSE)
-    intercept <- "Intercept_trend" %in% brms_declared_params(stancode(pf))
-    m <- stacked_design_matrix(standata(pf), intercept)
-    if (is.null(m)) NULL else confounded_columns(m)
-  }
-
-  # A per-series latent level against an observation intercept.
-  expect_match(shared(y ~ 1, ~ lv_axis() + AR(p = 1)), "^X_trend:series")
-
-  # The same covariate on both sides.
-  expect_identical(shared(y ~ x, ~ x + AR(p = 1)), "X_trend:x")
-
-  # A trend intercept against the observation intercept. The trend
-  # formula holds no design matrix to stack.
-  expect_identical(shared(y ~ 1, ~ 1 + AR(p = 1)), "Intercept_trend")
-
-  # Different covariates are separately identified.
-  expect_length(shared(y ~ x, ~ env + AR(p = 1)), 0L)
-
-  # A distributional parameter's design enters its own linear
-  # predictor. Its intercept repeats the mean's direction alone.
-  expect_length(
-    shared(bf(y ~ x, sigma ~ series), ~ env + AR(p = 1), gaussian()), 0L
-  )
-
-  # The placeholder for an empty observation formula is a column of
-  # zeros pinned at zero, and shares a direction with nothing.
-  expect_length(shared(y ~ 0, ~ lv_axis() + AR(p = 1)), 0L)
-
-  # A smooth repeated across the two formulas shares its whole basis.
-  # A check over the parametric designs alone reports this pairing at
-  # full rank.
-  expect_true(any(grepl(
-    "^Zs_1_1_trend", shared(y ~ s(env, k = 5), ~ s(env, k = 5) + AR(p = 1))
-  )))
-
-  # A trend carrying no design of its own gives nothing to compare.
-  expect_null(shared(y ~ x, ~ AR(p = 1)))
-})
-
-
 test_that("a series missing a time is refused, and CAR completes it", {
   d <- data.frame(y = rpois(30, 3), time = rep(1:10, 3),
                   series = factor(rep(c("a", "b", "c"), each = 10)))

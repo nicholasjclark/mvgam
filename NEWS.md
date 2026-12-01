@@ -1,5 +1,6 @@
 # mvgam (development version)
 
+* mvgam no longer warns about a model's design: terms shared by the observation and trend formulas, a simplex `jsdgam()` formula without a species term, a phylogeny that is not ultrametric or an intercept-only `nmix("poisson_poisson")`
 * `dpar` returns a distributional parameter, such as `sigma` in `bf(y ~ x, sigma ~ z)`, from `posterior_epred()`, `fitted()` and `conditional_effects()`. The marginaleffects functions take it too
 * A `beta_nb()` response with a lower `trunc()` bound alone, or with right censoring, made `log_lik()`, `loo()` and `residuals()` loop forever. They now return (thanks to @chenyangsu #129)
 * `posterior_epred()` of a truncated count response evaluates each count once. A heavy-tailed `beta_nb()` mean that ran for minutes takes under a second
