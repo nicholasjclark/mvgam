@@ -96,6 +96,21 @@ stop(insight::format_error(c(
 - Do the work in this session. Spawn no subagents unless asked.
 - `tasks/` roadmaps are not logs. Delete an item once it is verified.
 
+## Reprexes
+
+- A reprex posted anywhere shows its results. Each claim it supports
+  gets a figure or a printed table beside the code. Code that prints
+  nothing does not support a claim.
+- Figures have labelled axes and a legend. Tables print rounded values
+  with named columns. Package startup messages are suppressed.
+- Render with `knitr` caching, one cached chunk per fit
+  (`#+ fit_name, cache = TRUE`). A later edit to the text, a figure or
+  another fit must not refit.
+- A reprex fit shows the package at its best: fast and well sampled.
+  Set priors and parameterisations (such as `centred`) that suit the
+  data. Never render a reprex with a model already known to sample
+  poorly.
+
 ## Documentation
 
 - NEWS holds one line per change against the released 1.x.
