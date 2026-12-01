@@ -202,11 +202,11 @@ response_mu <- function(resp_name) {
 response_glm_call <- function(code_lines, resp) {
   checkmate::assert_character(code_lines, min.len = 1)
   checkmate::assert_string(resp)
-  model <- find_stan_block(code_lines, "model")
+  model <- stan_block_bounds(code_lines, "model")
   if (is.null(model)) {
     return(NULL)
   }
-  span <- seq.int(model$start_idx, model$end_idx)
+  span <- seq.int(model$start, model$end)
   # A response written `y | mi()` is scored as `Yl`, its observed values
   # with the missing ones imputed
   pattern <- paste0(stan_density_call_pattern("_glm"), "\\(Yl?",

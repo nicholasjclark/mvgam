@@ -1,5 +1,6 @@
 # mvgam (development version)
 
+* A `constant()` prior holds a trend parameter at its value, as in brms. `prior(constant(1), class = sigma_trend)` fixes the latent scales of a multivariate probit
 * mvgam no longer warns about a model's design: terms shared by the observation and trend formulas, a simplex `jsdgam()` formula without a species term, a phylogeny that is not ultrametric or an intercept-only `nmix("poisson_poisson")`
 * `dpar` returns a distributional parameter, such as `sigma` in `bf(y ~ x, sigma ~ z)`, from `posterior_epred()`, `fitted()` and `conditional_effects()`. The marginaleffects functions take it too
 * A `beta_nb()` response with a lower `trunc()` bound alone, or with right censoring, made `log_lik()`, `loo()` and `residuals()` loop forever. They now return (thanks to @chenyangsu #129)

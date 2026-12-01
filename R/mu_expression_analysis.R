@@ -15,7 +15,7 @@
 #' @noRd
 extract_mu_construction <- function(stancode) {
   checkmate::assert_string(stancode, min.chars = 1L)
-  model_block <- extract_stan_block_content(stancode, "model")
+  model_block <- stan_block_text(stancode, "model")
   mu_lines <- if (!is.null(model_block)) {
     extract_mu_assignment_lines(model_block)
   }
@@ -94,7 +94,7 @@ add_glm_hidden_fixed_effects <- function(mu_lines, stancode) {
 mu_referenced_variables <- function(mu_lines, stancode) {
   checkmate::assert_character(mu_lines, any.missing = FALSE)
   checkmate::assert_string(stancode)
-  functions_block <- extract_stan_block_content(stancode, "functions")
+  functions_block <- stan_block_text(stancode, "functions")
   defined <- if (!is.null(functions_block)) {
     vapply(parse_stan_functions(functions_block), function(f) f$name,
            character(1L))

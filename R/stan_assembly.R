@@ -560,71 +560,6 @@ trend_mapping_stanvars <- function(mapping, suffix, label) {
   do.call(combine_stanvars, c(arrays, list(linear_index)))
 }
 
-#' Line bounds of a Stan program block
-#'
-#' The end line is the brace that closes the block, found by brace
-#' matching.
-#'
-#' @param code_lines Character vector of Stan code lines
-#' @param block_name Block name, such as "model" or
-#'   "transformed parameters"
-#' @return List of `start_idx` and `end_idx`, or NULL when the program
-#'   has no such block
-#' @noRd
-find_stan_block <- function(code_lines, block_name) {
-  checkmate::assert_character(code_lines, min.len = 1)
-  checkmate::assert_string(block_name)
-
-  bounds <- stan_block_bounds(code_lines, block_name)
-  if (is.null(bounds)) {
-    return(NULL)
-  }
-
-  # stan_block_bounds() ends the block at the last line when the braces
-  # do not balance. Callers here splice code into the block. Given the
-  # end of the program, a caller would write past it.
-  end_idx <- find_matching_closing_brace(code_lines, bounds$start)
-  if (is.na(end_idx)) {
-    stop(insight::format_error(c(
-      cli::format_inline("Cannot find end of {block_name} block."),
-      x = "Stan code structure is invalid or malformed."
-    )), call. = FALSE)
-  }
-
-  return(list(start_idx = bounds$start, end_idx = end_idx))
-}
-
-#' The line after which the likelihood code of a model block starts
-#'
-#' The line opening `if (!prior_only)`, or the line after it when that
-#' line opens the brace. A model block without that
-#' conditional gives its own opening line.
-#'
-#' @param code_lines Character vector of Stan code lines
-#' @param model_block_info List with `start_idx` and `end_idx` from
-#'   `find_stan_block()`
-#' @return Integer line index
-#' @noRd
-find_prior_only_insertion_point <- function(code_lines, model_block_info) {
-  checkmate::assert_character(code_lines, min.len = 1)
-  checkmate::assert_list(model_block_info, names = "named")
-  checkmate::assert_names(names(model_block_info),
-                          must.include = c("start_idx", "end_idx"))
-  checkmate::assert_int(model_block_info$start_idx, lower = 1)
-  checkmate::assert_int(model_block_info$end_idx,
-                        lower = model_block_info$start_idx)
-
-  span <- seq.int(model_block_info$start_idx + 1,
-                  min(model_block_info$end_idx, length(code_lines)))
-  hit <- span[grepl("if\\s*\\(\\s*!prior_only\\s*\\)", code_lines[span])][1L]
-  if (is.na(hit)) {
-    return(model_block_info$start_idx)
-  }
-  brace_next <- !grepl("{", code_lines[hit], fixed = TRUE) &&
-    hit < length(code_lines) && grepl("^\\s*\\{", code_lines[hit + 1L])
-  if (brace_next) hit + 1L else hit
-}
-
 #' Add the latent trend to every response's linear predictor
 #'
 #' brms writes each response's predictor into the observation program.
@@ -664,7 +599,7 @@ inject_trend_into_linear_predictors <- function(base_stancode, resps) {
 inject_trend_for_response <- function(code_lines, resp) {
   checkmate::assert_character(code_lines, min.len = 1)
   checkmate::assert_string(resp)
-  model <- find_stan_block(code_lines, "model")
+  model <- stan_block_bounds(code_lines, "model")
   if (is.null(model)) {
     stop_mvgam_fault(
       "The observation program lacks a model block.",
@@ -711,7 +646,7 @@ trend_addition_lines <- function(resp, indent) {
 #' `ordered_logistic_lpmf(Y | mu, Intercept)`.
 #'
 #' @param code_lines Character vector of Stan source lines
-#' @param model List with the model block's `start_idx` and `end_idx`
+#' @param model The model block's bounds, from `stan_block_bounds()`
 #' @param resp The response key, or `""` for a univariate program
 #' @param glm_call The response's GLM call from `response_glm_call()`,
 #'   on the `"alpha"` or `"density"` route
@@ -747,8 +682,9 @@ rewrite_glm_for_trend <- function(code_lines, model, resp, glm_call) {
            " = ", params$design_matrix, " * ", params$coefficients, ";"),
     trend_addition_lines(resp, indent)
   )
+  guard <- prior_only_bounds(code_lines, model)
   append(code_lines, addition,
-         after = find_prior_only_insertion_point(code_lines, model))
+         after = if (is.null(guard)) model$start else guard$start)
 }
 
 
@@ -765,13 +701,13 @@ rewrite_glm_for_trend <- function(code_lines, model, resp, glm_call) {
 #' by its loop. The trend addition then runs once, outside the loop.
 #'
 #' @param code_lines Character vector of Stan source lines
-#' @param model List with the model block's `start_idx` and `end_idx`
+#' @param model The model block's bounds, from `stan_block_bounds()`
 #' @param resp The response key, or `""` for a univariate program
 #' @return `code_lines` with the trend addition inserted
 #' @noRd
 add_trend_to_built_predictor <- function(code_lines, model, resp) {
   mu_var <- response_mu(resp)
-  model_range <- seq.int(model$start_idx, model$end_idx)
+  model_range <- seq.int(model$start, model$end)
   # A statement assigning into `mu`, possibly declaring it or indexing
   # it, with the loop header brms sometimes writes on the same line
   assign_re <- paste0(
@@ -806,12 +742,12 @@ add_trend_to_built_predictor <- function(code_lines, model, resp) {
         "The trend joins after the last build and before the first transform."
       )
     }
-    loop <- enclosing_stan_loop(code_lines, first, model$start_idx)
+    loop <- enclosing_stan_loop(code_lines, first, model$start)
     anchor <- if (is.na(loop$start)) first else loop$start
     after <- anchor - 1L
   } else {
     last <- max(builds)
-    loop <- enclosing_stan_loop(code_lines, last, model$start_idx)
+    loop <- enclosing_stan_loop(code_lines, last, model$start)
     anchor <- if (is.na(loop$start)) last else loop$start
     after <- if (is.na(loop$end)) last else loop$end
   }
@@ -2190,11 +2126,10 @@ make_partial_z_stanvars <- function(fixed_Z, prior = NULL,
     ),
     block = "tparameters"
   )
-  z_prior <- brms::stanvar(
-    name = "Z_free_prior",
-    scode = trend_prior_line("Z_free_vec", prior, class = "Z",
-                             trend_obj = trend_obj),
-    block = "model"
+  z_prior <- prior_stanvar(
+    trend_prior_line("Z_free_vec", prior, class = "Z",
+                     trend_obj = trend_obj),
+    "Z_free_prior"
   )
   combine_stanvars(
     data_template, data_mask, data_n_free,
@@ -2324,11 +2259,10 @@ generate_factor_model <- function(trend_specs, data_info, prior = NULL,
     make_loadings_prior_stanvars(spec, prior = prior,
                                  trend_obj = trend_specs)
   } else {
-    brms::stanvar(
-      name = "factor_z_priors",
-      scode = trend_prior_line("to_vector(Z)", prior, class = "Z",
-                               trend_obj = trend_specs),
-      block = "model"
+    prior_stanvar(
+      trend_prior_line("to_vector(Z)", prior, class = "Z",
+                       trend_obj = trend_specs),
+      "factor_z_priors"
     )
   }
   groups <- data_info$by_lv_groups
@@ -2675,13 +2609,7 @@ make_loadings_prior_stanvars <- function(spec, prior = NULL,
       paste0("The spec gives the branch '", z_branch, "'.")
     )
   )
-  model_vars <- c(model_vars, list(
-    brms::stanvar(
-      name = "factor_z_priors",
-      scode = paste(z_lines, collapse = "\n"),
-      block = "model"
-    )
-  ))
+  model_vars <- c(model_vars, list(prior_stanvar(z_lines, "factor_z_priors")))
   do.call(
     combine_stanvars,
     c(data_vars, tdata_vars, param_vars, tparam_vars, model_vars)
@@ -2931,7 +2859,7 @@ generate_hierarchical_correlation_parameters <- function(
 generate_hierarchical_correlation_model <- function(prior = NULL,
                                                     trend_obj = NULL) {
   per_group <- function(line) {
-    paste0("for (g_idx in 1:N_groups_trend) { ", line, " }")
+    if (length(line)) paste0("for (g_idx in 1:N_groups_trend) { ", line, " }")
   }
   combine_stanvars(
     generate_trend_priors_stanvar(
@@ -2941,21 +2869,19 @@ generate_hierarchical_correlation_model <- function(prior = NULL,
       "L_Omega_global_trend", prior,
       stanvar_name = "L_Omega_global_trend_prior"
     ),
-    brms::stanvar(
-      name = "L_deviation_group_trend_prior",
-      scode = per_group(trend_prior_line(
+    prior_stanvar(
+      per_group(trend_prior_line(
         "L_deviation_group_trend[g_idx]", prior,
         class = "L_deviation_group_trend"
       )),
-      block = "model"
+      "L_deviation_group_trend_prior"
     ),
-    brms::stanvar(
-      name = "sigma_group_trend_prior",
-      scode = per_group(trend_prior_line(
+    prior_stanvar(
+      per_group(trend_prior_line(
         "to_vector(sigma_group_trend[g_idx])", prior,
         class = "sigma_group_trend", trend_obj = trend_obj
       )),
-      block = "model"
+      "sigma_group_trend_prior"
     )
   )
 }
@@ -3501,14 +3427,28 @@ generate_trend_priors_stanvar <- function(param_names, prior = NULL,
   checkmate::assert_string(heading, null.ok = TRUE)
   lines <- unlist(lapply(param_names, trend_prior_line, prior = prior,
                          trend_obj = trend_obj))
+  prior_stanvar(if (length(lines)) c(heading, lines), stanvar_name)
+}
+
+
+#' A model-block stanvar of prior statements
+#'
+#' A class under a `constant()` prior, or one without a prior, takes no
+#' statement. A stanvar holding nothing would fail brms's check of its
+#' code.
+#'
+#' @param lines Stan statements, possibly none
+#' @param name Name for the stanvar object
+#' @return A stanvar, or NULL when `lines` is empty
+#' @noRd
+prior_stanvar <- function(lines, name) {
+  checkmate::assert_character(lines, any.missing = FALSE, null.ok = TRUE)
+  checkmate::assert_string(name, min.chars = 1L)
   if (!length(lines)) {
     return(NULL)
   }
-  brms::stanvar(
-    name = stanvar_name,
-    scode = paste(c(heading, lines), collapse = "\n"),
-    block = "model"
-  )
+  brms::stanvar(name = name, scode = paste(lines, collapse = "\n"),
+                block = "model")
 }
 
 
@@ -3521,12 +3461,13 @@ generate_trend_priors_stanvar <- function(param_names, prior = NULL,
 #'   `lhs` by default
 #' @param trend_obj Passed to `get_trend_parameter_prior()`
 #' @return `"lhs ~ law;"` from `stan_prior_statement()`, or
-#'   `character(0)` when the class takes no prior
+#'   `character(0)` when the class takes no prior or a `constant()`.
+#'   `pin_constant_trend_parameters()` assigns a constant.
 #' @noRd
 trend_prior_line <- function(lhs, prior = NULL, class = lhs,
                              trend_obj = NULL) {
   law <- get_trend_parameter_prior(prior, class, trend_obj = trend_obj)
-  if (!nzchar(law)) {
+  if (!nzchar(law) || is_constant_prior(law)) {
     return(character(0L))
   }
   stan_prior_statement(lhs, law, normalize = FALSE)
@@ -4572,18 +4513,20 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
 #'
 #' @param prior The prior table, for user overrides
 #' @param mu,omega Names of the mean and precision parameters
-#' @return Stan model-block code
+#' @return Stan model-block code, `""` when both take a `constant()`
 #' @noRd
 var_hyperprior_statements <- function(prior, mu, omega) {
   checkmate::assert_class(prior, "brmsprior", null.ok = TRUE)
   checkmate::assert_string(mu, min.chars = 1L)
   checkmate::assert_string(omega, min.chars = 1L)
-  paste0(
-    "for (k in 1:2) {\n",
-    "        ", trend_prior_line(paste0(mu, "[k]"), prior, class = mu), "\n",
-    "        ", trend_prior_line(paste0(omega, "[k]"), prior, class = omega),
-    "\n      }"
-  )
+  lines <- c(trend_prior_line(paste0(mu, "[k]"), prior, class = mu),
+             trend_prior_line(paste0(omega, "[k]"), prior, class = omega))
+  if (!length(lines)) {
+    return("")
+  }
+  paste0("for (k in 1:2) {\n",
+         paste0("        ", lines, collapse = "\n"),
+         "\n      }")
 }
 
 #' Stan functions of the stationary VAR map of Heaps (2023)
@@ -5145,7 +5088,7 @@ generate_var_trend_stanvars <- function(trend_specs, data_info,
       "// The states before the first occasion, at their joint\n",
       "// stationary law\n",
       "init_trend ~ multi_normal_cholesky(mu_init_trend,\n",
-      "                                   cholesky_decompose(Omega_trend));\n\n",
+      "  cholesky_decompose(Omega_trend));\n\n",
       "// The conditional mean of every state\n",
       "matrix[N_time_trend, N_lv_trend] mu_lv_trend\n",
       "  = rep_matrix(0.0, N_time_trend, N_lv_trend);\n",
@@ -5985,7 +5928,7 @@ extract_and_rename_stan_blocks <- function(stancode, suffix, mapping) {
     result$code
   }
   filtered_block <- function(code, name, type) {
-    content <- extract_stan_block_content(code, name)
+    content <- stan_block_text(code, name)
     if (has_content(content)) filter_block_content(content, type)
   }
   block_stanvar <- function(scode, block) {
@@ -5995,7 +5938,7 @@ extract_and_rename_stan_blocks <- function(stancode, suffix, mapping) {
 
   # Functions are global and keep their names. The names a brms
   # program defines, such as `scale_r_cor`, are kept from renaming.
-  functions_block <- extract_stan_block_content(stancode, "functions")
+  functions_block <- stan_block_text(stancode, "functions")
   if (has_content(functions_block)) {
     functions_list <- parse_stan_functions(functions_block)
     if (length(functions_list) > 0L) {
@@ -6006,12 +5949,12 @@ extract_and_rename_stan_blocks <- function(stancode, suffix, mapping) {
                                                   "functions")
   }
 
-  data_block <- extract_stan_block_content(stancode, "data")
+  data_block <- stan_block_text(stancode, "data")
   if (has_content(data_block)) {
     mapping$data_declarations <- rename(data_block)
   }
 
-  tdata_block <- extract_stan_block_content(stancode, "transformed data")
+  tdata_block <- stan_block_text(stancode, "transformed data")
   if (has_content(tdata_block)) {
     stanvar_list$trend_transformed_data <- block_stanvar(
       rename(tdata_block), "tdata"
@@ -6078,7 +6021,7 @@ extract_and_rename_stan_blocks <- function(stancode, suffix, mapping) {
 
   # The priors of the model block, less the likelihood and the
   # statements `mu_trend` took
-  model_block <- extract_stan_block_content(stancode, "model")
+  model_block <- stan_block_text(stancode, "model")
   if (has_content(model_block)) {
     priors <- extract_non_likelihood_from_model_block(model_block,
                                                       extracted_mu_lines)
@@ -6088,7 +6031,7 @@ extract_and_rename_stan_blocks <- function(stancode, suffix, mapping) {
     }
   }
 
-  genquant_block <- extract_stan_block_content(stancode,
+  genquant_block <- stan_block_text(stancode,
                                                "generated quantities")
   if (has_content(genquant_block)) {
     stanvar_list$trend_generated_quantities <- block_stanvar(
@@ -6264,14 +6207,10 @@ find_variable_declarations <- function(stancode, referenced_vars,
   checkmate::assert_string(stancode)
   checkmate::assert_character(search_blocks, min.len = 1L)
 
-  lines <- unlist(lapply(search_blocks, function(block) {
-    content <- extract_stan_block_content(stancode, block)
-    if (is.null(content)) {
-      return(character(0))
-    }
-    out <- trimws(strsplit(content, "\n", fixed = TRUE)[[1L]])
-    out[nzchar(out)]
-  }))
+  program <- strsplit(stancode, "\n", fixed = TRUE)[[1L]]
+  lines <- trimws(unlist(lapply(search_blocks, stan_block_body,
+                                lines = program)))
+  lines <- lines[nzchar(lines)]
 
   searched <- character(0)
   found <- character(0)
@@ -6473,62 +6412,6 @@ extract_non_likelihood_from_model_block <- function(
     return(NULL)
   }
   filter_block_content(model_block, "model")
-}
-
-#' The body of a named Stan block
-#'
-#' The lines strictly between the block's header and its closing brace.
-#'
-#' @param stancode Character string containing full Stan code.
-#' @param block_name One of `stan_block_names`, in any case and with
-#'   any internal spacing.
-#' @return Character string of the block's inner lines: `""` for a
-#'   block whose braces enclose nothing, NULL for an absent block.
-#' @details
-#' The functions block goes through `extract_stan_functions_block()`,
-#' which handles the nested braces of a function definition. Every
-#' other block takes its bounds from `stan_block_bounds()`.
-#' @noRd
-extract_stan_block_content <- function(stancode, block_name) {
-  checkmate::assert_string(stancode, min.chars = 1)
-  checkmate::assert_string(block_name, min.chars = 1)
-
-  if (!grepl("\\{", stancode)) {
-    stop_mvgam_fault(
-      "The Stan code to search lacks any block.",
-      paste0("mvgam searched it for the '", block_name, "' block.")
-    )
-  }
-
-  if (block_name == "functions") {
-    # One extractor for this block.
-    result <- extract_stan_functions_block(stancode)
-    if (is.null(result)) {
-      return(NULL)  # Block not found - consistent with other blocks
-    }
-    if (nchar(trimws(result)) == 0) {
-      return("")  # Empty functions block
-    }
-    return(result)
-
-  } else {
-    # The block spans the brace its header opened. A blank line or a
-    # comment after that brace leaves it outside the body.
-    lines <- strsplit(stancode, "\n")[[1]]
-    block <- tolower(gsub("\\s+", " ", trimws(block_name)))
-    bounds <- stan_block_bounds(lines, block)
-    if (is.null(bounds)) {
-      return(NULL)  # Block not found
-    }
-    # A block whose braces meet on one line has an empty body. An
-    # absent block gives NULL.
-    body <- if (bounds$end <= bounds$start + 1L) {
-      character(0)
-    } else {
-      lines[seq.int(bounds$start + 1L, bounds$end - 1L)]
-    }
-    return(paste(body, collapse = "\n"))
-  }
 }
 
 #' Suffix every renameable identifier in a block of Stan code
@@ -6920,7 +6803,7 @@ create_times_trend_matrix <- function(n_time, n_series,
 #' @noRd
 deduplicate_stan_functions <- function(stan_code) {
   checkmate::assert_string(stan_code)
-  functions_content <- extract_stan_functions_block(stan_code)
+  functions_content <- stan_block_text(stan_code, "functions")
   if (is.null(functions_content)) {
     return(stan_code)
   }
@@ -6932,53 +6815,6 @@ deduplicate_stan_functions <- function(stan_code) {
     stan_code,
     reconstruct_functions_block(remove_duplicate_functions(functions_list))
   )
-}
-
-#' The body of a program's functions block
-#'
-#' @param stan_code A Stan program
-#' @return The lines between the block's braces, `""` for an empty
-#'   block, or NULL when the block is absent
-#' @noRd
-extract_stan_functions_block <- function(stan_code) {
-  checkmate::assert_character(stan_code, len = 1, any.missing = FALSE)
-
-  lines <- strsplit(stan_code, "\n", fixed = TRUE)[[1]]
-
-  # Find functions block start
-  functions_start <- grep(stan_block_header("functions"), lines,
-                          ignore.case = TRUE)
-  if (length(functions_start) == 0) {
-    return(NULL)  # No functions block
-  }
-
-  # The brace the header opens closes the block. A nested brace in a
-  # function body closes earlier. That brace bounds the content
-  # exactly. The block's own closing line falls outside it.
-  closes_at <- find_matching_closing_brace(lines, functions_start[1])
-  if (!is.na(closes_at)) {
-    if (closes_at <= functions_start[1] + 1L) {
-      return("")
-    }
-    content_lines <- lines[(functions_start[1] + 1):(closes_at - 1L)]
-    return(paste(content_lines, collapse = "\n"))
-  }
-
-  # Braces that do not balance leave the next block's header as the
-  # bound. The block's own closing line falls inside that span.
-  next_block <- stan_next_block_line(
-    lines, after = functions_start[1], exclude = "functions"
-  )
-  last <- if (is.na(next_block)) length(lines) else next_block - 1L
-  if (last <= functions_start[1]) {
-    return("")
-  }
-  content_lines <- lines[(functions_start[1] + 1):last]
-  if (grepl("^\\s*}\\s*$", content_lines[length(content_lines)])) {
-    content_lines <- content_lines[-length(content_lines)]
-  }
-
-  return(paste(content_lines, collapse = "\n"))
 }
 
 #' The function definitions of a functions block
@@ -7130,8 +6966,8 @@ reconstruct_functions_block <- function(unique_functions) {
 
 #' A Stan program with a new functions block
 #'
-#' The block runs from its header to the line before the next block.
-#' An empty body removes the block.
+#' The block spans its header to the brace that closes it. An empty
+#' body removes the block.
 #'
 #' @param stan_code A Stan program
 #' @param new_functions_content The new block body
@@ -7141,19 +6977,16 @@ replace_stan_functions_block <- function(stan_code, new_functions_content) {
   checkmate::assert_string(stan_code)
   checkmate::assert_string(new_functions_content)
   lines <- strsplit(stan_code, "\n", fixed = TRUE)[[1L]]
-  start <- grep(stan_block_header("functions"), lines,
-                ignore.case = TRUE)[1L]
-  if (is.na(start)) {
+  bounds <- stan_block_bounds(lines, "functions")
+  if (is.null(bounds)) {
     return(stan_code)
   }
-  next_block <- stan_next_block_line(lines, after = start,
-                                     exclude = "functions")
-  end <- if (is.na(next_block)) length(lines) else next_block - 1L
   block <- if (nzchar(trimws(new_functions_content))) {
     c("functions {", new_functions_content, "}")
   }
-  paste(c(lines[seq_len(start - 1L)], block,
-          lines[seq_len(length(lines) - end) + end]), collapse = "\n")
+  paste(c(lines[seq_len(bounds$start - 1L)], block,
+          lines[seq_len(length(lines) - bounds$end) + bounds$end]),
+        collapse = "\n")
 }
 
 #' How many occasions carry a response

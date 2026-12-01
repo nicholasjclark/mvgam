@@ -31,35 +31,12 @@ stan_block_header <- function(block, own_line = FALSE) {
 }
 
 
-#' First line below `after` at which some other block opens
-#'
-#' Used where a block's end is taken as the start of the next one.
-#' Brace counting is the stricter test, but these callers have always
-#' scanned for the next header and the two disagree only on code that
-#' opens a block inside another.
-#'
-#' @param lines Character vector of Stan source lines.
-#' @param after Line number to search below.
-#' @param exclude Block whose own header should not count.
-#' @return An integer line number, or `NA_integer_` when none follows.
-#' @noRd
-stan_next_block_line <- function(lines, after, exclude = character(0)) {
-  checkmate::assert_character(lines)
-  checkmate::assert_int(after, lower = 0L)
-  hits <- integer(0)
-  for (block in setdiff(stan_block_names, exclude)) {
-    matches <- grep(stan_block_header(block), lines, ignore.case = TRUE)
-    hits <- c(hits, matches[matches > after])
-  }
-  if (length(hits) == 0L) return(NA_integer_)
-  min(hits)
-}
-
-
 #' The lines a named Stan block spans
 #'
 #' Delegates to `find_matching_closing_brace()`. A nested `{` in a
-#' loop or a local scope leaves the block open.
+#' loop, a local scope or a function body leaves the block open. mvgam
+#' generates every program this function is given. Braces that do not
+#' balance are a fault in a generator.
 #'
 #' @param lines Character vector of Stan source lines.
 #' @param block One of `stan_block_names`.
@@ -71,11 +48,14 @@ stan_block_bounds <- function(lines, block) {
   start <- grep(stan_block_header(block), lines, ignore.case = TRUE)
   if (length(start) == 0L) return(NULL)
   start <- start[1L]
-  if (start >= length(lines)) {
-    return(list(start = start, end = length(lines)))
-  }
   end <- find_matching_closing_brace(lines, start)
-  if (is.na(end)) end <- length(lines)
+  if (is.na(end)) {
+    stop_mvgam_fault(
+      paste0("The generated '", block, "' block has unbalanced braces."),
+      paste0("The brace opening '", block, "' on line ", start,
+             " stays open to the end of the program.")
+    )
+  }
   list(start = start, end = end)
 }
 
@@ -84,13 +64,28 @@ stan_block_bounds <- function(lines, block) {
 #'
 #' @param lines Character vector of Stan source lines.
 #' @param block One of `stan_block_names`.
-#' @return Character vector of the block's inner lines, or NULL when
-#'   the block is absent.
+#' @return Character vector of the block's inner lines: `character(0)`
+#'   for a block whose braces enclose nothing, NULL for an absent block.
 #' @noRd
 stan_block_body <- function(lines, block) {
   bounds <- stan_block_bounds(lines, block)
-  if (is.null(bounds) || bounds$end <= bounds$start + 1L) return(NULL)
-  lines[seq.int(bounds$start + 1L, bounds$end - 1L)]
+  if (is.null(bounds)) return(NULL)
+  lines[seq_len(max(bounds$end - bounds$start - 1L, 0L)) + bounds$start]
+}
+
+
+#' The body of a named Stan block, as one string
+#'
+#' @param stancode A Stan program, as one string.
+#' @param block One of `stan_block_names`.
+#' @return The block's inner lines joined by newlines: `""` for a block
+#'   whose braces enclose nothing, NULL for an absent block.
+#' @noRd
+stan_block_text <- function(stancode, block) {
+  checkmate::assert_string(stancode)
+  body <- stan_block_body(strsplit(stancode, "\n", fixed = TRUE)[[1L]], block)
+  if (is.null(body)) return(NULL)
+  paste(body, collapse = "\n")
 }
 
 

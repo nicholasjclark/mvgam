@@ -1696,7 +1696,12 @@ print.mvgam_trend <- function(x, ...) {
 #' \code{ar1_trend} to \code{ark_trend} and the VAR coefficient
 #' matrices \code{Phi_trend}. Priors take these class names, as in
 #' \code{prior(inv_gamma(5, 1), class = sigma_trend)}. Parameter
-#' extraction takes the same names.
+#' extraction takes the same names. A \code{constant()} prior holds a
+#' parameter at its value, as in \pkg{brms}:
+#' \code{prior(constant(1), class = sigma_trend)} fixes the latent
+#' scales of a multivariate probit. A class the model computes from
+#' other parameters, such as \code{Z} under a \code{trend_map} with
+#' free rows, takes a proper prior only.
 #'
 #' @section Identification:
 #' A factor model with sampled loadings fits equally well under any

@@ -1479,12 +1479,10 @@ test_that("stancode and standata are consistent", {
   mf <- mvgam_formula(y ~ s(x), trend_formula = ~ AR(p = 1))
   out <- mvgam_stan_setup(mf, data = data, family = poisson())
 
-  block <- mvgam:::extract_stan_block_content(out$code, "data")
-  decls <- sub(";.*$", "", trimws(strsplit(block, "\n", fixed = TRUE)[[1]]))
-  decls <- decls[nzchar(decls) & !startsWith(decls, "//")]
-  declared <- vapply(strsplit(decls, "[[:space:]]+"),
-                     function(z) z[length(z)], character(1))
-  expect_gt(length(declared), 0L)
+  declared <- names(mvgam:::stancode_declarations(
+    mvgam:::stan_block_text(out$code, "data")
+  ))
+  expect_true(all(c("N", "Y", "N_trend", "times_trend") %in% declared))
   expect_identical(setdiff(declared, names(out$data)), character(0))
 })
 

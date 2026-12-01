@@ -232,6 +232,12 @@ test_that("trend renaming suffixes variables and leaves calls alone", {
 
 test_that("a block ends at the brace its header opened", {
   code <- paste(c(
+    "functions {",
+    "  real f(real x) {",
+    "    if (x > 0) { return x; }",
+    "    return 0;",
+    "  }",
+    "}",
     "data {",
     "  int<lower=1> N;",
     "}",
@@ -239,25 +245,23 @@ test_that("a block ends at the brace its header opened", {
     "// a note",
     "transformed data {",
     "  int M = N;",
-    "}",
-    "parameters {",
-    "  real b;",
     "}"
   ), collapse = "\n")
-  # A blank line and a comment separate the data block's closing brace
-  # from the next header. The body stops at the brace.
+  # The function body's braces close before the block's own
   expect_identical(
-    mvgam:::extract_stan_block_content(code, "data"),
-    "  int<lower=1> N;"
+    mvgam:::stan_block_text(code, "functions"),
+    paste(c("  real f(real x) {", "    if (x > 0) { return x; }",
+            "    return 0;", "  }"), collapse = "\n")
   )
-  expect_identical(
-    mvgam:::extract_stan_block_content(code, "transformed data"),
-    "  int M = N;"
-  )
+  # A blank line and a comment lie outside the block they follow
+  expect_identical(mvgam:::stan_block_text(code, "data"), "  int<lower=1> N;")
   # An absent block and an empty one are told apart
-  expect_null(mvgam:::extract_stan_block_content(code, "model"))
-  expect_identical(
-    mvgam:::extract_stan_block_content("model {\n}", "model"), ""
+  expect_null(mvgam:::stan_block_text(code, "model"))
+  expect_identical(mvgam:::stan_block_text("model {\n}", "model"), "")
+  # A block left open is a fault in the generator
+  expect_error(
+    mvgam:::stan_block_text("model {\n  for (i in 1:N) {\n}", "model"),
+    "unbalanced braces"
   )
 })
 

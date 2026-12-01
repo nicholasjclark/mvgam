@@ -287,6 +287,10 @@ build_stan_components <- function(formula, data, family = gaussian(),
     prior = trend_priors
   )
 
+  combined_components$stancode <- pin_constant_trend_parameters(
+    paste(combined_components$stancode, collapse = "\n"),
+    trend_priors, mv_spec$trend_specs
+  )
   combined_components$stancode <- paste(
     polish_generated_stan_code(combined_components$stancode),
     collapse = "\n"

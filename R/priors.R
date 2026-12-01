@@ -1131,13 +1131,9 @@ hide_obs_placeholder_prior <- function(prior) {
 
 #' Does this prior string hold its parameter at a constant?
 #'
-#' `constant()` names no distribution. brms implements it by moving the
-#' parameter out of the `parameters` block and assigning the value. A
-#' coefficient with a constant prior has no free parameter. Two
-#' consequences follow from this predicate. mvgam's own prior emitters
-#' cannot write a constant as a sampling statement and refuse it. The
-#' identification check leaves a pinned column out of the design it
-#' ranks.
+#' `constant()` names no distribution. A parameter under one is not
+#' sampled. `trend_prior_line()` writes no statement for it.
+#' `pin_constant_trend_parameters()` assigns its value.
 #'
 #' @param x Character vector of prior strings.
 #' @return Logical vector, `TRUE` where the string is a `constant()`.
@@ -1146,6 +1142,141 @@ is_constant_prior <- function(x) {
   checkmate::assert_atomic(x)
   if (length(x) == 0L) return(logical(0))
   grepl("^\\s*constant\\s*\\(", as.character(x))
+}
+
+
+#' Fix the trend parameters a `constant()` prior names
+#'
+#' brms fixes a parameter by declaring it in `transformed parameters`,
+#' with its bounds, then assigning the value there. The parameters the
+#' trend constructor samples take the same route. Each one's
+#' declaration leaves `parameters` and opens `transformed parameters`,
+#' followed by its assignment. The brms trend program fixes its own
+#' classes, such as `b_trend`, itself.
+#'
+#' @param stancode The assembled program, as one string
+#' @param prior The trend-side `brmsprior`, or NULL
+#' @param trend_specs Trend specifications from `mv_spec`
+#' @return The program
+#' @noRd
+pin_constant_trend_parameters <- function(stancode, prior, trend_specs) {
+  checkmate::assert_string(stancode)
+  checkmate::assert_class(prior, "brmsprior", null.ok = TRUE)
+  if (is.null(prior)) {
+    return(stancode)
+  }
+  classes <- intersect(
+    unique(prior$class[is_constant_prior(prior$prior)]),
+    get_all_mvgam_trend_parameters(trend_specs)
+  )
+  lines <- strsplit(stancode, "\n", fixed = TRUE)[[1L]]
+  for (par in classes) {
+    value <- extract_prior_string(prior, par)
+    if (!is.null(value) && is_constant_prior(value)) {
+      lines <- pin_stan_parameter(lines, par, value)
+    }
+  }
+  paste(lines, collapse = "\n")
+}
+
+
+#' Move one parameter to transformed parameters and assign its value
+#'
+#' @param lines The program's lines
+#' @param par The parameter's name, which is its prior class
+#' @param value The `constant()` prior string
+#' @return The program's lines
+#' @noRd
+pin_stan_parameter <- function(lines, par, value) {
+  checkmate::assert_character(lines)
+  checkmate::assert_string(par, min.chars = 1L)
+  checkmate::assert_string(value)
+  params <- stan_block_bounds(lines, "parameters")
+  st <- if (!is.null(params)) stan_statements(lines, params)
+  text <- vapply(seq_len(NROW(st)), function(i) {
+    paste(lines[st$start[i]:st$end[i]], collapse = " ")
+  }, character(1L))
+  declares <- vapply(text, function(x) {
+    par %in% names(stancode_declarations(x))
+  }, logical(1L), USE.NAMES = FALSE)
+  at <- which(st$top & declares)
+  if (length(at) != 1L) {
+    tparams <- stan_block_body(lines, "transformed parameters")
+    built <- par %in% names(stancode_declarations(
+      paste(tparams, collapse = "\n")
+    ))
+    stop(insight::format_error(c(
+      paste0("A 'constant()' prior on '", par, "' is not supported."),
+      x = if (built) {
+        paste0("The model computes '", par, "' from other parameters.")
+      } else {
+        paste0("The model samples '", par, "' within a larger parameter.")
+      },
+      i = paste0("Give '", par, "' a narrow proper prior.")
+    )), call. = FALSE)
+  }
+  declaration <- trimws(text[at])
+  pinned <- c(
+    paste0("  ", declaration),
+    paste0("  ", par, " = ", constant_value_expression(
+      value, stancode_declarations(declaration)[[par]]
+    ), ";")
+  )
+  lines <- lines[-seq.int(st$start[at], st$end[at])]
+  tparams <- stan_block_bounds(lines, "transformed parameters")
+  if (is.null(tparams)) {
+    stop_mvgam_fault(
+      "The trend program lacks a transformed parameters block.",
+      "Every trend computes its states in that block."
+    )
+  }
+  append(lines, pinned, after = tparams$start)
+}
+
+
+#' The Stan expression a `constant()` prior assigns
+#'
+#' The value is broadcast over the declaration as brms broadcasts it: a
+#' vector takes `rep_vector()`, a row vector `rep_row_vector()`, a
+#' matrix `rep_matrix()` and an array `rep_array()` over its sizes.
+#' `constant(x, broadcast = FALSE)` assigns `x` as written.
+#'
+#' @param value The `constant()` prior string
+#' @param decl The declaration from `stancode_declarations()`
+#' @return A Stan expression
+#' @noRd
+constant_value_expression <- function(value, decl) {
+  checkmate::assert_string(value)
+  checkmate::assert_list(decl)
+  args <- eval(str2lang(value), list(constant = brms::constant))
+  if (!args$broadcast) {
+    return(args$const)
+  }
+  size <- decl$size
+  vector_types <- c("vector", "simplex", "ordered", "positive_ordered",
+                    "unit_vector")
+  matrix_types <- c("matrix", "cholesky_factor_corr", "cholesky_factor_cov",
+                    "corr_matrix", "cov_matrix")
+  single <- if (decl$type %in% vector_types) {
+    paste0("rep_vector(", args$const, ", ", size, ")")
+  } else if (identical(decl$type, "row_vector")) {
+    paste0("rep_row_vector(", args$const, ", ", size, ")")
+  } else if (decl$type %in% matrix_types) {
+    # A square type gives one size
+    dims <- if (grepl(",", size, fixed = TRUE)) {
+      size
+    } else {
+      paste0(size, ", ", size)
+    }
+    paste0("rep_matrix(", args$const, ", ", dims, ")")
+  } else {
+    args$const
+  }
+  if (nzchar(decl$array)) {
+    paste0("rep_array(", single, ", ", decl$array, ")")
+  } else {
+    single
+  }
 }
 
 #' Re-attach the `_trend` suffix to a brms-validated trend prior table
@@ -1487,18 +1618,6 @@ get_trend_parameter_prior <- function(prior = NULL, param_name,
   user_prior <- if (!is.null(prior)) extract_prior_string(prior, param_name)
   if (is.null(user_prior)) {
     return(get_default_trend_parameter_prior(param_name, trend_obj)$prior)
-  }
-  # brms implements `constant()` by moving the parameter out of the
-  # parameters block. Written as a sampling statement it reaches Stan
-  # as a call to `constant_lpdf`, which does not exist.
-  if (is_constant_prior(user_prior)) {
-    stop(insight::format_error(c(
-      paste0("A 'constant()' prior is not supported for '",
-             param_name, "'."),
-      x = "Stan samples this parameter from a distribution.",
-      i = paste0("Give '", param_name, "' a narrow proper prior or ",
-                 "fix it through its trend constructor argument.")
-    )), call. = FALSE)
   }
   user_prior
 }

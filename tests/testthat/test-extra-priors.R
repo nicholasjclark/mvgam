@@ -592,6 +592,23 @@ test_that("a user prior reaches the parameters that reported nothing", {
     stan_prior_line("to_vector(delta_trend)", "double_exponential(0, 1)"),
     prior_code(pw, poisson(), pr = pw_user), fixed = TRUE
   ))
+
+  # A constant is assigned in transformed parameters. The parameter
+  # leaves the parameters block and takes no sampling statement.
+  fixed <- strsplit(prior_code(
+    mvgam_formula(y ~ 1, trend_formula = ~ ZMVN()), poisson(),
+    pr = prior(constant(1), class = sigma_trend)
+  ), "\n", fixed = TRUE)[[1L]]
+  body <- function(block) mvgam:::stan_block_body(fixed, block)
+  expect_identical(
+    grep("sigma_trend", c(body("parameters"), body("model")), value = TRUE),
+    character(0)
+  )
+  expect_identical(
+    trimws(body("transformed parameters")[1:2]),
+    c("vector<lower=0>[N_lv_trend] sigma_trend;",
+      "sigma_trend = rep_vector(1, N_lv_trend);")
+  )
 })
 
 test_that("a user prior on the trend correlation reaches the model", {
@@ -673,6 +690,17 @@ test_that("a user prior on Z reaches the emitted Stan", {
   ln <- strsplit(paste(as.character(sc), collapse = "\n"), "\n")[[1]]
   expect_true(any(grepl(stan_prior_line("to_vector(Z)", "normal(0, 3)"),
                           ln, fixed = TRUE)))
+
+  # A `trend_map` with free rows builds `Z` from them. A constant on
+  # that computed `Z` is refused.
+  zmap <- rbind(c(1, 0), c(NA, NA), c(0, 1), c(NA, NA))
+  rownames(zmap) <- levels(d$series)
+  expect_error(
+    stancode(mvgam_formula(y ~ 1, ~ AR(p = 1, trend_map = zmap)), data = d,
+             family = poisson(), prior = prior(constant(0.5), class = Z),
+             validate = FALSE),
+    "computes 'Z' from other parameters"
+  )
 })
 
 test_that("the reported Z prior is the one the model samples", {
