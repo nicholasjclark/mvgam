@@ -528,7 +528,12 @@ coefficient <code>theta1_trend</code>, the autoregressive coefficients
 <code>ar1_trend</code> to <code>ark_trend</code> and the VAR coefficient
 matrices <code>Phi_trend</code>. Priors take these class names, as in
 <code>prior(inv_gamma(5, 1), class = sigma_trend)</code>. Parameter
-extraction takes the same names.</p>
+extraction takes the same names. A <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> prior holds a
+parameter at its value, as in <span class="pkg">brms</span>:
+<code>prior(constant(1), class = sigma_trend)</code> fixes the latent
+scales of a multivariate probit. A class the model computes from
+other parameters, such as <code>Z</code> under a <code>trend_map</code> with
+free rows, takes a proper prior only.</p>
     </div>
     <div class="section level2">
     <h2 id="identification">Identification<a class="anchor" aria-label="anchor" href="#identification"></a></h2>

@@ -67,7 +67,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="mvgam-development-version">mvgam (development version)<a class="anchor" aria-label="anchor" href="#mvgam-development-version"></a></h2>
-<ul><li>mvgam no longer warns about a model’s design: terms shared by the observation and trend formulas, a simplex <code><a href="../reference/jsdgam.html">jsdgam()</a></code> formula without a species term, a phylogeny that is not ultrametric or an intercept-only <code>nmix("poisson_poisson")</code>
+<ul><li>A <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> prior holds a trend parameter at its value, as in brms. <code>prior(constant(1), class = sigma_trend)</code> fixes the latent scales of a multivariate probit</li>
+<li>mvgam no longer warns about a model’s design: terms shared by the observation and trend formulas, a simplex <code><a href="../reference/jsdgam.html">jsdgam()</a></code> formula without a species term, a phylogeny that is not ultrametric or an intercept-only <code>nmix("poisson_poisson")</code>
 </li>
 <li>
 <code>dpar</code> returns a distributional parameter, such as <code>sigma</code> in <code>bf(y ~ x, sigma ~ z)</code>, from <code>posterior_epred()</code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> and <code><a href="https://paulbuerkner.com/brms/reference/conditional_effects.brmsfit.html" class="external-link">conditional_effects()</a></code>. The marginaleffects functions take it too</li>

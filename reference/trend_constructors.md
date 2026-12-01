@@ -436,7 +436,13 @@ scale is `sigma_trend`, the moving-average coefficient `theta1_trend`,
 the autoregressive coefficients `ar1_trend` to `ark_trend` and the VAR
 coefficient matrices `Phi_trend`. Priors take these class names, as in
 `prior(inv_gamma(5, 1), class = sigma_trend)`. Parameter extraction
-takes the same names.
+takes the same names. A
+[`constant()`](https://paulbuerkner.com/brms/reference/constant.html)
+prior holds a parameter at its value, as in brms:
+`prior(constant(1), class = sigma_trend)` fixes the latent scales of a
+multivariate probit. A class the model computes from other parameters,
+such as `Z` under a `trend_map` with free rows, takes a proper prior
+only.
 
 ## Identification
 
