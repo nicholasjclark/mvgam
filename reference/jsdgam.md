@@ -201,9 +201,8 @@ jsdgam(
   cophenetic distances are taken, or a numeric distance matrix with row
   and column names matching `levels(data[[species]])`. The distances are
   rescaled to a maximum of 1 and become
-  `loadings_prior$distances$phylo`. A tree that is not ultrametric draws
-  a warning once. A tree requires the ape package. Supplying an explicit
-  `loadings_prior` as well is refused.
+  `loadings_prior$distances$phylo`. A tree requires the ape package.
+  Supplying an explicit `loadings_prior` as well is refused.
 
 - loadings_prior:
 

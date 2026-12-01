@@ -2,6 +2,11 @@
 
 ## mvgam (development version)
 
+- mvgam no longer warns about a model’s design: terms shared by the
+  observation and trend formulas, a simplex
+  [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
+  formula without a species term, a phylogeny that is not ultrametric or
+  an intercept-only `nmix("poisson_poisson")`
 - `dpar` returns a distributional parameter, such as `sigma` in
   `bf(y ~ x, sigma ~ z)`, from `posterior_epred()`,
   [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) and
