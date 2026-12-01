@@ -101,7 +101,7 @@ stop(insight::format_error(c(
 - A reprex posted anywhere shows its results. Each claim it supports
   gets a figure or a printed table beside the code. Code that prints
   nothing does not support a claim.
-- Figures have labelled axes and a legend. Tables print rounded values
+- Figures have labelled axes. Tables print rounded values
   with named columns. Package startup messages are suppressed.
 - Render with `knitr` caching, one cached chunk per fit
   (`#+ fit_name, cache = TRUE`). A later edit to the text, a figure or
