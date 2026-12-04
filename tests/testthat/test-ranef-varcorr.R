@@ -14,13 +14,17 @@ test_that("mvgam_ranef_aliases returns empty for fits without REs", {
 test_that("ranef.mvgam matches brms::ranef.brmsfit signature", {
   expected <- names(formals(getS3method("ranef", "brmsfit")))
   actual <- names(formals(getS3method("ranef", "mvgam")))
-  expect_identical(actual, expected)
+  # brms's arguments, in its order, plus the formula switch
+  expect_identical(setdiff(actual, "trend_effects"), expected)
+  expect_true("trend_effects" %in% actual)
 })
 
 test_that("VarCorr.mvgam matches brms::VarCorr.brmsfit signature", {
   expected <- names(formals(getS3method("VarCorr", "brmsfit")))
   actual <- names(formals(getS3method("VarCorr", "mvgam")))
-  expect_identical(actual, expected)
+  # brms's arguments, in its order, plus the formula switch
+  expect_identical(setdiff(actual, "trend_effects"), expected)
+  expect_true("trend_effects" %in% actual)
 })
 
 test_that("ranef.mvgam names what to do on a fit with no REs", {

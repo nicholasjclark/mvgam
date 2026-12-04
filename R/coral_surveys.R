@@ -55,8 +55,8 @@
 #' \dontrun{
 #' # A model with the structure the data were simulated from
 #' mod <- mvgam(
-#'   formula = y | trials(colonies) ~ series + s(sst, k = 8),
-#'   trend_formula = ~ CAR(),
+#'   formula = y | trials(colonies) ~ -1,
+#'   trend_formula = ~ reef + s(sst, k = 8) + CAR(),
 #'   data = coral_surveys,
 #'   family = binomial(),
 #'   chains = 2, silent = 2

@@ -58,7 +58,8 @@ VAR(
   gr = NA,
   subgr = NA,
   n_lv = NULL,
-  trend_map = NULL
+  trend_map = NULL,
+  centred = FALSE
 )
 }
 \arguments{
@@ -206,9 +207,10 @@ close to the prior.
 \code{VAR()} samples its states directly and \code{PW()} has no
 innovations. Neither takes \code{df}.}
 
-\item{centred}{Logical. Sample the latent states directly rather
-than their innovations? Default \code{FALSE}. The model and its
-posterior are the same. See \emph{Centred states} below.}
+\item{centred}{Logical. Sample each latent state with its level and
+recover the innovations from the states? Default \code{FALSE}. The model
+and its posterior are unchanged. Only the geometry the sampler
+explores differs. See \emph{Centred states} below.}
 
 \item{p}{The autoregressive lags. The accepted form depends on the
 trend type:
@@ -220,7 +222,10 @@ to the consecutive lags \code{1:k}. The fit then estimates
 \code{p = c(...)} selects a sparse lag set. \code{p = c(1, 12)}
 declares only \code{ar1_trend} and \code{ar12_trend}, a seasonal
 AR with no intermediate lags. \code{p = c(2, 4)} declares only
-\code{ar2_trend} and \code{ar4_trend}.
+\code{ar2_trend} and \code{ar4_trend}. The states before the
+first are zero. Each early state takes the lags it has: under
+\code{p = c(1, 12)} the second state already follows lag 1. A
+series needs more time points than its largest lag.
 \item For \code{VAR()} models: a positive integer. \code{p = k} is the
 VAR(k), with one coefficient matrix for each of the lags
 \code{1:k}. The stationarity prior of Heaps (2023) needs
@@ -278,15 +283,32 @@ weekly and monthly lags
 
 \strong{Centred states}: by default the sampler draws standard
 innovations and builds the states from them. This suits data that
-say little about each state, such as small counts, presence-absence
-or short series. When the data pin the states down, as large counts
-do, every innovation constrains every later state. The sampler then
-takes long trajectories and can hit the maximum tree depth.
-\code{centred = TRUE} samples each state as its distance from the first
-and recovers the innovations from them. On large counts it ran two
-to five times faster per effective draw. On small counts it ran ten
-to a hundred times slower. \code{ZMVN()} factors with sampled loadings
-draw their states directly either way. \code{VAR()} always does.
+say little about each state, such as small counts, presence-absence,
+N-mixture counts or short series. When the data pin the states down,
+as large counts or low-noise Gaussian series do, every innovation
+constrains every later state. The sampler then takes long
+trajectories and can hit the maximum tree depth.
+
+\code{centred = TRUE} samples each state with its level, the trend
+predictor plus the observation intercept. Inverting the recursion
+recovers the innovations. Centring needs every location term on the
+trend side. A series-level intercept, random effect or \code{gp()} left in
+the observation formula slides against the states. The chains then
+mix badly. Effects on the latent process belong in \code{trend_formula}.
+The observation formula keeps the terms of the observation process:
+distributional parameters, detection and effort offsets.
+
+In benchmarks with every location term in \code{trend_formula}, a weekly
+AR(1) on large counts ran about six times faster per effective draw
+centred. A seasonal Poisson model on large counts ran about 250 times
+faster. Bernoulli and small-count models ran 10 to 400 times slower.
+Factor models and \code{trend_map} sample their states without a level.
+\code{VAR()} samples its states as parameters under either setting. By
+default those states have mean zero. The intercept and the
+\code{trend_formula} predictor are added outside them. \code{centred = TRUE}
+puts that mean inside the sampled states. With a random effect left
+in the observation formula, centring cut a VAR's worst effective
+sample size five-fold.
 
 \strong{Stationarity of \code{AR(p)}}: a consecutive lag set with
 \code{p >= 2} is sampled as partial autocorrelations,

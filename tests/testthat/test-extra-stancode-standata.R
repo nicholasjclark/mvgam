@@ -259,41 +259,70 @@ test_that("an RW program steps its states and drops the trend's sigma", {
   expect_true(stan_pattern("lv_trend\\[1,\\s*:\\s*\\] = scaled_innovations_trend\\[1,\\s*:\\s*\\]", code_with_trend))
   expect_true(stan_pattern("lv_trend\\[i, : \\] = lv_trend\\[i - 1, : \\] \\+ scaled_innovations_trend\\[i, : \\]", code_with_trend))
 
-  # Centred, the program samples the first state's innovation and each
-  # later state's distance from it. The recursion runs backwards to the
-  # innovations, which the same law scores, with the Jacobian of the map.
-  centred <- stancode(
-    mvgam_formula(count ~ 1, trend_formula = ~ RW(cor = TRUE, centred = TRUE)),
-    data = setup_stan_test_data()$multivariate, family = poisson(),
-    validate = FALSE
-  )
-  for (line in c(
-    "matrix[1, N_lv_trend] innovations_start_trend;",
-    "matrix[N_time_trend - 1, N_lv_trend] lv_dev_trend;",
-    "lv_trend[2 : N_time_trend] = rep_matrix(lv_trend[1], (N_time_trend - 1)) + lv_dev_trend;",
-    "scaled_innovations_trend[2 : N_time_trend] = lv_trend[2 : N_time_trend] - lv_trend[1 : (N_time_trend - 1)];",
-    "innovations_trend[2 : N_time_trend] = mdivide_left_tri_low(L_Sigma_trend, scaled_innovations_trend[2 : N_time_trend]')';",
-    "log_jacobian_trend += -(N_time_trend - 1) * sum(log(diagonal(L_Sigma_trend)));",
+  # Centred, the program samples each state with its level: the
+  # observation intercept it absorbs, as `state_trend`. The recursion
+  # runs backwards to the innovations, which the same law scores, with
+  # the Jacobian of the map.
+  centred_code <- function(tf, formula = count ~ 1) {
+    stancode(mvgam_formula(formula, trend_formula = tf),
+             data = setup_stan_test_data()$multivariate, family = poisson(),
+             validate = FALSE)
+  }
+  expect_lines <- function(code, lines) {
+    for (line in lines) {
+      expect_true(stan_pattern(line, code, fixed = TRUE), label = line)
+    }
+  }
+  # A raw start, the first state of a random walk, is centred with the
+  # rest
+  rw <- centred_code(~ RW(cor = TRUE, centred = TRUE))
+  expect_lines(rw, c(
+    "matrix[N_time_trend, N_lv_trend] state_trend;",
+    "level += Intercept;",
+    "lv_trend = state_trend - level;",
+    "scaled_innovations_trend[1] = lv_trend[1];",
+    "log_jacobian_trend += -N_time_trend * sum(log(diagonal(L_Sigma_trend)));",
     "target += std_normal_lpdf(to_vector(innovations_trend));",
     "target += log_jacobian_trend;"
-  )) {
-    expect_true(stan_pattern(line, centred, fixed = TRUE), label = line)
-  }
-  # Every trend with a centred form samples its states and adds the
-  # Jacobian of their map to the innovations
-  for (tf in list(~ AR(p = 2, ma = TRUE, centred = TRUE),
-                  ~ LLT(season = 12, harmonics = 1, centred = TRUE),
-                  ~ ZMVN(centred = TRUE), ~ CAR(cor = TRUE, centred = TRUE))) {
-    code <- stancode(
-      mvgam_formula(count ~ 1, trend_formula = tf),
-      data = setup_stan_test_data()$multivariate, family = poisson(),
-      validate = FALSE
-    )
-    expect_true(grepl("] lv_dev_trend;", code, fixed = TRUE),
-                label = deparse(tf))
-    expect_true(grepl("target += log_jacobian_trend;", code, fixed = TRUE),
-                label = deparse(tf))
-  }
+  ))
+  expect_false(grepl("innovations_start_trend", rw, fixed = TRUE))
+  # So is the scalar stationary start of AR(1), scaled to its marginal
+  expect_lines(centred_code(~ AR(centred = TRUE)), c(
+    "matrix[N_time_trend, N_lv_trend] state_trend;",
+    "scaled_innovations_trend[1] = lv_trend[1] .* sqrt(1 - square(ar1_trend))';",
+    "log_jacobian_trend += 0.5 * sum(log1m(square(ar1_trend)));"
+  ))
+  # A joint start keeps its innovations: the two states of an ARMA(2, 1)
+  # and the correlated first state of a CAR
+  expect_lines(centred_code(~ AR(p = 2, ma = TRUE, centred = TRUE)), c(
+    "matrix[2, N_lv_trend] innovations_start_trend;",
+    "matrix[N_time_trend - 2, N_lv_trend] state_trend;",
+    "lv_trend[3 : N_time_trend] = state_trend - level[3 : N_time_trend];",
+    "log_jacobian_trend += -(N_time_trend - 2) * sum(log(sigma_trend));"
+  ))
+  expect_lines(centred_code(~ CAR(cor = TRUE, centred = TRUE)), c(
+    "matrix[1, N_lv_trend] innovations_start_trend;",
+    "lv_trend[2 : N_time_trend] = state_trend - level[2 : N_time_trend];"
+  ))
+  # The level of a local linear trend leaves out its season
+  expect_lines(
+    centred_code(~ LLT(season = 12, harmonics = 1, centred = TRUE)),
+    c("lv_trend = state_trend - level;", "lv_trend += season_trend;")
+  )
+  expect_lines(centred_code(~ ZMVN(centred = TRUE)),
+               "lv_trend = state_trend - level;")
+  # A VAR samples its states either way. Centred, it samples them with
+  # their level.
+  expect_lines(centred_code(~ VAR(centred = TRUE)), c(
+    "matrix[N_time_trend, N_lv_trend] state_trend;",
+    "lv_trend = state_trend - level;"
+  ))
+  expect_false(grepl("state_trend", centred_code(~ VAR()), fixed = TRUE))
+  # Without an observation intercept or trend terms the states have no
+  # level
+  bare <- centred_code(~ AR(centred = TRUE), formula = count ~ -1)
+  expect_lines(bare, "lv_trend = state_trend;")
+  expect_false(grepl("N_lv_trend] level", bare, fixed = TRUE))
 })
 
 test_that("stancode generates correct AR(p = c(1, 12)) seasonal model with negative binomial family", {
@@ -304,9 +333,18 @@ test_that("stancode generates correct AR(p = c(1, 12)) seasonal model with negat
   expect_true(stan_pattern("vector<lower=-1,upper=1>\\[N_lv_trend\\] ar12_trend;", code_with_trend))
   expect_false(grepl("ar2_trend", code_with_trend, fixed = TRUE))
 
-  # The first 12 states are innovations. The recursion starts at 13.
-  expect_true(stan_pattern("for \\(i in 1:12\\)", code_with_trend))
-  expect_true(stan_pattern("lv_trend\\[i, :\\] = scaled_innovations_trend\\[i, :\\];", code_with_trend))
+  # The states before the first are zero. Each of the first 12 takes
+  # the lags it has, here lag 1 from the second state on. The full
+  # recursion starts at 13.
+  expect_true(stan_pattern(
+    "lv_trend[1, :] = scaled_innovations_trend[1, :];", code_with_trend,
+    fixed = TRUE
+  ))
+  expect_true(stan_pattern("for (i in 2:12)", code_with_trend, fixed = TRUE))
+  expect_true(stan_pattern(
+    "lv_trend[i, j] += ar1_trend[j] * lv_trend[i - 1, j];", code_with_trend,
+    fixed = TRUE
+  ))
   expect_true(stan_pattern("for \\(i in 13:N_time_trend\\)", code_with_trend))
   expect_true(stan_pattern(paste0(
     "lv_trend[i, j] = ar1_trend[j] * lv_trend[i - 1, j] ",
@@ -315,6 +353,15 @@ test_that("stancode generates correct AR(p = c(1, 12)) seasonal model with negat
   ), code_with_trend, fixed = TRUE))
   expect_true(stan_pattern("ar12_trend ~ normal", code_with_trend))
   expect_true(stan_pattern("neg_binomial_2_log_glm_lpmf", code_with_trend))
+
+  # A series no longer than the largest lag has no state that takes
+  # every lag
+  short <- subset(setup_stan_test_data()$univariate, time <= 12)
+  expect_error(
+    stancode(mvgam_formula(y ~ x, trend_formula = ~ AR(p = c(1, 12))),
+             data = short, family = negbinomial()),
+    "more time points than its largest lag"
+  )
 })
 
 test_that("stancode generates correct AR(p = c(2, 4), ma = TRUE) ARMA model structure", {
@@ -341,9 +388,13 @@ test_that("stancode generates correct AR(p = c(2, 4), ma = TRUE) ARMA model stru
   expect_false(grepl("ma_innovations_trend[1:", code_with_trend,
                      fixed = TRUE))
 
-  # Initialization: First 4 time points should use MA innovations
-  expect_true(stan_pattern("for \\(i in 1:4\\)", code_with_trend))
-  expect_true(stan_pattern("lv_trend\\[i, :\\] = ma_innovations_trend\\[i, :\\];", code_with_trend))
+  # The first four states take the lags they have. Without lag 1, the
+  # third state is the first to reach a lag.
+  expect_true(stan_pattern(
+    paste0("lv_trend[i, j] = ma_innovations_trend[i, j]; if (i > 2) ",
+           "lv_trend[i, j] += ar2_trend[j] * lv_trend[i - 2, j];"),
+    code_with_trend, fixed = TRUE
+  ))
 
   # AR dynamics: Should start from time point 5 and use ma_innovations_trend
   expect_true(stan_pattern("for \\(i in 5:N_time_trend\\)", code_with_trend))
@@ -569,26 +620,23 @@ test_that("a grouped RW fills its innovations before stepping them", {
     "lv_trend\\[i,\\s*:\\s*\\] = lv_trend\\[i - 1,\\s*:\\s*\\]\\s*\\+ scaled_innovations_trend\\[i,\\s*:\\s*\\]",
     code))
 
-  # Centred, the group loop scales the start row alone. Each group then
-  # solves the later residuals against its own factor.
+  # Centred, every state is sampled. Each group solves the residuals of
+  # its members against its own factor.
   centred <- stancode(
     mvgam_formula(count ~ 1,
                   trend_formula = ~ RW(gr = habitat, centred = TRUE)),
     data = setup_stan_test_data()$multivariate, family = poisson(),
     validate = FALSE
   )
+  expect_false(grepl("innovations_start_trend", centred, fixed = TRUE))
   expect_true(stan_pattern(
-    paste0("scaled_innovations_trend[1 : 1, group_members_trend[g_idx]]",
-           " = innovations_trend[1 : 1, group_members_trend[g_idx]]",
-           " * L_group_trend[g_idx]';"),
-    centred, fixed = TRUE))
-  expect_true(stan_pattern(
-    paste0("innovations_trend[2 : N_time_trend, members]",
+    paste0("innovations_trend[ : , members]",
            " = mdivide_left_tri_low(L_group_trend[g_idx],",
-           " scaled_innovations_trend[2 : N_time_trend, members]')';"),
+           " scaled_innovations_trend[ : , members]')';"),
     centred, fixed = TRUE))
   expect_true(stan_pattern(
-    "log_jacobian_trend += -(N_time_trend - 1) * sum(log(diagonal(L_group_trend[g_idx])));",
+    paste0("log_jacobian_trend += -N_time_trend",
+           " * sum(log(diagonal(L_group_trend[g_idx])));"),
     centred, fixed = TRUE))
 })
 
@@ -896,15 +944,20 @@ test_that("an ARMA above one lag filters a stationary AR(p) path", {
 })
 
 
-test_that("a sparse lag set with a moving average keeps the raw start", {
+test_that("a sparse lag set with a moving average starts from zero", {
   # The scope boundary. A sparse set bounds its coefficients one at a
   # time while the joint start needs joint stationarity. Such a set
-  # keeps the raw start, and the extra variates are absent with it.
+  # starts from zero states before the first, and the extra variates
+  # are absent with it.
   code <- ar_start_code(~ AR(p = c(1, 3), ma = TRUE))
   expect_false(stan_pattern("init_innovations_trend", code, fixed = TRUE))
   expect_false(stan_pattern("state_init", code, fixed = TRUE))
-  expect_true(stan_pattern("lv_trend[i, :] = ma_innovations_trend[i, :];",
+  expect_true(stan_pattern("lv_trend[1, :] = ma_innovations_trend[1, :];",
                            code, fixed = TRUE))
+  expect_true(stan_pattern(
+    "lv_trend[i, j] += ar1_trend[j] * lv_trend[i - 1, j];", code,
+    fixed = TRUE
+  ))
 })
 
 

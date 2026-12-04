@@ -42,7 +42,7 @@
 #'   probability that a row observed as 1 is predicted above a row
 #'   observed as 0. A series observed at one value alone takes `NA` for
 #'   both. Defaults to `FALSE`.
-#' @param trend_effects Logical. `fixef()` and `vcov()` report the
+#' @param trend_effects Logical. `fixef()`, `vcov()` and `coef()` report the
 #'   coefficients of the observation formula by default.
 #'   `TRUE` reports those of the `trend_formula` instead. Their names
 #'   end in `_trend`.
@@ -58,7 +58,8 @@
 #'   `AUC[sp1]`. `coef()` returns a named list with one array per
 #'   grouping factor: levels, statistics and coefficients, or draws,
 #'   levels and coefficients with `summary = FALSE`. A fit without
-#'   group-level effects in its observation formula is refused. A
+#'   group-level effects in the formula `trend_effects` selects is
+#'   refused. A
 #'   level's coefficient omits the terms of other covariates that
 #'   change it, such as `env:size` under [jsdgam()]'s `trait_slopes`.
 #'   [species_effects()] gives each species' full response.
@@ -112,7 +113,7 @@
 #' set.seed(13)
 #' simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 #'                      n_timepoints = 120L, trend_model = AR())
-#' mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+#' mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
 #'               data    = simdat$data_train,
 #'               family  = poisson(),
 #'               chains  = 2, silent = 2)
@@ -250,30 +251,34 @@ cat_titled_table <- function(title, tab, digits, notes, max_rows = Inf) {
 #' @method coef mvgam
 #' @export
 coef.mvgam <- function(object, summary = TRUE, robust = FALSE,
-                       probs = c(0.025, 0.975), ...) {
+                       probs = c(0.025, 0.975), trend_effects = FALSE,
+                       ...) {
   checkmate::assert_class(object, "mvgam")
   checkmate::assert_flag(summary)
   checkmate::assert_flag(robust)
   checkmate::assert_numeric(probs, lower = 0, upper = 1, len = 2L,
                             sorted = TRUE)
+  checkmate::assert_flag(trend_effects)
   rlang::check_dots_empty()
-  meta <- mvgam_ranef_metadata(object)
-  if (is.null(meta)) {
-    stop(insight::format_error(c(
-      "'coef()' needs group-level effects in the observation formula.",
-      i = "'fixef()' gives the population-level effects."
-    )), call. = FALSE)
-  }
-  fixef_draws <- fixef.mvgam(object, summary = FALSE)
-  ranef_draws <- ranef.mvgam(object, summary = FALSE)
+  meta <- require_ranef_metadata(object, trend_effects)
+  fixef_draws <- fixef.mvgam(object, summary = FALSE,
+                             trend_effects = trend_effects)
+  ranef_draws <- ranef.mvgam(object, summary = FALSE,
+                             trend_effects = trend_effects)
+  # `fixef()` names a trend coefficient with the `_trend` suffix
+  sfx <- if (trend_effects) "_trend" else ""
   reframe <- meta$reframe
+  reframe$coef_alias <- paste0(reframe$coef_alias, sfx)
   groups <- unique(reframe$group)
+  # A formula without population effects gives `fixef()` no rows. The
+  # group-level draws count the draws.
+  n_draws <- dim(ranef_draws[[1L]])[1L]
   out <- lapply(stats::setNames(groups, groups), function(g) {
     levels <- meta$group_levels[[g]]
     rows <- reframe[reframe$group == g, , drop = FALSE]
     names <- union(colnames(fixef_draws), rows$coef_alias)
     # Each level starts from the population effect, zero where none
-    arr <- array(0, c(nrow(fixef_draws), length(levels), length(names)),
+    arr <- array(0, c(n_draws, length(levels), length(names)),
                  dimnames = list(NULL, levels, names))
     for (nm in intersect(names, colnames(fixef_draws))) {
       arr[, , nm] <- fixef_draws[, nm]

@@ -487,21 +487,27 @@ extract_trend_stanvars_from_setup <- function(trend_setup, trend_specs,
   # response's mapping applies, or the mapping of a single response.
   mappings <- dimensions$mappings
   shared_mapping <- is.null(response_name) && length(mappings) > 1L
-  mapping_stanvars <- if (shared_mapping) {
+  used_mappings <- if (shared_mapping) {
     checkmate::assert_list(mappings, names = "named")
+    mappings
+  } else if (!is.null(response_name) && response_name %in% names(mappings)) {
+    mappings[response_name]
+  } else if (length(mappings) == 1L) {
+    mappings
+  }
+  mapping_stanvars <- if (shared_mapping) {
     do.call(combine_stanvars, lapply(names(mappings), function(resp) {
       trend_mapping_stanvars(mappings[[resp]], paste0("_", resp), resp)
     }))
-  } else {
-    mapping <- if (!is.null(response_name) &&
-                   response_name %in% names(mappings)) {
-      mappings[[response_name]]
-    } else if (length(mappings) == 1L) {
-      mappings[[1L]]
-    }
-    if (!is.null(mapping)) {
-      trend_mapping_stanvars(mapping, "", response_name %||% "response")
-    }
+  } else if (!is.null(used_mappings)) {
+    trend_mapping_stanvars(used_mappings[[1L]], "",
+                           response_name %||% "response")
+  }
+  # Sampled states take the observation intercepts into their level
+  if (isTRUE(trend_specs$centred) && !is.null(used_mappings)) {
+    data_info$absorbed_intercepts <- absorbed_intercepts(
+      obs_setup$stancode, used_mappings, multivariate = shared_mapping
+    )
   }
 
   trend_stanvars <- generate_trend_specific_stanvars(
@@ -559,6 +565,59 @@ trend_mapping_stanvars <- function(mapping, suffix, label) {
   )
   do.call(combine_stanvars, c(arrays, list(linear_index)))
 }
+
+#' The observation intercepts the level of centred states absorbs
+#'
+#' A series whose observations all come from one response takes that
+#' response's mean intercept into its states' level. The intercept
+#' counts when the observation program samples it as a scalar
+#' parameter, `real Intercept<suffix>;` in its parameters block. Ordinal
+#' cutpoints are a vector. A distributional parameter's intercept
+#' carries its own suffix. A `constant()` intercept is assigned in
+#' transformed parameters, after the trend code. A series that several
+#' responses reach takes none.
+#'
+#' @param obs_stancode The observation program, or NULL
+#' @param mappings The observation-to-trend mappings the program uses,
+#'   one per response, named by response key
+#' @param multivariate Whether the program suffixes each response's
+#'   names by its key. A univariate program uses one mapping.
+#' @return Named list: each absorbed intercept's Stan name with the
+#'   series it reaches
+#' @noRd
+absorbed_intercepts <- function(obs_stancode, mappings, multivariate) {
+  checkmate::assert_string(obs_stancode, null.ok = TRUE)
+  checkmate::assert_list(mappings, min.len = 1L)
+  checkmate::assert_flag(multivariate)
+  if (multivariate) {
+    checkmate::assert_names(names(mappings), type = "unique")
+  } else {
+    checkmate::assert_list(mappings, len = 1L)
+  }
+  if (is.null(obs_stancode)) {
+    return(list())
+  }
+  declared <- stancode_declarations(
+    stan_block_text(obs_stancode, "parameters") %||% ""
+  )
+  reached <- lapply(mappings, function(mapping) {
+    sort(unique(as.integer(mapping$obs_trend_series)))
+  })
+  shared <- unlist(reached)[duplicated(unlist(reached))]
+  out <- list()
+  for (i in seq_along(mappings)) {
+    name <- paste0("Intercept",
+                   predictor_suffix(if (multivariate) names(mappings)[i]))
+    decl <- declared[[name]]
+    series <- setdiff(reached[[i]], shared)
+    if (!is.null(decl) && identical(decl$type, "real") &&
+        !nzchar(decl$size) && !nzchar(decl$array) && length(series)) {
+      out[[name]] <- series
+    }
+  }
+  out
+}
+
 
 #' Add the latent trend to every response's linear predictor
 #'
@@ -1089,7 +1148,7 @@ shared_innovations_are_states <- function(trend_specs, data_info) {
 #' @param start From `centred_start_rows()`: the start rows of a
 #'   centred trend, or `NULL` for the non-centred form. A
 #'   centred trend samples `innovations_start_trend` for those rows and
-#'   `lv_dev_trend` for the later states. `innovations_trend` is then
+#'   `state_trend` for the later states. `innovations_trend` is then
 #'   a transformed parameter. This function scales its start rows.
 #'   `centred_states_stancode()` fills the rest.
 #' @return A stanvars object
@@ -1466,15 +1525,22 @@ generate_innovation_model <- function(effective_dim, cor = FALSE,
 
 #' The start rows of a trend that samples its states centred
 #'
-#' `centred = TRUE` on the constructor. The start rows keep their
-#' innovations. A random walk, a local linear trend or a CAR has one,
-#' its first state. An AR(p) has its first `p` states. The independent
-#' states of a `ZMVN()` have none. A `ZMVN()` whose factors take every
-#' loading sampled already samples its states as `lv_trend`.
+#' `centred = TRUE` on the constructor. A start whose law is diagonal
+#' is centred with the later states. Those are the raw first state of
+#' a random walk, a local linear trend or a sparse lag set. The scalar
+#' stationary first state of an `AR(p = 1)` or of a `CAR()` with
+#' independent innovations is one too. A joint start keeps its
+#' innovations: the `p` states of a contiguous `AR(p)`, or a
+#' stationary start over correlated or grouped series. An ARMA start
+#' keeps them too. Its map from its variates to the states is singular
+#' where `theta1 = -ar1`. The independent states of a `ZMVN()` have no
+#' start. A `ZMVN()` whose factors take every loading sampled already
+#' samples its states as `lv_trend`.
 #'
 #' @param trend_specs The trend specification
 #' @param data_info Data information list
-#' @return Integer scalar, or `NULL` for a trend sampled non-centred
+#' @return Integer scalar, the start rows that keep their innovations,
+#'   or `NULL` for a trend sampled non-centred
 #' @noRd
 centred_start_rows <- function(trend_specs, data_info) {
   checkmate::assert_list(trend_specs)
@@ -1484,16 +1550,52 @@ centred_start_rows <- function(trend_specs, data_info) {
          shared_innovations_are_states(trend_specs, data_info))) {
     return(NULL)
   }
-  max(c(0L, derive_ar_lags(trend_specs)))
+  diagonal <- switch(
+    trend_specs$trend,
+    AR = switch(ar_start_law(trend_specs),
+                raw = TRUE,
+                scalar = !isTRUE(trend_specs$ma),
+                FALSE),
+    CAR = !isTRUE(trend_specs$cor),
+    TRUE
+  )
+  if (diagonal) 0L else max(derive_ar_lags(trend_specs))
+}
+
+
+#' The law of an AR trend's first states
+#'
+#' `"scalar"`: one lag with independent innovations, the closed form
+#' of `scalar_init_stanblock()`. `"pacf"`: contiguous lags above one
+#' with independent innovations and no moving-average term, from each
+#' series' partial autocorrelations. `"joint"`: every other stationary
+#' shape, from `joint_init_stanblock()`. `"raw"`: a sparse lag set.
+#' Its coefficients are bounded one at a time and carry no stationary
+#' law. Its first state is its innovation. Each early state takes the
+#' lags it has.
+#'
+#' @param trend_specs Trend specification from `AR()`
+#' @return One of `"scalar"`, `"pacf"`, `"joint"` or `"raw"`
+#' @noRd
+ar_start_law <- function(trend_specs) {
+  checkmate::assert_list(trend_specs)
+  ar_lags <- resolve_active_lags(trend_specs$p)
+  correlated <- !identical(innovation_correlation(trend_specs), "none")
+  if (identical(max(ar_lags), 1L)) {
+    if (correlated) "joint" else "scalar"
+  } else if (ar_lags_stationary(ar_lags)) {
+    if (correlated || isTRUE(trend_specs$ma)) "joint" else "pacf"
+  } else {
+    "raw"
+  }
 }
 
 
 #' Parameter stanvar of a centred trend
 #'
-#' The standard innovations of the start rows and the later states as
-#' their distance from the first. The distance keeps a shift of the
-#' observation intercept against the level in two coordinates: the
-#' first innovation and the intercept.
+#' The standard innovations of the start rows that keep them. The
+#' later states, with their level where they have one, as
+#' `centred_states_stancode()` takes them.
 #'
 #' @param start Start rows from `centred_start_rows()`
 #' @param effective_dim Stan dimension of the processes
@@ -1509,9 +1611,9 @@ centred_parameter_stanvar <- function(start, effective_dim = "N_lv_trend") {
         paste0("matrix[", start, ", ", effective_dim,
                "] innovations_start_trend;\n")
       },
-      "// Each later state's distance from the first state\n",
-      "matrix[N_time_trend - ", start, ", ", effective_dim,
-      "] lv_dev_trend;"
+      "// The centred states\n",
+      "matrix[N_time_trend", if (start > 0L) paste0(" - ", start), ", ",
+      effective_dim, "] state_trend;"
     ),
     block = "parameters"
   )
@@ -1569,36 +1671,43 @@ centred_declarations_stancode <- function(start,
 
 #' Stan text of a centred trend's states and recovered innovations
 #'
-#' The states after the start rows are the first state plus their
-#' sampled distance. A trend without start rows samples its states
-#' outright. `residual` inverts the trend's recursion at each later
-#' state and writes the result into the rows of `{resid}`, indexed by
-#' time. The helper names the matrix it fills: `scaled_innovations_trend`,
-#' or `ma_innovations_trend` under a moving-average term, whose shocks
-#' then follow as `e_t = resid_t - theta e_{t-1}`. A residual already on
-#' the standard scale fills `innovations_trend` itself. The standardised
-#' shocks fill `innovations_trend`, to which the innovation law applies
-#' as in the non-centred form. The map from the distances to the
-#' standard innovations is triangular. Each later state adds minus the
-#' sum of the log diagonal of its shocks' Cholesky factor to
+#' The states after the start rows are sampled with their level, as
+#' `state_trend`. `level`, from `centred_level_stancode()`, builds the
+#' level, which the shift removes. A shift by other parameters alone
+#' has a Jacobian of one. `residual` inverts the trend's recursion at
+#' each centred state and writes the result into the rows of `{resid}`,
+#' indexed by time. The helper names the matrix
+#' it fills: `scaled_innovations_trend`, or `ma_innovations_trend`
+#' under a moving-average term, whose shocks then follow as
+#' `e_t = resid_t - theta e_{t-1}`, with no shock before the first
+#' occasion. A residual already on the standard scale fills
+#' `innovations_trend` itself. The standardised shocks fill
+#' `innovations_trend`, to which the innovation law applies as in the
+#' non-centred form. The map from the states to the standard
+#' innovations is triangular. Each centred state adds minus the sum of
+#' the log diagonal of its shocks' Cholesky factor to
 #' `log_jacobian_trend`.
 #'
 #' @param start Start rows from `centred_start_rows()`
-#' @param residual Stan statements writing the later rows of `{resid}`
+#' @param residual Stan statements writing the centred rows of
+#'   `{resid}`
 #' @param kind Correlation from `innovation_correlation()`. Unit
 #'   factors take `"none"`: their `sigma_trend` of one gives a Jacobian
 #'   of zero. `"standard"` marks a residual already on the standard
 #'   scale, as a correlated `CAR()` solves each gap's factor itself.
 #' @param has_ma Whether a first-order moving-average term applies
+#' @param level Stan statements building the local matrix `level`,
+#'   from `centred_level_stancode()`, or NULL for states without one
 #' @return Character scalar of Stan statements
 #' @noRd
 centred_states_stancode <- function(start, residual, kind,
-                                    has_ma = FALSE) {
+                                    has_ma = FALSE, level = NULL) {
   checkmate::assert_int(start, lower = 0L)
   checkmate::assert_string(residual, min.chars = 1L)
   checkmate::assert_choice(kind, c("group", "global", "none", "standard"))
   checkmate::assert_flag(has_ma)
-  # The later rows, or every row for a trend without start rows
+  checkmate::assert_string(level, min.chars = 1L, null.ok = TRUE)
+  # The centred rows, every row for a trend without start rows
   rows <- if (start > 0L) paste0(start + 1L, ":N_time_trend") else " : "
   later <- if (start > 0L) paste0("[", rows, "]") else ""
   n_later <- if (start > 0L) paste0("(N_time_trend - ", start, ")") else {
@@ -1613,7 +1722,10 @@ centred_states_stancode <- function(start, residual, kind,
   }
   shocks <- if (has_ma) {
     paste0(
-      "      for (i in ", start + 1L, ":N_time_trend) {\n",
+      if (start == 0L) {
+        "      scaled_innovations_trend[1] = ma_innovations_trend[1];\n"
+      },
+      "      for (i in ", max(start + 1L, 2L), ":N_time_trend) {\n",
       "        scaled_innovations_trend[i] = ma_innovations_trend[i]\n",
       "          - (theta1_trend .* scaled_innovations_trend[i - 1]')';\n",
       "      }\n"
@@ -1645,23 +1757,93 @@ centred_states_stancode <- function(start, residual, kind,
     standard = ""
   )
   paste0(
-    if (start > 0L) {
-      paste0(
-        "      // Centred states: each later state is the first plus its\n",
-        "      // sampled distance. Inverting the recursion recovers the\n",
-        "      // innovations.\n"
-      )
-    } else {
-      "      // Centred states: the innovations are the sampled states.\n"
-    },
-    "      lv_trend", later, " = ",
-    if (start > 0L) {
-      paste0("rep_matrix(lv_trend[1], ", n_later, ")\n        + ")
-    },
-    "lv_dev_trend;\n",
+    "      // Centred states",
+    if (!is.null(level)) ": each sampled state less its level",
+    ". Inverting\n      // the recursion recovers the innovations.\n",
+    state_shift_stancode(level, later),
     gsub("{resid}", target, residual, fixed = TRUE), "\n",
     shocks,
     standardise
+  )
+}
+
+
+#' Stan text of states sampled with their level
+#'
+#' `lv_trend` over the given rows is `state_trend` less the rows'
+#' level, or `state_trend` itself for states without one.
+#'
+#' @param level From `centred_level_stancode()`, or NULL
+#' @param rows Row index of the sampled states, such as `"[2:N_time_trend]"`,
+#'   or `""` for every row
+#' @return Character scalar of Stan statements
+#' @noRd
+state_shift_stancode <- function(level, rows = "") {
+  checkmate::assert_string(level, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(rows)
+  if (is.null(level)) {
+    return(paste0("      lv_trend", rows, " = state_trend;\n"))
+  }
+  paste0("      {\n", level,
+         "        lv_trend", rows, " = state_trend - level", rows, ";\n",
+         "      }\n")
+}
+
+
+#' Stan text building the level of centred states
+#'
+#' A trend whose loadings are the identity has one state per series.
+#' Each state's level is the series' trend predictor plus the
+#' observation intercept that `absorbed_intercepts()` assigns to the
+#' series. A centred state sampled with its level leaves the likelihood
+#' without the intercept, as `mu = Intercept + trend` with
+#' `trend = state - level + mu_trend` gives. Sampled or mapped loadings
+#' carry no level. A level per series would not fit a factor's state.
+#'
+#' @param trend_specs The trend specification
+#' @param data_info Data information list. `absorbed_intercepts`
+#'   names each absorbed intercept with the series it reaches.
+#'   `mu_trend_zero` is `TRUE` for a trend formula without terms.
+#' @return Stan statements declaring and filling the local matrix
+#'   `level`, or NULL where the states have no level
+#' @noRd
+centred_level_stancode <- function(trend_specs, data_info) {
+  checkmate::assert_list(trend_specs)
+  checkmate::assert_list(data_info)
+  n_series <- data_info_n_series(data_info)
+  identity_z <- z_is_identity(
+    is_factor_model_spec(trend_specs$n_lv, n_series), trend_specs$fixed_Z
+  )
+  intercepts <- data_info$absorbed_intercepts %||% list()
+  checkmate::assert_list(intercepts, types = "integerish", names = "unique")
+  add_mu <- !isTRUE(data_info$mu_trend_zero)
+  if (!identity_z || (!add_mu && !length(intercepts))) {
+    return(NULL)
+  }
+  added <- vapply(names(intercepts), function(name) {
+    series <- intercepts[[name]]
+    index <- if (length(series) == n_series) "" else {
+      paste0("[ : , {", paste(series, collapse = ", "), "}]")
+    }
+    paste0("        level", index, " += ", name, ";\n")
+  }, character(1L))
+  paste0(
+    "        // Each state's level: its series' ",
+    if (add_mu && length(intercepts)) {
+      "trend predictor and\n        // observation intercept\n"
+    } else if (add_mu) "trend predictor\n" else "observation intercept\n",
+    "        matrix[N_time_trend, N_lv_trend] level",
+    if (add_mu) {
+      paste0(
+        ";\n",
+        "        for (s in 1:N_lv_trend) {\n",
+        "          level[ : , s] = mu_trend[times_trend[ : , s]];\n",
+        "        }\n"
+      )
+    } else {
+      " = rep_matrix(0.0, N_time_trend, N_lv_trend);\n"
+    },
+    paste(added, collapse = "")
   )
 }
 
@@ -3007,10 +3189,10 @@ generate_rw_trend_stanvars <- function(trend_specs, data_info,
     name = "rw_tparameters",
     scode = paste0(
       ma_innovations_stanblock(trend_specs$ma, start), "\n",
-      "// Random walk: each state adds one innovation to the last\n",
-      "lv_trend[1, :] = ", innovations, "[1, :];\n",
       if (is.null(start)) {
         paste0(
+          "// Random walk: each state adds one innovation to the last\n",
+          "lv_trend[1, :] = ", innovations, "[1, :];\n",
           "for (i in 2:N_time_trend) {\n",
           "  lv_trend[i, :] = lv_trend[i - 1, :] + ", innovations,
           "[i, :];\n",
@@ -3019,10 +3201,12 @@ generate_rw_trend_stanvars <- function(trend_specs, data_info,
       } else {
         centred_states_stancode(
           start,
-          paste0("      {resid}[2:N_time_trend] = lv_trend[2:N_time_trend]\n",
+          paste0("      {resid}[1] = lv_trend[1];\n",
+                 "      {resid}[2:N_time_trend] = lv_trend[2:N_time_trend]\n",
                  "        - lv_trend[1:(N_time_trend - 1)];"),
           innovation_correlation(trend_specs),
-          has_ma = isTRUE(trend_specs$ma)
+          has_ma = isTRUE(trend_specs$ma),
+          level = centred_level_stancode(trend_specs, data_info)
         )
       }
     ),
@@ -3157,13 +3341,14 @@ generate_llt_trend_stanvars <- function(trend_specs, data_info,
               "      }\n"
             )
           },
-          "      lv_trend[1] = scaled_innovations_trend[1];\n",
           centred_states_stancode(
             start,
-            paste0("      {resid}[2:N_time_trend] = lv_trend[2:N_time_trend]\n",
+            paste0("      {resid}[1] = lv_trend[1];\n",
+                   "      {resid}[2:N_time_trend] = lv_trend[2:N_time_trend]\n",
                    "        - lv_trend[1:(N_time_trend - 1)]\n",
                    "        - slope_trend[1:(N_time_trend - 1)];"),
-            correlation
+            correlation,
+            level = centred_level_stancode(trend_specs, data_info)
           )
         )
       },
@@ -3970,15 +4155,19 @@ ar_pacf_functions_stanvar <- function(with_init = TRUE) {
 #'
 #' @param has_ma Logical, whether the trend carries an `ma` term
 #' @param start From `centred_start_rows()`. A centred trend fills its
-#'   start rows here. `centred_states_stancode()` writes the later rows
-#'   as residuals. Each later row's moving-average shock subtracts the
-#'   shock before it, which the first start row supplies.
+#'   start rows here. `centred_states_stancode()` writes the centred
+#'   rows as residuals. Each centred row's moving-average shock
+#'   subtracts the shock before it, which the last start row supplies.
+#'   A trend without start rows only declares the matrix.
 #' @return Character scalar, empty when the term was not asked for
 #' @noRd
 ma_innovations_stanblock <- function(has_ma, start = NULL) {
-  checkmate::assert_int(start, lower = 1L, null.ok = TRUE)
+  checkmate::assert_int(start, lower = 0L, null.ok = TRUE)
   if (!isTRUE(has_ma)) {
     return("")
+  }
+  if (identical(start, 0L)) {
+    return("matrix[N_time_trend, N_lv_trend] ma_innovations_trend;")
   }
   if (is.null(start)) {
     return(paste0(
@@ -4145,13 +4334,31 @@ group_members_stanblock <- function() {
 #' marginal. With one, `lv_1` given the first innovation, which the
 #' t = 2 step reuses, has mean `eps_1` and standard deviation
 #' `(ar1 + theta1) sigma / sqrt(1 - ar1^2)`. `CAR()` takes the first
-#' form, the stationary marginal over a unit gap.
+#' form, the stationary marginal over a unit gap. Centred states
+#' invert the first form: the first state's residual times
+#' `sqrt(1 - ar1^2)` is its scaled innovation, with that factor's log
+#' in the Jacobian.
 #'
 #' @param has_ma Whether a moving-average term applies
+#' @param centred Whether the first state is sampled, giving the
+#'   residual statements `centred_states_stancode()` takes
 #' @return Character scalar of Stan statements
 #' @noRd
-scalar_init_stanblock <- function(has_ma) {
+scalar_init_stanblock <- function(has_ma, centred = FALSE) {
   checkmate::assert_flag(has_ma)
+  checkmate::assert_flag(centred)
+  if (centred) {
+    # An ARMA start keeps its innovations: `centred_start_rows()`
+    checkmate::assert_false(has_ma)
+    return(paste0(
+      "      // The first state's residual over its stationary scale
+",
+      "      {resid}[1] = lv_trend[1] .* sqrt(1 - square(ar1_trend))';
+",
+      "      log_jacobian_trend += 0.5 * sum(log1m(square(ar1_trend)));
+"
+    ))
+  }
   if (!has_ma) {
     return(paste0(
       "      // Stationary start: the t = 1 innovation scaled to the\n",
@@ -4335,9 +4542,8 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
   checkmate::assert_integerish(ar_lags, lower = 1, any.missing = FALSE)
   has_ma <- trend_specs$ma %||% FALSE
   max_lag <- max(ar_lags)
-  # The start branch below and the gate on the joint stationary
-  # functions both use `cor`, true for the global and the group factors
-  # alike. Sampled loadings give each factor its own independent start.
+  # Sampled loadings give each factor its own independent start. A
+  # grouped start spans each group's series.
   correlation <- innovation_correlation(trend_specs)
   cor <- !identical(correlation, "none")
   has_gr <- identical(correlation, "group")
@@ -4346,16 +4552,11 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
   # multi-lag starts below need that guarantee. A sparse set bounds
   # its coefficients one at a time and lacks it.
   pacf_lags <- ar_lags_stationary(ar_lags)
-  stationary_start <- identical(max_lag, 1L) || pacf_lags
-  # Independent innovations at one lag take the scalar closed form.
-  # Above one lag without a moving-average term, each series takes its
-  # own partial autocorrelations through `ar_stationary_init()`.
-  scalar_start <- identical(max_lag, 1L) && !cor
-  pacf_init_start <- pacf_lags && !cor && !has_ma
-  # Every other stationary shape takes `joint_init_stanblock()`:
-  # correlated or grouped innovations at any order, or a
-  # moving-average term above one lag.
-  joint_start <- stationary_start && !scalar_start && !pacf_init_start
+  start_law <- ar_start_law(trend_specs)
+  stationary_start <- !identical(start_law, "raw")
+  scalar_start <- identical(start_law, "scalar")
+  pacf_init_start <- identical(start_law, "pacf")
+  joint_start <- identical(start_law, "joint")
   # A moving-average start needs one vector of standard variates
   # beyond the innovation rows it takes.
   ma_variates <- stationary_start && has_ma
@@ -4402,17 +4603,27 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
     ))
   }
 
+  innovations <- if (has_ma) "ma_innovations_trend" else
+    "scaled_innovations_trend"
+  start <- centred_start_rows(trend_specs, data_info)
+  level <- if (!is.null(start)) centred_level_stancode(trend_specs, data_info)
+
   # The first `p` latent states start at the joint distribution the
   # process settles into. `scalar_init_stanblock()`,
   # `pacf_init_stanblock()` and `joint_init_stanblock()` give each
   # shape's law. A grouped trend scales its innovations within each
   # group, which makes the group the set one covariance spans.
   # `stationary_correlated_params()` and `stationary_group_params()`
-  # give marginal prediction the same covariance. A sparse lag set
-  # keeps the raw innovation start. Its declared bounds leave
-  # stationarity unchecked. `cholesky_decompose` would reject some of
-  # its draws.
-  ar_init_block <- if (scalar_start) {
+  # give marginal prediction the same covariance. A sparse lag set has
+  # no stationary law. Its declared bounds leave stationarity
+  # unchecked. `cholesky_decompose` would reject some of its draws.
+  # Each early state takes the lags it has. The states before the
+  # first are zero, the process mean. A centred start samples the
+  # first states and writes no start block.
+  early_lags <- ar_lags[ar_lags < max_lag]
+  ar_init_block <- if (identical(start, 0L)) {
+    ""
+  } else if (scalar_start) {
     scalar_init_stanblock(has_ma)
   } else if (pacf_init_start) {
     pacf_init_stanblock(max_lag)
@@ -4447,14 +4658,22 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
     )
   } else {
     paste0(
-      "      // The first ", max_lag, " states are the innovations. A sparse\n",
-      "      // lag set bounds its coefficients one at a time, which\n",
-      "      // leaves the joint stationary distribution undefined for\n",
-      "      // some draws.\n",
-      "      for (i in 1:", max_lag, ") {\n",
-      "        lv_trend[i, :] = ",
-      if (has_ma) "ma_innovations_trend" else "scaled_innovations_trend",
-      "[i, :];\n",
+      "      // Sparse lags: the first state is its innovation. Each\n",
+      "      // early state takes the lags it has. The states before the\n",
+      "      // first are zero.\n",
+      "      lv_trend[1, :] = ", innovations, "[1, :];\n",
+      "      for (i in 2:", max_lag, ") {\n",
+      "        for (j in 1:N_lv_trend) {\n",
+      "          lv_trend[i, j] = ", innovations, "[i, j];\n",
+      paste0(
+        ifelse(early_lags == 1L, "", paste0(
+          "          if (i > ", early_lags, ")\n  "
+        )),
+        "          lv_trend[i, j] += ar", early_lags,
+        "_trend[j] * lv_trend[i - ", early_lags, ", j];\n",
+        collapse = ""
+      ),
+      "        }\n",
       "      }"
     )
   }
@@ -4462,11 +4681,8 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
   # Each lag's coefficient scales the state that lag back. Scalar
   # loops differentiate faster than a row update per occasion at the
   # dimensions these trends take.
-  innovations <- if (has_ma) "ma_innovations_trend" else
-    "scaled_innovations_trend"
   ar_sum <- paste0("ar", ar_lags, "_trend[j] * lv_trend[i - ", ar_lags,
                    ", j]", collapse = "\n            + ")
-  start <- centred_start_rows(trend_specs, data_info)
   dynamics <- if (is.null(start)) {
     paste0(
       "      // AR dynamics\n",
@@ -4477,7 +4693,7 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
       "        }\n",
       "      }\n"
     )
-  } else {
+  } else if (start > 0L) {
     centred_states_stancode(
       start,
       paste0(
@@ -4487,8 +4703,26 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
                max_lag + 1L - ar_lags, ":(N_time_trend - ", ar_lags,
                ")], ar", ar_lags, "_trend)", collapse = ""), ";"
       ),
-      innovation_correlation(trend_specs),
-      has_ma = has_ma
+      correlation,
+      has_ma = has_ma,
+      level = level
+    )
+  } else {
+    # Every state centred. Each lag reaches the states it has. The
+    # scalar stationary first state has standard deviation
+    # sigma / sqrt(1 - ar1^2).
+    centred_states_stancode(
+      0L,
+      paste0(
+        "      {resid} = lv_trend;\n",
+        paste0("      {resid}[", ar_lags + 1L, ":N_time_trend]\n",
+               "        -= diag_post_multiply(lv_trend[1:(N_time_trend - ",
+               ar_lags, ")], ar", ar_lags, "_trend);\n", collapse = ""),
+        if (scalar_start) scalar_init_stanblock(FALSE, centred = TRUE)
+      ),
+      correlation,
+      has_ma = has_ma,
+      level = level
     )
   }
   ar_tparameters_stanvar <- brms::stanvar(
@@ -5143,12 +5377,28 @@ generate_var_trend_stanvars <- function(trend_specs, data_info,
     block = "tdata"
   )
 
-  # A VAR samples its states directly, as parameters.
-  lv_trend_stanvar <- brms::stanvar(
-    name = "lv_trend",
-    scode = "matrix[N_time_trend, N_lv_trend] lv_trend;",
-    block = "parameters"
-  )
+  # A VAR samples its states directly, as parameters. Centred, they
+  # are sampled with their level from `centred_level_stancode()`.
+  level <- if (isTRUE(trend_specs$centred)) {
+    centred_level_stancode(trend_specs, data_info)
+  }
+  lv_trend_stanvar <- if (is.null(level)) {
+    brms::stanvar(
+      name = "lv_trend",
+      scode = "matrix[N_time_trend, N_lv_trend] lv_trend;",
+      block = "parameters"
+    )
+  } else {
+    combine_stanvars(
+      centred_parameter_stanvar(0L),
+      brms::stanvar(
+        name = "lv_trend",
+        scode = paste0("matrix[N_time_trend, N_lv_trend] lv_trend;\n",
+                       state_shift_stancode(level)),
+        block = "tparameters"
+      )
+    )
+  }
   components <- list(
     matrix_z, var_heaps_functions_stanvar(),
     stationary_joint_functions_stanvar(if (is_varma) "varma" else "var"),
@@ -5245,15 +5495,19 @@ calculate_car_time_distances <- function(data_info) {
 
 #' Stan dynamics of a CAR trend with independent innovations
 #'
-#' Centred, each step's residual divided by its gap's innovation scale
-#' is the scaled innovation. The log of that scale joins the Jacobian.
+#' Centred, every state is sampled with its level. Each step's residual
+#' divided by its gap's innovation scale is the scaled innovation. The
+#' log of that scale joins the Jacobian. The first state's residual is
+#' scaled to its stationary marginal.
 #'
-#' @param start From `centred_start_rows()`: the start rows of a
-#'   centred trend, or `NULL` for the non-centred form
+#' @param start From `centred_start_rows()`: 0 for a centred trend, or
+#'   `NULL` for the non-centred form
+#' @param level Stan statements building the states' level, from
+#'   `centred_level_stancode()`, or NULL
 #' @return A stanvars object for the transformed parameters block
 #' @noRd
-car_independent_dynamics_stanvars <- function(start = NULL) {
-  checkmate::assert_int(start, lower = 1L, null.ok = TRUE)
+car_independent_dynamics_stanvars <- function(start = NULL, level = NULL) {
+  checkmate::assert_int(start, lower = 0L, upper = 0L, null.ok = TRUE)
   centred <- !is.null(start)
   combine_stanvars(
     brms::stanvar(
@@ -5261,25 +5515,16 @@ car_independent_dynamics_stanvars <- function(start = NULL) {
       scode = paste0(
         if (centred) centred_declarations_stancode(start),
         "matrix[N_time_trend, N_lv_trend] scaled_innovations_trend;\n  ",
-        if (centred) {
-          rows <- paste0("[1:", start, "]")
-          independent_scaling_stancode(
-            paste0("scaled_innovations_trend", rows),
-            paste0("innovations_trend", rows)
-          )
-        } else {
-          independent_scaling_stancode()
-        }
+        if (!centred) independent_scaling_stancode()
       ),
       block = "tparameters"
     ),
     brms::stanvar(
       name = "car_tparameters",
-      scode = paste0(
-        scalar_init_stanblock(has_ma = FALSE), "\n\n",
-        if (centred) {
-          centred_states_stancode(start, paste0("
-        // Each step's residual over its gap's innovation scale
+      scode = if (centred) {
+        centred_states_stancode(start, paste0(
+          scalar_init_stanblock(FALSE, centred = TRUE), "
+        // Each later step's residual over its gap's innovation scale
         for (i in 2:N_time_trend) {
           real gap = gap_trend[gap_index_trend[i]];
           vector[N_lv_trend] gap_sd = sqrt((1 - pow(ar1_trend, 2 * gap))
@@ -5288,8 +5533,10 @@ car_independent_dynamics_stanvars <- function(start = NULL) {
                                          .* lv_trend[i - 1]')
                         ./ gap_sd)';
           log_jacobian_trend += -sum(log(gap_sd));
-        }"), "none")
-        } else {
+        }"), "none", level = level)
+      } else {
+        paste0(
+          scalar_init_stanblock(has_ma = FALSE), "\n\n",
           "      // The gap scales the decay and the innovation together. The
       // marginal variance is the same at every occasion.
       for (i in 2:N_time_trend) {
@@ -5302,8 +5549,8 @@ car_independent_dynamics_stanvars <- function(start = NULL) {
         }
       }
     "
-        }
-      ),
+        )
+      },
       block = "tparameters"
     )
   )
@@ -5329,10 +5576,14 @@ car_independent_dynamics_stanvars <- function(start = NULL) {
 #' innovations directly admits those values. The innovation covariance
 #' over a gap below one is then not positive definite.
 #'
+#' @param start From `centred_start_rows()`: 1 for a centred trend,
+#'   whose first state keeps its innovations, or `NULL`
+#' @param level Stan statements building the states' level, from
+#'   `centred_level_stancode()`, or NULL
 #' @return A stanvars object: `L_Omega_trend`,
 #'   `Sigma_trend` and the dynamics
 #' @noRd
-car_correlated_dynamics_stanvars <- function(start = NULL) {
+car_correlated_dynamics_stanvars <- function(start = NULL, level = NULL) {
   checkmate::assert_int(start, lower = 1L, null.ok = TRUE)
   centred <- !is.null(start)
   coherence <- brms::stanvar(
@@ -5391,7 +5642,7 @@ car_correlated_dynamics_stanvars <- function(start = NULL) {
           {resid}[i] = mdivide_left_tri_low(L_gap_trend[g],
             lv_trend[i]' - pow(ar1_trend, gap_trend[g]) .* lv_trend[i - 1]')';
           log_jacobian_trend += -sum(log(diagonal(L_gap_trend[g])));
-        }", "standard")
+        }", "standard", level = level)
     } else {
       "
         // The gap scales the decay and the innovation together
@@ -5444,6 +5695,7 @@ generate_car_trend_stanvars <- function(trend_specs, data_info,
   gaps <- calculate_car_time_distances(data_info)
   start <- centred_start_rows(trend_specs, data_info)
   centred <- !is.null(start)
+  level <- if (centred) centred_level_stancode(trend_specs, data_info)
 
   combine_stanvars(
     generate_matrix_z_multiblock_stanvars(
@@ -5469,9 +5721,9 @@ generate_car_trend_stanvars <- function(trend_specs, data_info,
     ),
     if (centred) centred_parameter_stanvar(start),
     if (has_cor) {
-      car_correlated_dynamics_stanvars(start)
+      car_correlated_dynamics_stanvars(start, level)
     } else {
-      car_independent_dynamics_stanvars(start)
+      car_independent_dynamics_stanvars(start, level)
     },
     generate_trend_priors_stanvar(
       param_names = c("sigma_trend", "ar1_trend",
@@ -5522,7 +5774,8 @@ generate_zmvn_trend_stanvars <- function(trend_specs, data_info,
       name = "zmvn_tparameters",
       scode = centred_states_stancode(
         start, "      {resid} = lv_trend;",
-        innovation_correlation(trend_specs)
+        innovation_correlation(trend_specs),
+        level = centred_level_stancode(trend_specs, data_info)
       ),
       block = "tparameters"
     )

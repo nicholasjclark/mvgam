@@ -395,8 +395,9 @@ MVGAM_PAR_LATENT_PATTERN <- "^(Xme|Ymi|Yl)_"
 #' vector of standard variates an ARMA start scales to its stationary
 #' law. `season_state_trend` holds a local linear trend's last
 #' seasonal state pairs, the start of a forecast. A centred trend
-#' samples `innovations_start_trend` and `lv_dev_trend`, the start
-#' rows' innovations and each later state's distance from the first.
+#' samples `innovations_start_trend`, the innovations of the start rows
+#' that keep them. Its `state_trend` holds the other states, each with
+#' its level.
 #'
 #' @format Character vector of Stan variable names without indices
 #' @noRd
@@ -406,7 +407,7 @@ MVGAM_STATE_PARAMS <- c(
   "mu_trend", "slope_trend", "slope_trend_tilde",
   "innovations_slope_trend", "season_trend", "season_trend_tilde",
   "season_state_trend", "innovations_season_trend",
-  "innovations_start_trend", "lv_dev_trend"
+  "innovations_start_trend", "state_trend"
 )
 
 #' Name pattern of each period's season in a local linear trend

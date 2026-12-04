@@ -19,7 +19,14 @@
 \alias{vcov.mvgam}
 \title{Posterior summaries and sampler diagnostics of mvgam models}
 \usage{
-\method{coef}{mvgam}(object, summary = TRUE, robust = FALSE, probs = c(0.025, 0.975), ...)
+\method{coef}{mvgam}(
+  object,
+  summary = TRUE,
+  robust = FALSE,
+  probs = c(0.025, 0.975),
+  trend_effects = FALSE,
+  ...
+)
 
 \method{nuts_params}{mvgam}(object, pars = NULL, ...)
 
@@ -85,6 +92,11 @@ deviation.}
 \item{probs}{Numeric vector of the two interval probabilities,
 \code{c(0.025, 0.975)} by default.}
 
+\item{trend_effects}{Logical. \code{fixef()}, \code{vcov()} and \code{coef()} report the
+coefficients of the observation formula by default.
+\code{TRUE} reports those of the \code{trend_formula} instead. Their names
+end in \verb{_trend}.}
+
 \item{...}{Further arguments. \code{nuts_params()} and \code{log_posterior()}
 pass them to \pkg{bayesplot}. \code{bayes_R2()} passes them to
 \code{\link[=posterior_epred.mvgam]{posterior_epred.mvgam()}}. The other methods refuse them.}
@@ -92,11 +104,6 @@ pass them to \pkg{bayesplot}. \code{bayes_R2()} passes them to
 \item{pars}{Optional character vector of parameter names, or of
 sampler parameters such as \code{"divergent__"} for \code{nuts_params()}.
 \code{NULL} takes all of them.}
-
-\item{trend_effects}{Logical. \code{fixef()} and \code{vcov()} report the
-coefficients of the observation formula by default.
-\code{TRUE} reports those of the \code{trend_formula} instead. Their names
-end in \verb{_trend}.}
 
 \item{resp}{Optional name of one response of a multivariate model.}
 
@@ -125,7 +132,8 @@ measure, or draws in columns named \verb{<measure>[<series>]}, such as
 \code{AUC[sp1]}. \code{coef()} returns a named list with one array per
 grouping factor: levels, statistics and coefficients, or draws,
 levels and coefficients with \code{summary = FALSE}. A fit without
-group-level effects in its observation formula is refused. A
+group-level effects in the formula \code{trend_effects} selects is
+refused. A
 level's coefficient omits the terms of other covariates that
 change it, such as \code{env:size} under \code{\link[=jsdgam]{jsdgam()}}'s \code{trait_slopes}.
 \code{\link[=species_effects]{species_effects()}} gives each species' full response.
@@ -180,7 +188,7 @@ with the trend for the same variation. A smaller basis, such as
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)

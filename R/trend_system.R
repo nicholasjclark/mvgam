@@ -531,6 +531,35 @@ llt_season_frequencies <- function(spec) {
   }))
 }
 
+#' Refuse a series that an AR or VAR trend's largest lag spans
+#'
+#' The first states take the lags they have. A series of at most the
+#' largest lag in length has no state that takes every lag. Its start
+#' rows overrun it.
+#'
+#' @param spec The parsed `AR()` or `VAR()` specification
+#' @param dimensions The data's resolved axes
+#' @param mv_spec The model specification
+#' @return `NULL`, invisibly
+#' @noRd
+validate_data_ar <- function(spec, dimensions, mv_spec) {
+  checkmate::assert_list(spec)
+  checkmate::assert_list(dimensions)
+  max_lag <- max(derive_ar_lags(spec))
+  if (dimensions$n_time <= max_lag) {
+    stop(insight::format_error(c(
+      paste0("'", spec$trend, "()' needs more time points than its ",
+             "largest lag."),
+      x = paste0("Largest lag: ", max_lag, ". The data have ",
+                 dimensions$n_time, " time points."),
+      i = "Use smaller lags or a longer series."
+    )), call. = FALSE)
+  }
+  invisible(NULL)
+}
+validate_data_var <- validate_data_ar
+
+
 #' Refuse data too short for a local linear trend
 #'
 #' The slope variance is the variance of the level's second
@@ -1447,9 +1476,10 @@ print.mvgam_trend <- function(x, ...) {
 #'   loadings keeps the factors apart. `cor = TRUE` then estimates
 #'   their correlation.
 #'
-#' @param centred Logical. Sample the latent states directly rather
-#'   than their innovations? Default `FALSE`. The model and its
-#'   posterior are the same. See *Centred states* below.
+#' @param centred Logical. Sample each latent state with its level and
+#'   recover the innovations from the states? Default `FALSE`. The model
+#'   and its posterior are unchanged. Only the geometry the sampler
+#'   explores differs. See *Centred states* below.
 #'
 #' @param p The autoregressive lags. The accepted form depends on the
 #'   trend type:
@@ -1460,7 +1490,10 @@ print.mvgam_trend <- function(x, ...) {
 #'     \code{p = c(...)} selects a sparse lag set. \code{p = c(1, 12)}
 #'     declares only \code{ar1_trend} and \code{ar12_trend}, a seasonal
 #'     AR with no intermediate lags. \code{p = c(2, 4)} declares only
-#'     \code{ar2_trend} and \code{ar4_trend}.
+#'     \code{ar2_trend} and \code{ar4_trend}. The states before the
+#'     first are zero. Each early state takes the lags it has: under
+#'     \code{p = c(1, 12)} the second state already follows lag 1. A
+#'     series needs more time points than its largest lag.
 #'   * For `VAR()` models: a positive integer. \code{p = k} is the
 #'     VAR(k), with one coefficient matrix for each of the lags
 #'     \code{1:k}. The stationarity prior of Heaps (2023) needs
@@ -1487,15 +1520,32 @@ print.mvgam_trend <- function(x, ...) {
 #'
 #' **Centred states**: by default the sampler draws standard
 #' innovations and builds the states from them. This suits data that
-#' say little about each state, such as small counts, presence-absence
-#' or short series. When the data pin the states down, as large counts
-#' do, every innovation constrains every later state. The sampler then
-#' takes long trajectories and can hit the maximum tree depth.
-#' `centred = TRUE` samples each state as its distance from the first
-#' and recovers the innovations from them. On large counts it ran two
-#' to five times faster per effective draw. On small counts it ran ten
-#' to a hundred times slower. `ZMVN()` factors with sampled loadings
-#' draw their states directly either way. `VAR()` always does.
+#' say little about each state, such as small counts, presence-absence,
+#' N-mixture counts or short series. When the data pin the states down,
+#' as large counts or low-noise Gaussian series do, every innovation
+#' constrains every later state. The sampler then takes long
+#' trajectories and can hit the maximum tree depth.
+#'
+#' `centred = TRUE` samples each state with its level, the trend
+#' predictor plus the observation intercept. Inverting the recursion
+#' recovers the innovations. Centring needs every location term on the
+#' trend side. A series-level intercept, random effect or `gp()` left in
+#' the observation formula slides against the states. The chains then
+#' mix badly. Effects on the latent process belong in `trend_formula`.
+#' The observation formula keeps the terms of the observation process:
+#' distributional parameters, detection and effort offsets.
+#'
+#' In benchmarks with every location term in `trend_formula`, a weekly
+#' AR(1) on large counts ran about six times faster per effective draw
+#' centred. A seasonal Poisson model on large counts ran about 250 times
+#' faster. Bernoulli and small-count models ran 10 to 400 times slower.
+#' Factor models and `trend_map` sample their states without a level.
+#' `VAR()` samples its states as parameters under either setting. By
+#' default those states have mean zero. The intercept and the
+#' `trend_formula` predictor are added outside them. `centred = TRUE`
+#' puts that mean inside the sampled states. With a random effect left
+#' in the observation formula, centring cut a VAR's worst effective
+#' sample size five-fold.
 #'
 #' **Stationarity of `AR(p)`**: a consecutive lag set with
 #' \code{p >= 2} is sampled as partial autocorrelations,
@@ -1925,7 +1975,8 @@ CAR <- function(time = NA, series = NA, cor = FALSE, n_lv = NULL,
 #' @rdname trend_constructors
 #' @export
 VAR <- function(time = NA, series = NA, p = 1, ma = FALSE, cor = TRUE,
-               gr = NA, subgr = NA, n_lv = NULL, trend_map = NULL) {
+               gr = NA, subgr = NA, n_lv = NULL, trend_map = NULL,
+               centred = FALSE) {
   # A VAR has correlated innovations by definition. `cor` is accepted
   # for symmetry with AR(), RW() and ZMVN(), and only TRUE is valid.
   if (isFALSE(cor)) {
@@ -1957,7 +2008,8 @@ VAR <- function(time = NA, series = NA, p = 1, ma = FALSE, cor = TRUE,
     ma = ma,
     cor = TRUE,
     n_lv = n_lv,
-    trend_map = trend_map
+    trend_map = trend_map,
+    centred = centred
   )
 }
 

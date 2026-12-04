@@ -26,13 +26,13 @@
 #' set.seed(13)
 #' simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 #'                      n_timepoints = 120L, trend_model = AR())
-#' mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+#' mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
 #'               data    = simdat$data_train,
 #'               family  = poisson(),
 #'               chains  = 2, silent = 2)
 #'
-#' # A methods paragraph naming the Poisson family, the smooth and
-#' # the AR(1) trend, with the references it cites
+#' # A methods paragraph naming the Poisson family and the AR(1) trend,
+#' # with the references it cites
 #' cite <- how_to_cite(mod)
 #' cite
 #'
@@ -1389,10 +1389,11 @@ how_to_cite.mvgam <- function(object, ...) {
     list(
       detect = isTRUE(object$trend_metadata$centred),
       text = paste0(
-        " The latent states were sampled in centred form, each as its",
-        " distance from the first state, with the innovations recovered",
-        " from them (Papaspiliopoulos et al. 2007). The parameterisation",
-        " leaves the model unchanged."
+        " The latent states were sampled in centred form, each with its",
+        " series' trend predictor and observation intercept",
+        " (Papaspiliopoulos et al. 2007). The innovations were recovered",
+        " from the states. The parameterisation leaves the model",
+        " unchanged."
       ),
       refs = "papaspiliopoulos_centring"
     ),

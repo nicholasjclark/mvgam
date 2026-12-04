@@ -110,8 +110,8 @@
 #'                      n_timepoints = 120L, type = 6L,
 #'                      family_pars = list(size = 2))
 #'
-#' mod <- mvgam(y ~ s(season, bs = "cc", k = 6),
-#'               trend_formula = ~ CAR(),
+#' mod <- mvgam(y ~ 1,
+#'               trend_formula = ~ s(season, bs = "cc", k = 6) + CAR(),
 #'               data    = simdat$data_train,
 #'               family  = negbinomial(),
 #'               chains  = 2, seed = 1, silent = 2)

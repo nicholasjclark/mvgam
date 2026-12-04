@@ -128,6 +128,10 @@ codegen_args_for <- function(codegen, accepted) {
 #'   to one row per trend cell. Default: FALSE.
 #' @param codegen A list from `mvgam_codegen_options()` holding the brms
 #'   code-generation options, or NULL to take brms's own defaults.
+#' @param parse_backend The backend whose stanc parses the program brms
+#'   writes. rstan's parser runs in process. A program calling functions
+#'   only newer Stan provides needs the stanc of the backend that
+#'   compiles it.
 #' @param ... Additional arguments passed to brms functions
 #' @return List holding the formula, data, data2, family, stanvars,
 #'   threads, codegen, Stan code, Stan data, prior table and mock
@@ -139,6 +143,7 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
                                    data2 = NULL,
                                    is_trend_setup = FALSE,
                                    codegen = NULL,
+                                   parse_backend = "rstan",
                                    ...) {
   # Accept both regular formulas and brms formula objects
   checkmate::assert(
@@ -156,6 +161,7 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
   )
   checkmate::assert_flag(is_trend_setup)
   checkmate::assert_list(codegen, names = "named", null.ok = TRUE)
+  checkmate::assert_choice(parse_backend, c("rstan", "cmdstanr"))
   checkmate::assert_list(family)
   checkmate::assert_class(stanvars, "stanvars", null.ok = TRUE)
   checkmate::assert_list(data2, null.ok = TRUE)
@@ -220,12 +226,9 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
   # multivariate formula, with `message()`. `silent = 2` turns
   # messages off, as it does for `brms::brm()`.
   #
-  # `compile_check = NULL` skips the mock backend's parse of the
-  # observation program with `rstan::stanc()`. That program is a
-  # fragment of the one mvgam assembles, which `build_stan_components()`
-  # parses when `validate = TRUE`. A parse here would run under
-  # `validate = FALSE` too, with whichever stanc the installed
-  # StanHeaders bundles.
+  # The mock backend parses the program it writes, with the stanc
+  # `parse_backend` names. brms hands its compiler `stan_model_args`
+  # alone, which is where the choice travels.
   mock_setup <- eval_silent(
     do.call(brms::brm, c(
       list(
@@ -238,7 +241,7 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
         threads = brm_threads,
         backend = "mock",
         mock_fit = 1,
-        compile_check = NULL,
+        stan_model_args = list(compile_check = parse_backend),
         rename = FALSE
       ),
       codegen_args_for(codegen, mvgam_codegen_stancode_options)

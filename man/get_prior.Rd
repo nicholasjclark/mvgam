@@ -46,7 +46,7 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 # The default priors of a Poisson GAM with an AR(1) trend, before
 # any fitting
 get_prior(
-  mvgam_formula(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1)),
+  mvgam_formula(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1)),
   data = simdat$data_train,
   family = poisson()
 )
@@ -54,7 +54,7 @@ get_prior(
 # Outside knowledge that the series is strongly persistent narrows
 # the AR(1) coefficient
 persistent <- prior(normal(0.7, 0.15), class = ar1_trend)
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train, family = poisson(),
              prior = persistent, chains = 2, silent = 2)
 

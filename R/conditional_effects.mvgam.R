@@ -76,7 +76,7 @@
 #' set.seed(13)
 #' simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 #'                      n_timepoints = 120L, trend_model = AR())
-#' mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+#' mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
 #'               data    = simdat$data_train,
 #'               family  = poisson(),
 #'               chains  = 2, silent = 2)
@@ -91,8 +91,8 @@
 #' gaus <- sim_mvgam(family = gaussian(), n_series = 1L,
 #'                   n_timepoints = 120L, trend_model = AR())$data_train
 #' gaus$weather <- rnorm(nrow(gaus))
-#' mod_sigma <- mvgam(bf(y ~ s(x, k = 5), sigma ~ weather),
-#'                    trend_formula = ~ AR(p = 1),
+#' mod_sigma <- mvgam(bf(y ~ 1, sigma ~ weather),
+#'                    trend_formula = ~ s(x, k = 5) + AR(p = 1),
 #'                    data = gaus, family = gaussian(),
 #'                    chains = 2, silent = 2)
 #' conditional_effects(mod_sigma, effects = "weather", dpar = "sigma")

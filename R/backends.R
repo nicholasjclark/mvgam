@@ -754,6 +754,21 @@ live_stan_version <- function(backend) {
   NA_character_
 }
 
+#' Whether the backend's Stan is at least a given version
+#'
+#' A backend with no live compiler, such as `"mock"` or cmdstanr without
+#' CmdStan, counts as older than any version.
+#'
+#' @param backend A name from `backend_choices()`
+#' @param min_version Minimum Stan version, such as `"2.36.0"`
+#' @return Logical scalar
+#' @noRd
+stan_version_at_least <- function(backend, min_version) {
+  checkmate::assert_string(min_version, min.chars = 1L)
+  live <- live_stan_version(backend)
+  !is.na(live) && numeric_version(live) >= numeric_version(min_version)
+}
+
 #' Assert the active Stan backend ships at least a given Stan version
 #'
 #' Returns the underlying engine version reported by the live backend
@@ -783,8 +798,8 @@ assert_stan_version <- function(backend, min_version, feature = NULL) {
       i = "Install it with `cmdstanr::install_cmdstan()`."
     )), call. = FALSE)
   }
+  if (stan_version_at_least(backend, min_version)) return(invisible(NULL))
   stan_v <- numeric_version(live)
-  if (stan_v >= required) return(invisible(NULL))
   upgrade <- if (identical(backend, "cmdstanr")) {
     paste0(
       "Upgrade with `cmdstanr::install_cmdstan(version = '",

@@ -61,8 +61,8 @@ mvgam_data(lake_chemistry, family = Gamma(link = "log"))
 \dontrun{
 # A model with the structure the data were simulated from
 mod <- mvgam(
-  formula = y ~ treated + (treated || lake),
-  trend_formula = ~ RW(cor = TRUE),
+  formula = y ~ 1,
+  trend_formula = ~ treated + (treated || lake) + RW(cor = TRUE),
   data = lake_chemistry,
   family = Gamma(link = "log"),
   chains = 2, silent = 2

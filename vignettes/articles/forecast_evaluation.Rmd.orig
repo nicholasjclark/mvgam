@@ -87,15 +87,16 @@ mod_gam <- fit_portal(
 )
 ```
 
-The second model gives each species a latent AR(1) state. Its
-covariates move into `trend_formula`, where `by = lv_axis()` gives each
-species its own smooth of temperature. `AR(cor = TRUE)` correlates the
+The second model gives each species a latent AR(1) state. The
+species means and the covariates move into `trend_formula`.
+`lv_axis()` gives each species its own mean. `by = lv_axis()` gives
+each its own smooth of temperature. `AR(cor = TRUE)` correlates the
 innovations of the four states:
 
 ```{r fit-ar}
 mod_ar <- fit_portal(
-  captures ~ series,
-  trend_formula = ~ s(mintemp, by = lv_axis(), k = 6) +
+  captures ~ -1,
+  trend_formula = ~ lv_axis() + s(mintemp, by = lv_axis(), k = 6) +
     s(ndvi_ma12, k = 6) + AR(cor = TRUE)
 )
 ```
@@ -109,8 +110,8 @@ training:
 
 ```{r fit-pw}
 mod_pw <- fit_portal(
-  captures ~ series,
-  trend_formula = ~ s(mintemp, by = lv_axis(), k = 6) +
+  captures ~ -1,
+  trend_formula = ~ lv_axis() + s(mintemp, by = lv_axis(), k = 6) +
     s(ndvi_ma12, k = 6) + PW(n_changepoints = 6)
 )
 ```

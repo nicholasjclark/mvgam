@@ -53,9 +53,9 @@ mvgam_data(birdsong, family = poisson())
 \dontrun{
 # A model with the structure the data were simulated from
 mod <- mvgam(
-  formula = y ~ s(week_in_year, bs = "cc", k = 8) +
-                s(species, bs = "re"),
-  trend_formula = ~ AR(p = 1, cor = TRUE),
+  formula = y ~ 1,
+  trend_formula = ~ s(week_in_year, bs = "cc", k = 8) +
+    s(species, bs = "re") + AR(p = 1, cor = TRUE),
   data = birdsong,
   family = poisson(),
   chains = 2, silent = 2

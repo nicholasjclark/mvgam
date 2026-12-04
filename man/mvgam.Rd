@@ -326,16 +326,16 @@ head(simdat$data_train)
 # The parameters a model takes, with their default priors, before
 # any fitting. A `prior` argument to mvgam() replaces any of them
 get_prior(
-  mvgam_formula(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1)),
+  mvgam_formula(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1)),
   data   = simdat$data_train,
   family = poisson()
 )
 
-# A smooth of x in the observation model and an AR(1) latent trend.
+# An AR(1) latent trend whose mean moves with a smooth of x.
 # The test data are stored on the fit for forecasting
 mod <- mvgam(
-  y ~ s(x, k = 5),
-  trend_formula = ~ AR(p = 1),
+  y ~ 1,
+  trend_formula = ~ s(x, k = 5) + AR(p = 1),
   data          = simdat$data_train,
   newdata       = simdat$data_test,
   family        = poisson(),
@@ -356,8 +356,8 @@ plot(forecast(mod))
 # A methods paragraph with its references
 how_to_cite(mod)
 
-# Next: a slope that drifts over time takes `s(time, by = x)` in the
-# formula. loo() and lfo_cv() compare models. The articles under
+# Next: a slope that drifts over time takes `s(time, by = x)` in
+# `trend_formula`. loo() and lfo_cv() compare models. The articles under
 # 'See Also' fit many series, factor models and VAR trends
 }
 

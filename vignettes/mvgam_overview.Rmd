@@ -113,9 +113,10 @@ innovations across series. `gr` with `subgr` pools correlation
 matrices across groups. `n_lv` sets a number of shared latent factors
 below the number of series. `df` gives the innovations
 Student-t tails. `ma = TRUE` adds a moving-average term to `RW()`,
-`AR()` or `VAR()`. Outside `VAR()` and `PW()`, `centred = TRUE`
-samples the states directly, which is faster when large counts pin
-them down. `?trend_constructors` lists
+`AR()` or `VAR()`. Every constructor but `PW()` takes
+`centred = TRUE`, which samples each state with its mean. It is faster
+when large counts pin the states down and every location term is in
+`trend_formula`. `?trend_constructors` lists
 the options each constructor takes. `hindcast()` and `forecast()`
 return the parts of a state through `component`, such as the level,
 slope and season of `LLT()`. `seasonality()` reports the swing and
@@ -289,16 +290,17 @@ successively longer windows.
 ### Four species
 
 The four species share the covariates but respond to them
-differently. The observation formula gives each species its own
-mean through `series`. In `trend_formula`, `by = lv_axis()` gives
-each species its own smooths of temperature and vegetation.
+differently. In `trend_formula`, `lv_axis()` gives each species its
+own mean. `by = lv_axis()` gives each its own smooths of temperature
+and vegetation. The observation formula `captures ~ -1` adds nothing
+outside the latent state.
 `AR(cor = TRUE)` gives each species its own latent AR(1) state,
 with innovations correlated across species:
 
 ```{r fit-cor, results = "hide"}
 fit_cor <- mvgam(
-  captures ~ series,
-  trend_formula = ~ s(mintemp, by = lv_axis(), k = 6) +
+  captures ~ -1,
+  trend_formula = ~ lv_axis() + s(mintemp, by = lv_axis(), k = 6) +
     s(ndvi_ma12, by = lv_axis(), k = 6) + AR(cor = TRUE),
   family        = poisson(),
   data          = train,

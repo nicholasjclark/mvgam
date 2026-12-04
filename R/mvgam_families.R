@@ -8,7 +8,7 @@
 #' and counts whose dispersion a negative binomial cannot reach.
 #'
 #' Pass a family as you would to `brms::brm()` or `stats::glm()`, for
-#' example `mvgam(y ~ x, trend_formula = ~ AR(p = 1), family = nmix())`.
+#' example `mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix())`.
 #' The `r mvgam_article("nmix", "N-mixture article")` fits [nmix()].
 #' The `r mvgam_article("jsdgam", "JSDM article")` fits a joint species
 #' distribution model.

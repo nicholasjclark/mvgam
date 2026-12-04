@@ -2,7 +2,7 @@
 title: "N-mixture models with mvgam"
 author: "Nicholas J Clark"
 description: "Fit N-mixture models in R with mvgam to separate abundance from imperfect detection in repeated counts, including dynamic abundance over time."
-date: "2026-11-27"
+date: "2026-12-04"
 output:
   rmarkdown::html_document:
     toc: yes
@@ -142,16 +142,20 @@ test <- subset(dat, time > 17)
 ## Fitting the model
 
 To estimate abundance and detection together, we put one formula on
-each inside `bf()`. The first describes abundance. The second, `p ~`,
-describes detection. `trend_formula` describes the latent
-log-abundance. In it, `by = lv_axis()` gives each species its own
-smooth of temperature. `AR()` gives each species its own AR(1) state:
+each inside `bf()`. The first formula, `y ~ 1`, sets the mean
+log-abundance shared by all species. The second, `p ~`, describes
+detection. `trend_formula` describes the latent log-abundance. In it,
+`s(lv_axis(), bs = "re")` gives each species a deviation from that
+mean, drawn from a common normal distribution. `by = lv_axis()` gives
+each its own smooth of temperature. `AR()` gives each species its own
+AR(1) state:
 
 
 ``` r
 mod <- mvgam(
-  bf(y ~ series, p ~ series + wind),
-  trend_formula = ~ s(temp, by = lv_axis(), k = 5) + AR(),
+  bf(y ~ 1, p ~ series + wind),
+  trend_formula = ~ s(lv_axis(), bs = "re") +
+    s(temp, by = lv_axis(), k = 5) + AR(),
   data = train,
   newdata = test,
   family = nmix(),
@@ -164,57 +168,56 @@ mod <- mvgam(
 summary(mod)
 #>  Family: nmix 
 #>   Links: mu = log; p = logit 
-#> Formula: y ~ series 
+#> Formula: y ~ 1 
 #>          p ~ series + wind 
 #>    Data: train (Number of observations: 340) 
 #>  Series: 4 
-#>  Trends: AR(1); formula: ~s(temp, by = lv_axis(), k = 5) 
+#>  Trends: AR(1); formula: ~s(lv_axis(), bs = "re") + s(temp, by = lv_axis(), k = 5) 
 #>   Draws: 4 chains, each with iter = 2000; warmup = 1000; thin = 1; 
 #>          total post-warmup draws = 4000
 #> 
 #> == Observation Model ==
 #> Regression Coefficients:
 #>              Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept        3.52      0.16     3.24     3.82 1.00     1375      998
-#> p_Intercept      0.55      0.24     0.10     1.01 1.00     2478     2575
-#> seriessp_2      -0.91      0.24    -1.40    -0.46 1.00     1180     1059
-#> seriessp_3      -0.39      0.25    -0.92     0.09 1.00     1457     1000
-#> seriessp_4      -1.15      0.26    -1.63    -0.60 1.00     1426     1294
-#> p_seriessp_2     0.41      0.27    -0.15     0.93 1.00     2955     2136
-#> p_seriessp_3    -0.98      0.28    -1.51    -0.42 1.00     2580     2505
-#> p_seriessp_4    -0.12      0.36    -0.89     0.52 1.00     2363     1950
-#> p_wind          -1.37      0.12    -1.61    -1.14 1.00     2828     2849
+#> Intercept        2.90      0.44     1.97     3.77 1.00      930     1014
+#> p_Intercept      0.58      0.23     0.14     1.02 1.00     2774     2789
+#> p_seriessp_2     0.37      0.27    -0.18     0.90 1.00     3866     2621
+#> p_seriessp_3    -0.99      0.29    -1.54    -0.44 1.00     3107     3014
+#> p_seriessp_4    -0.20      0.36    -0.99     0.47 1.00     2990     2349
+#> p_wind          -1.37      0.12    -1.62    -1.14 1.00     3279     2732
 #> 
 #> == Trend Model ==
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(stempseriessp_1_1)     1.39      1.17     0.04     4.24 1.00     1147
-#> sds(stempseriessp_2_1)     3.94      1.76     1.72     8.38 1.00     2236
-#> sds(stempseriessp_3_1)     0.97      0.89     0.03     3.32 1.00     1513
-#> sds(stempseriessp_4_1)     1.24      1.11     0.04     4.24 1.00     1656
+#> sds(sseries_1)             0.81      0.47     0.27     2.12 1.00     1408
+#> sds(stempseriessp_1_1)     1.40      1.21     0.05     4.44 1.00     1169
+#> sds(stempseriessp_2_1)     3.85      1.69     1.69     7.97 1.00     2590
+#> sds(stempseriessp_3_1)     1.02      0.99     0.04     3.65 1.00     2064
+#> sds(stempseriessp_4_1)     1.28      1.13     0.04     4.39 1.00     1645
 #>                        Tail_ESS
-#> sds(stempseriessp_1_1)     1745
-#> sds(stempseriessp_2_1)     2598
-#> sds(stempseriessp_3_1)     1352
-#> sds(stempseriessp_4_1)     1770
+#> sds(sseries_1)             1200
+#> sds(stempseriessp_1_1)     1894
+#> sds(stempseriessp_2_1)     2774
+#> sds(stempseriessp_3_1)     2360
+#> sds(stempseriessp_4_1)     1614
 #> 
 #> Regression Coefficients:
 #>                    Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> stemp:seriessp_1_1     1.64      1.85    -2.42     4.45 1.00     1188     1684
-#> stemp:seriessp_2_1     2.07      2.98    -3.76     8.10 1.00     2240     2253
-#> stemp:seriessp_3_1    -3.00      1.43    -6.07    -0.12 1.00     1743     1921
-#> stemp:seriessp_4_1    -1.06      1.70    -4.18     2.92 1.00     2077     2139
+#> stemp:seriessp_1_1     1.70      1.87    -2.66     4.51 1.00     1024     1999
+#> stemp:seriessp_2_1     2.16      3.07    -3.97     8.28 1.00     2428     2750
+#> stemp:seriessp_3_1    -3.03      1.52    -6.35     0.09 1.00     1878     1831
+#> stemp:seriessp_4_1    -1.05      1.70    -4.12     2.93 1.00     1930     2058
 #> 
 #> Trend Specific Parameters:
 #>                   Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sigma_trend[sp_1]     0.22      0.07     0.11     0.37 1.00     2011     2809
-#> sigma_trend[sp_2]     0.24      0.08     0.12     0.43 1.00     2140     2477
-#> sigma_trend[sp_3]     0.26      0.08     0.13     0.45 1.00     2226     2457
-#> sigma_trend[sp_4]     0.23      0.08     0.11     0.44 1.00     3322     2996
-#> ar1_trend[sp_1]       0.06      0.37    -0.62     0.84 1.00      757      421
-#> ar1_trend[sp_2]       0.19      0.39    -0.61     0.88 1.00     1282      924
-#> ar1_trend[sp_3]       0.19      0.35    -0.48     0.85 1.00     1390     1357
-#> ar1_trend[sp_4]       0.05      0.35    -0.63     0.75 1.00     2994     2289
+#> sigma_trend[sp_1]     0.22      0.07     0.11     0.38 1.00     2075     2753
+#> sigma_trend[sp_2]     0.24      0.08     0.12     0.42 1.00     2372     2737
+#> sigma_trend[sp_3]     0.26      0.08     0.13     0.45 1.00     2234     2976
+#> sigma_trend[sp_4]     0.23      0.08     0.11     0.43 1.00     2584     2935
+#> ar1_trend[sp_1]       0.05      0.36    -0.61     0.76 1.00     1451     1195
+#> ar1_trend[sp_2]       0.17      0.39    -0.57     0.86 1.00     1890     2110
+#> ar1_trend[sp_3]       0.19      0.35    -0.52     0.84 1.01     1614     1317
+#> ar1_trend[sp_4]       0.05      0.36    -0.63     0.76 1.00     2605     2101
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -231,7 +234,7 @@ summary(mod)
 
 
 
-The wind coefficient `p_wind` is -1.37 [-1.61, -1.14] on the logit scale,
+The wind coefficient `p_wind` is -1.37 [-1.62, -1.14] on the logit scale,
 against the simulated value of $-1.5$.
 
 ## Latent abundance
@@ -341,14 +344,14 @@ fit_stat
 #>   Statistic:        chi-squared
 #>   Aggregation:      closure unit
 #>   Posterior draws:  500
-#>   Bayesian p-value: 0.604
+#>   Bayesian p-value: 0.632
 ```
 
 
 
 A Bayesian p-value near 0 would mean the replicates rarely reach the
 discrepancy of the observed counts. The value here,
-0.60, gives no sign of lack of fit.
+0.63, gives no sign of lack of fit.
 `latent_N_saturation()` reports the posterior probability that $N$
 reaches the cap in each unit:
 
@@ -356,11 +359,11 @@ reaches the cap in each unit:
 ``` r
 sat <- latent_N_saturation(mod)
 max(sat$p_saturated)
-#> [1] 0.03025
+#> [1] 0.0185
 ```
 
 The largest probability any unit gives to reaching the cap of 80 is
-0.030.
+0.018.
 
 ## Other observation processes
 

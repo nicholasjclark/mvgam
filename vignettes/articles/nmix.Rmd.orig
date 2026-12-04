@@ -149,15 +149,19 @@ test <- subset(dat, time > 17)
 ## Fitting the model
 
 To estimate abundance and detection together, we put one formula on
-each inside `bf()`. The first describes abundance. The second, `p ~`,
-describes detection. `trend_formula` describes the latent
-log-abundance. In it, `by = lv_axis()` gives each species its own
-smooth of temperature. `AR()` gives each species its own AR(1) state:
+each inside `bf()`. The first formula, `y ~ 1`, sets the mean
+log-abundance shared by all species. The second, `p ~`, describes
+detection. `trend_formula` describes the latent log-abundance. In it,
+`s(lv_axis(), bs = "re")` gives each species a deviation from that
+mean, drawn from a common normal distribution. `by = lv_axis()` gives
+each its own smooth of temperature. `AR()` gives each species its own
+AR(1) state:
 
 ```{r fit}
 mod <- mvgam(
-  bf(y ~ series, p ~ series + wind),
-  trend_formula = ~ s(temp, by = lv_axis(), k = 5) + AR(),
+  bf(y ~ 1, p ~ series + wind),
+  trend_formula = ~ s(lv_axis(), bs = "re") +
+    s(temp, by = lv_axis(), k = 5) + AR(),
   data = train,
   newdata = test,
   family = nmix(),

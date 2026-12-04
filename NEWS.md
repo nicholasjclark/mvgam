@@ -1,5 +1,11 @@
 # mvgam (development version)
 
+* `trend_effects = TRUE` in `ranef()`, `VarCorr()` or `coef()` reports the
+  group-level terms of `trend_formula`.
+* `centred = TRUE` samples each latent state with its level, the trend predictor plus the observation intercept. On informative data with every location term in `trend_formula` it mixes far better: a weekly AR(1) on large counts ran six times faster per effective draw (epiforecasts/cityforecasts#114)
+* A sparse lag set such as `AR(p = c(1, 12))` starts from zero states before the first. Each early state takes the lags it has, where the first `max(p)` states were independent shocks. Fits of such models change
+* `AR()` and `VAR()` refuse a series with no more time points than their largest lag
+* `VAR(centred = TRUE)` samples each series' state around its mean, the observation intercept plus the `trend_formula` predictor. The default samples the states around zero, as in 2.0.0. Centring helps when large counts pin the states and every location term is in `trend_formula`
 * A `constant()` prior holds a trend parameter at its value, as in brms. `prior(constant(1), class = sigma_trend)` fixes the latent scales of a multivariate probit
 * mvgam no longer warns about a model's design: terms shared by the observation and trend formulas, a simplex `jsdgam()` formula without a species term, a phylogeny that is not ultrametric or an intercept-only `nmix("poisson_poisson")`
 * `dpar` returns a distributional parameter, such as `sigma` in `bf(y ~ x, sigma ~ z)`, from `posterior_epred()`, `fitted()` and `conditional_effects()`. The marginaleffects functions take it too

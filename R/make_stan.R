@@ -469,7 +469,7 @@ brms_threading_case <- function(threads, family, mv_spec) {
 #' set.seed(1)
 #' dat <- sim_mvgam(family = poisson(), n_series = 2L,
 #'                  n_timepoints = 40L, trend_model = AR())$data_train
-#' mf <- mvgam_formula(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1))
+#' mf <- mvgam_formula(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1))
 #'
 #' # The program of the model, before any fitting. The trend's
 #' # parameters carry a `_trend` suffix.

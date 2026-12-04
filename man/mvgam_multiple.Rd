@@ -81,8 +81,8 @@ imputed_list <- lapply(1:3, function(i) {
 
 # One fit per imputation, with the posteriors pooled
 fit_pooled <- mvgam_multiple(
-  formula = y ~ x,
-  trend_formula = ~ AR(p = 1),
+  formula = y ~ 1,
+  trend_formula = ~ x + AR(p = 1),
   data_list = imputed_list,
   family = poisson(),
   chains = 2,

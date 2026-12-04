@@ -10,6 +10,7 @@
   summary = TRUE,
   robust = FALSE,
   probs = c(0.025, 0.975),
+  trend_effects = FALSE,
   ...
 )
 }
@@ -26,6 +27,10 @@
 Defaults to \code{FALSE}.}
 
 \item{probs}{Numeric vector of the two quantiles to report.}
+
+\item{trend_effects}{Logical. \code{TRUE} reports the group-level terms of
+the \code{trend_formula} in place of those of the observation formula.
+Defaults to \code{FALSE}.}
 
 \item{...}{Unused. Anything passed here is refused.}
 }
@@ -45,7 +50,8 @@ coefficient axes under \code{summary = FALSE}.
 }
 \description{
 Posterior draws of the standard deviation of each group-level term
-of the observation formula, with the correlations and covariances of
+of the observation formula, or of the trend formula with
+\code{trend_effects = TRUE}, with the correlations and covariances of
 terms that share a grouping factor.
 }
 \details{
@@ -57,13 +63,14 @@ A trend-side component is named with the \verb{_trend} suffix, as
 set.seed(14)
 simdat <- sim_mvgam(family = poisson(), n_series = 4L,
                     n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5) + (1 | series),
-             trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1,
+             trend_formula = ~ s(x, k = 5) + (1 | lv_axis()) +
+               AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
 
 # The standard deviation of the series intercepts
-VarCorr(mod)$series$sd
+VarCorr(mod, trend_effects = TRUE)$series$sd
 
 # Next: ranef() gives each series' own deviation
 }

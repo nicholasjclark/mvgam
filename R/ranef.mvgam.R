@@ -1,7 +1,8 @@
 #' Group-level (random) effects of a fitted \pkg{mvgam} model
 #'
 #' Posterior draws of each level's deviation for every group-level term
-#' of the observation formula, summarised or raw. Each element is named
+#' of the observation formula, or of the trend formula with
+#' `trend_effects = TRUE`, summarised or raw. Each element is named
 #' `r_<group>[<level>,<coef>]`, as [variables.mvgam()] lists it.
 #'
 #' @inheritParams predict.mvgam
@@ -14,6 +15,9 @@
 #'   `"Intercept"`. `NULL` (the default) keeps every coefficient.
 #' @param groups Optional character vector of grouping factors. `NULL`
 #'   (the default) keeps every factor.
+#' @param trend_effects Logical. `TRUE` reports the group-level terms of
+#'   the `trend_formula` in place of those of the observation formula.
+#'   Defaults to `FALSE`.
 #' @param ... Unused. Anything passed here is refused.
 #'
 #' @return A named list with one 3D array per grouping factor. With
@@ -41,13 +45,14 @@
 #' set.seed(14)
 #' simdat <- sim_mvgam(family = poisson(), n_series = 4L,
 #'                     n_timepoints = 120L, trend_model = AR())
-#' mod <- mvgam(y ~ s(x, k = 5) + (1 | series),
-#'              trend_formula = ~ AR(p = 1),
+#' mod <- mvgam(y ~ 1,
+#'              trend_formula = ~ s(x, k = 5) + (1 | lv_axis()) +
+#'                AR(p = 1),
 #'              data = simdat$data_train, family = poisson(),
 #'              chains = 2, silent = 2)
 #'
 #' # Each series' intercept deviation, one row per series
-#' ranef(mod)$series[, , "Intercept"]
+#' ranef(mod, trend_effects = TRUE)$series[, , "Intercept"]
 #'
 #' # Next: VarCorr() gives the standard deviation of these deviations
 #' }
@@ -57,7 +62,7 @@
 #' @export
 ranef.mvgam <- function(object, summary = TRUE, robust = FALSE,
                          probs = c(0.025, 0.975), pars = NULL,
-                         groups = NULL, ...) {
+                         groups = NULL, trend_effects = FALSE, ...) {
   checkmate::assert_class(object, "mvgam")
   checkmate::assert_flag(summary)
   checkmate::assert_flag(robust)
@@ -66,8 +71,10 @@ ranef.mvgam <- function(object, summary = TRUE, robust = FALSE,
   )
   checkmate::assert_character(pars, min.len = 1L, null.ok = TRUE)
   checkmate::assert_character(groups, min.len = 1L, null.ok = TRUE)
+  checkmate::assert_flag(trend_effects)
   rlang::check_dots_empty()
-  meta <- require_ranef_metadata(object)
+  meta <- require_ranef_metadata(object, trend_effects)
+  sfx <- if (trend_effects) "_trend" else ""
   reframe <- meta$reframe
   if (!is.null(groups)) {
     unknown <- setdiff(groups, reframe$group)
@@ -99,7 +106,7 @@ ranef.mvgam <- function(object, summary = TRUE, robust = FALSE,
     # `outer()` runs over levels within coefficients, the order of the
     # aliased draws.
     rpars <- as.vector(outer(levels, coefs, function(l, c) {
-      sprintf("r_%s[%s,%s]", k, l, c)
+      sprintf("r_%s%s[%s,%s]", k, sfx, l, c)
     }))
     mat <- posterior::as_draws_matrix(
       posterior::subset_draws(drws, variable = rpars)
@@ -119,19 +126,27 @@ ranef.mvgam <- function(object, summary = TRUE, robust = FALSE,
 }
 
 
-#' The group-level metadata of a fit's observation model
+#' The group-level metadata of one formula of a fit
 #'
 #' @param object Fitted `mvgam` object
-#' @return The list `mvgam_ranef_metadata()` returns. A fit without
-#'   observation-side group-level effects is refused.
+#' @param trend_effects Logical. `TRUE` takes the trend formula.
+#' @return The list `mvgam_ranef_metadata()` returns. A formula without
+#'   group-level effects is refused.
 #' @noRd
-require_ranef_metadata <- function(object) {
-  meta <- mvgam_ranef_metadata(object)
+require_ranef_metadata <- function(object, trend_effects = FALSE) {
+  checkmate::assert_flag(trend_effects)
+  side <- if (trend_effects) "trend" else "observation"
+  meta <- mvgam_ranef_metadata(object, side)
   if (is.null(meta)) {
+    formula <- if (trend_effects) "'trend_formula'" else {
+      "observation formula"
+    }
+    other <- if (trend_effects) "FALSE" else "TRUE"
     stop(insight::format_error(c(
-      "The observation model has no group-level (random) effects.",
-      i = paste0("Add a term such as '(1 | g)' or '(x | g)' to the ",
-                 "observation formula.")
+      paste0("The ", formula, " has no group-level (random) effects."),
+      i = paste0("Add a term such as '(1 | g)' to it, or set ",
+                 "'trend_effects = ", other, "' for the other formula."),
+      i = "'fixef()' gives the population-level effects."
     )), call. = FALSE)
   }
   meta
@@ -146,7 +161,8 @@ brms::ranef
 #' Standard deviations and correlations of group-level effects
 #'
 #' Posterior draws of the standard deviation of each group-level term
-#' of the observation formula, with the correlations and covariances of
+#' of the observation formula, or of the trend formula with
+#' `trend_effects = TRUE`, with the correlations and covariances of
 #' terms that share a grouping factor.
 #'
 #' @param x A fitted `mvgam` object.
@@ -157,6 +173,7 @@ brms::ranef
 #' @param robust Logical. `TRUE` summarises with the median and MAD.
 #'   Defaults to `FALSE`.
 #' @param probs Numeric vector of the two quantiles to report.
+#' @inheritParams ranef.mvgam
 #' @param ... Unused. Anything passed here is refused.
 #'
 #' @return A named list with one entry per grouping factor. Each entry
@@ -184,13 +201,14 @@ brms::ranef
 #' set.seed(14)
 #' simdat <- sim_mvgam(family = poisson(), n_series = 4L,
 #'                     n_timepoints = 120L, trend_model = AR())
-#' mod <- mvgam(y ~ s(x, k = 5) + (1 | series),
-#'              trend_formula = ~ AR(p = 1),
+#' mod <- mvgam(y ~ 1,
+#'              trend_formula = ~ s(x, k = 5) + (1 | lv_axis()) +
+#'                AR(p = 1),
 #'              data = simdat$data_train, family = poisson(),
 #'              chains = 2, silent = 2)
 #'
 #' # The standard deviation of the series intercepts
-#' VarCorr(mod)$series$sd
+#' VarCorr(mod, trend_effects = TRUE)$series$sd
 #'
 #' # Next: ranef() gives each series' own deviation
 #' }
@@ -200,7 +218,7 @@ brms::ranef
 #' @export
 VarCorr.mvgam <- function(x, sigma = 1, summary = TRUE,
                            robust = FALSE, probs = c(0.025, 0.975),
-                           ...) {
+                           trend_effects = FALSE, ...) {
   checkmate::assert_class(x, "mvgam")
   checkmate::assert_number(sigma, lower = 0)
   checkmate::assert_flag(summary)
@@ -208,8 +226,10 @@ VarCorr.mvgam <- function(x, sigma = 1, summary = TRUE,
   checkmate::assert_numeric(
     probs, lower = 0, upper = 1, len = 2L, sorted = TRUE
   )
+  checkmate::assert_flag(trend_effects)
   rlang::check_dots_empty()
-  meta <- require_ranef_metadata(x)
+  meta <- require_ranef_metadata(x, trend_effects)
+  sfx <- if (trend_effects) "_trend" else ""
   reframe <- meta$reframe
   drws <- extract_mvgam_draws(x)
   keys <- unique(reframe$alias_key)
@@ -224,7 +244,7 @@ VarCorr.mvgam <- function(x, sigma = 1, summary = TRUE,
     coef_aliases <- unlist(lapply(ids, ranef_rnames), use.names = FALSE)
     n_coef <- length(coefs)
     sd_mat <- posterior::as_draws_matrix(posterior::subset_draws(
-      drws, variable = paste0("sd_", g_bare, "__", coef_aliases)
+      drws, variable = paste0("sd_", g_bare, "__", coef_aliases, sfx)
     ))
     colnames(sd_mat) <- coefs
     has_cor <- any(rows$cor) && n_coef > 1L
@@ -232,7 +252,7 @@ VarCorr.mvgam <- function(x, sigma = 1, summary = TRUE,
     if (has_cor) {
       # A pair brms estimates no correlation for, across two ids or two
       # levels of a `by` factor, is zero, as `brms::VarCorr()` fills it
-      cor_names <- ranef_cor_names(g_bare, coef_aliases)
+      cor_names <- paste0(ranef_cor_names(g_bare, coef_aliases), sfx)
       cor_mat <- matrix(0, nrow = nrow(sd_mat), ncol = length(cor_names),
                         dimnames = list(NULL, cor_names))
       found <- intersect(cor_names, posterior::variables(drws))

@@ -63,8 +63,8 @@ set.seed(3)
 simdat <- sim_mvgam(family = tweedie(), n_series = 1L,
                     n_timepoints = 120L, trend_model = AR())
 mod <- mvgam(
-  y ~ s(x, k = 5),
-  trend_formula = ~ AR(p = 1),
+  y ~ 1,
+  trend_formula = ~ s(x, k = 5) + AR(p = 1),
   data          = simdat$data_train,
   family        = tweedie(),
   chains        = 2,

@@ -111,8 +111,8 @@ jointly (Scheuerer and Hamill 2015).}
 set.seed(11)
 simdat <- sim_mvgam(family = poisson(), n_series = 2L,
                     n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5),
-             trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1,
+             trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train,
              family = poisson(),
              chains = 2, seed = 3, silent = 2)

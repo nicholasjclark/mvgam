@@ -44,7 +44,7 @@ Defaults to \code{80L}.}
 \code{AR(p = c(1, 12))}, \code{VAR(cor = TRUE)}, \code{CAR()}, \code{ZMVN()} or
 \code{PW()}. \code{NULL} (the default) takes the type's own trend. \code{"None"}
 simulates no trend. To fit the simulated data, name the same
-trend inside \code{trend_formula}, as in \code{mvgam(y ~ s(x), trend_formula = ~ AR())}. \code{\link[=mvgam]{mvgam()}} refuses a \code{trend_model} argument.}
+trend inside \code{trend_formula}, as in \code{mvgam(y ~ 1, trend_formula = ~ s(x) + AR())}. \code{\link[=mvgam]{mvgam()}} refuses a \code{trend_model} argument.}
 
 \item{prop_trend}{Share of the link-scale variance given to the
 trend, in \verb{[0, 1]}. \code{NULL} takes the type's default: 0.2 for type
@@ -148,7 +148,7 @@ simdat
 # The true smooth of x
 plot(f_true ~ x, data = simdat$true_smooths$`s(x)`, type = "l")
 
-# Next: mvgam(y ~ s(x), trend_formula = ~ AR(),
+# Next: mvgam(y ~ 1, trend_formula = ~ s(x) + AR(),
 #   data = simdat$data_train, family = poisson())
 
 }

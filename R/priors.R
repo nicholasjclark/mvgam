@@ -1763,12 +1763,12 @@ validate_model_formulas <- function(formula, trend_formula) {
 #'   [mvgam()] fits it.
 #'
 #' @examples
-#' f <- mvgam_formula(y ~ s(x), trend_formula = ~ AR(p = 1))
+#' f <- mvgam_formula(y ~ 1, trend_formula = ~ s(x) + AR(p = 1))
 #' f
 #'
 #' # Observation weights belong in the observation formula
-#' mvgam_formula(y ~ x + weights(w), trend_formula = ~ AR(p = 1))
-#' try(mvgam_formula(y ~ x, trend_formula = ~ AR() + weights(w)))
+#' mvgam_formula(y ~ weights(w), trend_formula = ~ x + AR(p = 1))
+#' try(mvgam_formula(y ~ 1, trend_formula = ~ x + AR() + weights(w)))
 #'
 #' \dontrun{
 #' simdat <- sim_mvgam(family = poisson(), n_series = 1L,
@@ -1848,7 +1848,7 @@ mvgam_formula <- function(formula, trend_formula = NULL) {
 #' # The default priors of a Poisson GAM with an AR(1) trend, before
 #' # any fitting
 #' get_prior(
-#'   mvgam_formula(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1)),
+#'   mvgam_formula(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1)),
 #'   data = simdat$data_train,
 #'   family = poisson()
 #' )
@@ -1856,7 +1856,7 @@ mvgam_formula <- function(formula, trend_formula = NULL) {
 #' # Outside knowledge that the series is strongly persistent narrows
 #' # the AR(1) coefficient
 #' persistent <- prior(normal(0.7, 0.15), class = ar1_trend)
-#' mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+#' mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
 #'              data = simdat$data_train, family = poisson(),
 #'              prior = persistent, chains = 2, silent = 2)
 #'
@@ -2057,21 +2057,21 @@ default_prior.mvgam <- function(object, ...) {
 #'                  n_timepoints = 120L, trend_model = AR())$data_train
 #'
 #' # Every prior the model takes, before any fitting. Trend classes
-#' # carry a `_trend` suffix: `b` belongs to the observation formula
-#' # and `b_trend` would belong to the trend formula.
-#' mf <- mvgam_formula(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1))
+#' # carry a `_trend` suffix: `b_trend` belongs to the trend formula
+#' # and `b` would belong to the observation formula.
+#' mf <- mvgam_formula(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1))
 #' get_prior(mf, data = dat, family = poisson())
 #'
 #' # Replace three defaults. Each `prior()` call gives one row.
 #' my_priors <- c(
-#'   prior(std_normal(), class = b),
+#'   prior(std_normal(), class = b_trend),
 #'   prior(inv_gamma(5, 1), class = sigma_trend),
 #'   prior(normal(0.5, 0.25), class = ar1_trend)
 #' )
 #'
 #' # `run_model = FALSE` builds the model without sampling. Its prior
 #' # table marks the replaced rows as "user".
-#' pre <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+#' pre <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
 #'              data = dat, family = poisson(), prior = my_priors,
 #'              run_model = FALSE)
 #' prior_summary(pre)

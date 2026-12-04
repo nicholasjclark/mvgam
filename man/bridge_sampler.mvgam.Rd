@@ -69,7 +69,7 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 # Bridge sampling needs many draws and every parameter's draws. It
 # evaluates the density through rstan. A fit sampled by rstan needs
 # no second compile.
-mod_ar <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod_ar <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
                 data = simdat$data_train, family = poisson(),
                 save_pars = save_pars(all = TRUE), backend = "rstan",
                 chains = 2, iter = 3000, silent = 2)

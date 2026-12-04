@@ -1177,7 +1177,7 @@ hidden_par_pattern <- function(pars) {
       patterns,
       "^innovations_trend\\[",
       "^innovations_start_trend\\[",
-      "^lv_dev_trend\\[",
+      "^state_trend\\[",
       "^scaled_innovations_trend\\[",
       "^sigma_trend\\[",
       "^L_Omega_trend\\[",

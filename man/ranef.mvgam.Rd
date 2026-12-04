@@ -11,6 +11,7 @@
   probs = c(0.025, 0.975),
   pars = NULL,
   groups = NULL,
+  trend_effects = FALSE,
   ...
 )
 }
@@ -33,6 +34,10 @@ credible interval. Default \code{c(0.025, 0.975)}, a 95\% interval.}
 \item{groups}{Optional character vector of grouping factors. \code{NULL}
 (the default) keeps every factor.}
 
+\item{trend_effects}{Logical. \code{TRUE} reports the group-level terms of
+the \code{trend_formula} in place of those of the observation formula.
+Defaults to \code{FALSE}.}
+
 \item{...}{Unused. Anything passed here is refused.}
 }
 \value{
@@ -47,7 +52,8 @@ distributional parameter or of one response of several is keyed
 }
 \description{
 Posterior draws of each level's deviation for every group-level term
-of the observation formula, summarised or raw. Each element is named
+of the observation formula, or of the trend formula with
+\code{trend_effects = TRUE}, summarised or raw. Each element is named
 \verb{r_<group>[<level>,<coef>]}, as \code{\link[=variables.mvgam]{variables.mvgam()}} lists it.
 }
 \details{
@@ -60,13 +66,14 @@ draws.
 set.seed(14)
 simdat <- sim_mvgam(family = poisson(), n_series = 4L,
                     n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5) + (1 | series),
-             trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1,
+             trend_formula = ~ s(x, k = 5) + (1 | lv_axis()) +
+               AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
 
 # Each series' intercept deviation, one row per series
-ranef(mod)$series[, , "Intercept"]
+ranef(mod, trend_effects = TRUE)$series[, , "Intercept"]
 
 # Next: VarCorr() gives the standard deviation of these deviations
 }

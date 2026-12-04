@@ -80,12 +80,12 @@ data_train <- subset(portal_data, time <= 60)
 data_test <- subset(portal_data, time > 60 & time <= 65)
 ```
 
-To estimate how temperature and vegetation drive each species' abundance, we fitted a state-space GAM. Each species takes its own intercept in the observation model. Each species' latent abundance takes its own smooth of minimum temperature, a smooth of NDVI shared by all four species and first-order autoregressive dynamics. `AR(cor = TRUE)` lets the four processes share correlated shocks:
+To estimate how temperature and vegetation drive each species' abundance, we fitted a state-space GAM. Each species' latent abundance takes its own mean through `lv_axis()`, its own smooth of minimum temperature, a smooth of NDVI shared by all four and AR(1) dynamics. The observation formula `captures ~ -1` adds nothing outside the latent state. `AR(cor = TRUE)` lets the four processes share correlated shocks:
 
 ```{r portal-fit, cache = TRUE, warning = FALSE}
 mod <- mvgam(
-  captures ~ series,
-  trend_formula = ~ s(mintemp, k = 5, by = lv_axis()) +
+  captures ~ -1,
+  trend_formula = ~ lv_axis() + s(mintemp, k = 5, by = lv_axis()) +
     s(ndvi_ma12, k = 5) +
     AR(cor = TRUE),
   data = data_train,
@@ -140,8 +140,8 @@ predator_prey <- data.frame(
 
 ```{r var-fit, cache = TRUE, warning = FALSE}
 mod_var <- mvgam(
-  y ~ series,
-  trend_formula = ~ VAR(),
+  y ~ -1,
+  trend_formula = ~ lv_axis() + VAR(),
   data = predator_prey,
   family = poisson(),
   chains = 4, cores = 4, silent = 2
@@ -267,8 +267,8 @@ mvgam_data(beta_data$data_train, y = "y", family = Beta())
 
 ```{r beta-fit, cache = TRUE, warning = FALSE}
 mod_beta <- mvgam(
-  y ~ s(x, by = series, k = 6),
-  trend_formula = ~ AR(p = 1),
+  y ~ 1,
+  trend_formula = ~ s(x, by = lv_axis(), k = 6) + AR(p = 1),
   data = beta_data$data_train,
   newdata = beta_data$data_test,
   family = Beta(),

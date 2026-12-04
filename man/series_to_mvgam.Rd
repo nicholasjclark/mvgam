@@ -113,7 +113,7 @@ if (requireNamespace("tsibble", quietly = TRUE)) {
 }
 
 # Next: fit the training data, for example with
-# mvgam(y ~ s(season, bs = "cc"), trend_formula = ~ AR(),
+# mvgam(y ~ 1, trend_formula = ~ s(season, bs = "cc") + AR(),
 #       data = air$data_train)
 
 }

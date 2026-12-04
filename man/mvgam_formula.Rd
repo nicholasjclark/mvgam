@@ -83,12 +83,12 @@ types need separate models.
 }
 
 \examples{
-f <- mvgam_formula(y ~ s(x), trend_formula = ~ AR(p = 1))
+f <- mvgam_formula(y ~ 1, trend_formula = ~ s(x) + AR(p = 1))
 f
 
 # Observation weights belong in the observation formula
-mvgam_formula(y ~ x + weights(w), trend_formula = ~ AR(p = 1))
-try(mvgam_formula(y ~ x, trend_formula = ~ AR() + weights(w)))
+mvgam_formula(y ~ weights(w), trend_formula = ~ x + AR(p = 1))
+try(mvgam_formula(y ~ 1, trend_formula = ~ x + AR() + weights(w)))
 
 \dontrun{
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,

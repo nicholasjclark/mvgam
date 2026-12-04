@@ -254,4 +254,7 @@ test_that("mvgam_beta_aliases still strips Intercept on linear main formulas", {
 
 test_that("ranef.mvgam refuses a grouping factor the model lacks", {
   expect_error(ranef(make_ranef_stub(), groups = "site"), "'grp'")
+  # A formula without group terms names the other formula
+  expect_error(ranef(make_ranef_stub(), trend_effects = TRUE),
+               "'trend_effects = FALSE'")
 })

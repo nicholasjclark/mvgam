@@ -169,9 +169,10 @@ trigonometric harmonics of each period, each below half its
 period. Fewer harmonics give a smoother seasonal shape. Defaults to
 the most each period allows, up to 10.}
 
-\item{centred}{Logical. Sample the latent states directly rather
-than their innovations? Default \code{FALSE}. The model and its
-posterior are the same. See \emph{Centred states} below.}
+\item{centred}{Logical. Sample each latent state with its level and
+recover the innovations from the states? Default \code{FALSE}. The model
+and its posterior are unchanged. Only the geometry the sampler
+explores differs. See \emph{Centred states} below.}
 }
 \value{
 An object of class \code{mvgam_trend}.

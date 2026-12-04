@@ -61,14 +61,15 @@ set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
 
-mod <- mvgam(y ~ x,
-              trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1,
+              trend_formula = ~ x + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
 
-# A population-level coefficient, named as fixef() names it.
-hypothesis(mod, "x > 0")
+# A trend coefficient, named as fixef(mod, trend_effects = TRUE)
+# names it
+hypothesis(mod, "x_trend > 0")
 
 # Any parameter by its full name.
 hypothesis(mod, c("ar1_trend[series_1] > 0",

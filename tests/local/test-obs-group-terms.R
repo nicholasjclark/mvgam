@@ -294,6 +294,18 @@ test_that("coef adds each level's deviation to the population effect", {
                as.numeric(dv[, "b_y1_Intercept"]) +
                  as.numeric(dv[, "r_mmg1g2__y1[m2,Intercept]"]))
   expect_equal(unname(mv[, "m2", "y2_x"]), as.numeric(dv[, "b_y2_x"]))
+  # The trend formula's `(1 | g1)`, reached with `trend_effects`. Its
+  # formula has no population intercept, which leaves each level its
+  # deviation alone
+  ct <- coef(fit, summary = FALSE, trend_effects = TRUE)$g1
+  expect_equal(unname(ct[, , "Intercept_trend"]),
+               unname(vapply(lev, function(l) {
+                 as.numeric(dm[, paste0("r_g1_trend[", l, ",Intercept]")])
+               }, numeric(nrow(dm)))))
+  expect_equal(
+    unname(VarCorr(fit, summary = FALSE, trend_effects = TRUE)$g1$sd[, 1]),
+    as.numeric(dm[, "sd_g1__Intercept_trend"])
+  )
 })
 
 

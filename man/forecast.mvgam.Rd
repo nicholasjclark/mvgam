@@ -127,8 +127,8 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      proportional_train = 0.75)
 
 mod <- mvgam(
-  y ~ s(x, k = 5),
-  trend_formula = ~ AR(p = 1),
+  y ~ 1,
+  trend_formula = ~ s(x, k = 5) + AR(p = 1),
   data    = simdat$data_train,
   newdata = simdat$data_test,
   family  = poisson(),

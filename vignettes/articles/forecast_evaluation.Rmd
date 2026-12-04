@@ -2,7 +2,7 @@
 title: "Forecast evaluation in mvgam"
 author: "Nicholas J Clark"
 description: "Score and compare the forecasts of Bayesian time series models in R with proper scoring rules, using mvgam and observations held out of the fit."
-date: "2026-11-27"
+date: "2026-12-04"
 output:
   rmarkdown::html_document:
     toc: yes
@@ -74,16 +74,17 @@ mod_gam <- fit_portal(
 )
 ```
 
-The second model gives each species a latent AR(1) state. Its
-covariates move into `trend_formula`, where `by = lv_axis()` gives each
-species its own smooth of temperature. `AR(cor = TRUE)` correlates the
+The second model gives each species a latent AR(1) state. The
+species means and the covariates move into `trend_formula`.
+`lv_axis()` gives each species its own mean. `by = lv_axis()` gives
+each its own smooth of temperature. `AR(cor = TRUE)` correlates the
 innovations of the four states:
 
 
 ``` r
 mod_ar <- fit_portal(
-  captures ~ series,
-  trend_formula = ~ s(mintemp, by = lv_axis(), k = 6) +
+  captures ~ -1,
+  trend_formula = ~ lv_axis() + s(mintemp, by = lv_axis(), k = 6) +
     s(ndvi_ma12, k = 6) + AR(cor = TRUE)
 )
 ```
@@ -98,8 +99,8 @@ training:
 
 ``` r
 mod_pw <- fit_portal(
-  captures ~ series,
-  trend_formula = ~ s(mintemp, by = lv_axis(), k = 6) +
+  captures ~ -1,
+  trend_formula = ~ lv_axis() + s(mintemp, by = lv_axis(), k = 6) +
     s(ndvi_ma12, k = 6) + PW(n_changepoints = 6)
 )
 ```
@@ -164,9 +165,9 @@ unc_ar
 #> 
 #>  series sd_first sd_last dominant      support changes_at
 #>  DM     0.25     0.41    process error 1                 
-#>  DO     0.57     0.92    process error 1                 
-#>  PB     0.62     1.30    process error 1                 
-#>  PP     0.83     1.20    process error 1                 
+#>  DO     0.54     0.87    process error 1                 
+#>  PB     0.64     1.40    process error 1                 
+#>  PP     0.85     1.30    process error 1                 
 #> 
 #> summary() gives every source at every horizon.
 plot(unc_ar)
@@ -182,11 +183,11 @@ plot(unc_ar)
 Process error, the variance the state's innovations add, leads for every
 species by month 12. Because this variance belongs to the process, more
 data will not shrink it. For DO it grows from
-54% of the variance at month 1 to
-76% at month 12. Because an AR(1) state
+56% of the variance at month 1 to
+75% at month 12. Because an AR(1) state
 loses its memory of the last training month, the latent dynamics fade
-from 38% to
-11% over the same months.
+from 24% to
+2% over the same months.
 
 The bars jump at month 8. With `by = "source"` and `type = "share"`, the
 plot names the term responsible:
@@ -229,8 +230,8 @@ plot(sc, series = "DO")
 
 
 The median difference at month 12 is -0.11, with a 95%
-interval from -0.53 to 0.33. The largest
-median difference, -0.18, falls at month
+interval from -0.51 to 0.32. The largest
+median difference, -0.19, falls at month
 8.
 
 ## Scoring the holdout
@@ -257,10 +258,10 @@ plot(crps, relative = "GAM")
 
 Between AR and the GAM, the lower mean CRPS goes to AR on
 DM, AR on DO, the GAM on PB and the GAM on PP.
-On DO the mean CRPS is 3.25 for AR and
+On DO the mean CRPS is 3.33 for AR and
 32.77 for the GAM. PB and PP recorded few or no
 captures over long stretches. Averaged over the species, AR scores
-3.95 against 3.86 for PW.
+3.91 against 3.88 for PW.
 
 The energy score grades the four forecasts at each horizon as one
 multivariate distribution (Gneiting et al.
@@ -316,14 +317,14 @@ lfo_pw <- run_lfo(mod_pw)
 loo_compare(lfo_gam, lfo_ar, lfo_pw, model_names = c("GAM", "AR", "PW"))
 #>  model elpd_diff se_diff p_worse diag_diff diag_elpd
 #>     AR       0.0     0.0      NA                    
-#>     PW     -34.3     7.7    1.00   N < 100          
-#>    GAM     -69.5     4.7    1.00   N < 100
+#>     PW     -43.2    13.8    1.00   N < 100          
+#>    GAM     -71.6     6.1    1.00   N < 100
 ```
 
 
 
-AR leads. PW trails it by 34 (SE 8) and
-GAM by 70 (SE 5). The log score penalises an
+AR leads. PW trails it by 43 (SE 14) and
+GAM by 72 (SE 6). The log score penalises an
 observation in the tail of a forecast far more heavily than the CRPS
 does. `compare_elpds()` tabulates the ELPD at each origin:
 
@@ -357,8 +358,8 @@ weights
 #> ------
 #>     weight
 #> GAM 0.000 
-#> AR  0.668 
-#> PW  0.332
+#> AR  0.658 
+#> PW  0.342
 fc_ens <- ensemble(fc_gam, fc_ar, fc_pw, weights = weights,
                    seed = 2026)
 crps_ens <- compare_scores(fc_gam, fc_ar, fc_pw, fc_ens, score = "crps",
@@ -367,15 +368,15 @@ aggregate(score ~ model, FUN = mean,
           data = subset(crps_ens, series != "all_series"))
 #>      model     score
 #> 1      GAM 11.132286
-#> 2       AR  3.945342
-#> 3       PW  3.855793
-#> 4 Ensemble  3.796325
+#> 2       AR  3.913597
+#> 3       PW  3.884594
+#> 4 Ensemble  3.780503
 ```
 
 
 
-Stacking gives 0 to the GAM, 0.67 to AR and 0.33 to PW.
-The ensemble's mean CRPS on the holdout is 3.80,
+Stacking gives 0 to the GAM, 0.66 to AR and 0.34 to PW.
+The ensemble's mean CRPS on the holdout is 3.78,
 the lowest of the four.
 
 ## Summary
@@ -384,7 +385,7 @@ The CRPS and the energy score compared the three forecasts on the
 holdout. Under leave-future-out cross-validation AR led in
 ELPD. The GAM's smooths of time extrapolated the end of each series.
 Stacking combined the three forecasts into an ensemble with a mean
-CRPS of 3.80. Each step took one or two function calls on the
+CRPS of 3.78. Each step took one or two function calls on the
 fitted models. The CRPS and the log score can rank models differently.
 Choose the scoring rule before scoring any forecast.
 
