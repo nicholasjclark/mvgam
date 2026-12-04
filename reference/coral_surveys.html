@@ -21,7 +21,7 @@ temperature (SST) driver through a smooth nonlinear effect."><meta property="og:
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -164,52 +164,51 @@ thin-plate basis.</p></li>
 <span class="r-in"><span><span class="co"># \dontrun{</span></span></span>
 <span class="r-in"><span><span class="co"># A model with the structure the data were simulated from</span></span></span>
 <span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="mvgam.html">mvgam</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  formula <span class="op">=</span> <span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">colonies</span><span class="op">)</span> <span class="op">~</span> <span class="va">series</span> <span class="op">+</span> <span class="fu">s</span><span class="op">(</span><span class="va">sst</span>, k <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="trend_constructors.html">CAR</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  formula <span class="op">=</span> <span class="va">y</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">colonies</span><span class="op">)</span> <span class="op">~</span> <span class="op">-</span><span class="fl">1</span>,</span></span>
+<span class="r-in"><span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="va">reef</span> <span class="op">+</span> <span class="fu">s</span><span class="op">(</span><span class="va">sst</span>, k <span class="op">=</span> <span class="fl">8</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="trend_constructors.html">CAR</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  data <span class="op">=</span> <span class="va">coral_surveys</span>,</span></span>
 <span class="r-in"><span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  chains <span class="op">=</span> <span class="fl">2</span>, silent <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 20 of 2000 (1.0%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 57 of 2000 (3.0%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Family: binomial </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Links: mu = logit </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Formula: y | trials(colonies) ~ series + s(sst, k = 8) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Formula: y | trials(colonies) ~ -1 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Data: coral_surveys (Number of observations: 150) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Series: 3 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Trends: CAR </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Trends: CAR; formula: ~reef + s(sst, k = 8) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Draws: 2 chains, each with iter = 2000; warmup = 1000; thin = 1; </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          total post-warmup draws = 2000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Smoothing Spline Hyperparameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sds(ssst_1)     2.47      1.32     0.68     5.52 1.01      693     1265</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sds(ssst_1)     2.40      1.31     0.70     5.82 1.00      828      773</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept         -0.65      0.17    -0.98    -0.34 1.00     1589     1216</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> seriesmyrmidon    -0.81      0.61    -1.84     0.53 1.00      611      389</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> seriespixie       -0.60      0.40    -1.39     0.16 1.00     1100      787</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ssst_1            13.28      4.79     6.00    24.35 1.01      817      760</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> reefflynn       -0.65      0.18    -1.00    -0.33 1.00     1187     1146</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> reefmyrmidon    -1.46      0.67    -2.64    -0.08 1.00      784      404</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> reefpixie       -1.22      0.37    -1.87    -0.48 1.00     1017      704</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ssst_1          13.09      4.77     6.07    23.91 1.00      787      637</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Trend Specific Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[flynn]        0.55      0.11     0.34     0.79 1.00      593</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[myrmidon]     0.45      0.11     0.26     0.70 1.00      840</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[pixie]        0.47      0.09     0.31     0.68 1.00     1016</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[flynn]          0.47      0.19     0.09     0.83 1.00      767</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[myrmidon]       0.82      0.12     0.51     0.98 1.00      610</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[pixie]          0.76      0.12     0.49     0.95 1.00      671</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[flynn]        0.55      0.12     0.34     0.79 1.00      511</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[myrmidon]     0.44      0.11     0.27     0.70 1.00      850</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[pixie]        0.47      0.09     0.31     0.67 1.00     1216</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[flynn]          0.47      0.20     0.08     0.82 1.00      492</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[myrmidon]       0.83      0.12     0.51     0.99 1.00      572</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[pixie]          0.76      0.12     0.50     0.95 1.00      690</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[flynn]        1031</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[myrmidon]     1121</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[pixie]        1192</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[flynn]           957</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[myrmidon]        578</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[pixie]           866</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[flynn]         908</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[myrmidon]     1109</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[pixie]        1325</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[flynn]           991</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[myrmidon]        449</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[pixie]           985</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>

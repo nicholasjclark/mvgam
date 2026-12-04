@@ -5,7 +5,7 @@ data that ecological and epidemiological series tend to produce.
 They cover counts observed with imperfect detection, compositions
 and counts whose dispersion a negative binomial cannot reach.
 Pass a family as you would to brms::brm() or stats::glm(), for
-example mvgam(y ~ x, trend_formula = ~ AR(p = 1), family = nmix()).
+example mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix()).
 The N-mixture article fits nmix().
 The JSDM article fits a joint species
 distribution model."><meta property="og:description" content="mvgam() and jsdgam() accept the observation families that
@@ -14,7 +14,7 @@ data that ecological and epidemiological series tend to produce.
 They cover counts observed with imperfect detection, compositions
 and counts whose dispersion a negative binomial cannot reach.
 Pass a family as you would to brms::brm() or stats::glm(), for
-example mvgam(y ~ x, trend_formula = ~ AR(p = 1), family = nmix()).
+example mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix()).
 The N-mixture article fits nmix().
 The JSDM article fits a joint species
 distribution model."><meta property="og:image" content="https://nicholasjclark.github.io/mvgam/logo.png"></head><body>
@@ -25,7 +25,7 @@ distribution model."><meta property="og:image" content="https://nicholasjclark.g
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,7 +91,7 @@ data that ecological and epidemiological series tend to produce.
 They cover counts observed with imperfect detection, compositions
 and counts whose dispersion a negative binomial cannot reach.</p>
 <p>Pass a family as you would to <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brms::brm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm()</a></code>, for
-example <code>mvgam(y ~ x, trend_formula = ~ AR(p = 1), family = nmix())</code>.
+example <code>mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix())</code>.
 The <a href="https://nicholasjclark.github.io/mvgam/articles/nmix.html">N-mixture article</a> fits <code><a href="nmix.html">nmix()</a></code>.
 The <a href="https://nicholasjclark.github.io/mvgam/articles/jsdgam.html">JSDM article</a> fits a joint species
 distribution model.</p>

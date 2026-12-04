@@ -15,7 +15,7 @@ newer brms name."><meta property="og:image" content="https://nicholasjclark.gith
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -231,46 +231,46 @@ sets priors on the observation error and the trend correlations.</p>
 <span class="r-in"><span>                 n_timepoints <span class="op">=</span> <span class="fl">120L</span>, trend_model <span class="op">=</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">data_train</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Every prior the model takes, before any fitting. Trend classes</span></span></span>
-<span class="r-in"><span><span class="co"># carry a `_trend` suffix: `b` belongs to the observation formula</span></span></span>
-<span class="r-in"><span><span class="co"># and `b_trend` would belong to the trend formula.</span></span></span>
-<span class="r-in"><span><span class="va">mf</span> <span class="op">&lt;-</span> <span class="fu"><a href="mvgam_formula.html">mvgam_formula</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># carry a `_trend` suffix: `b_trend` belongs to the trend formula</span></span></span>
+<span class="r-in"><span><span class="co"># and `b` would belong to the observation formula.</span></span></span>
+<span class="r-in"><span><span class="va">mf</span> <span class="op">&lt;-</span> <span class="fu"><a href="mvgam_formula.html">mvgam_formula</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fl">1</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="get_prior.html">get_prior</a></span><span class="op">(</span><span class="va">mf</span>, data <span class="op">=</span> <span class="va">dat</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   prior       class        coef group resp dpar nlpar lb ub tag</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  student_t(3, 1.4, 2.5)   Intercept                                            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)           b                                            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)           b        sx_1                                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)         sds                                    0       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)         sds s(x, k = 5)                        0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      inv_gamma(3, 1.07) sigma_trend                                    0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          normal(0, 0.5)   ar1_trend                                   -1  1    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)     b_trend                                            </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)     b_trend        sx_1                                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)   sds_trend                                    0       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)   sds_trend s(x, k = 5)                        0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        source</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (vectorized)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Replace three defaults. Each `prior()` call gives one row.</span></span></span>
 <span class="r-in"><span><span class="va">my_priors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">std_normal</span><span class="op">(</span><span class="op">)</span>, class <span class="op">=</span> <span class="va">b</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">std_normal</span><span class="op">(</span><span class="op">)</span>, class <span class="op">=</span> <span class="va">b_trend</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">inv_gamma</span><span class="op">(</span><span class="fl">5</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="va">sigma_trend</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.25</span><span class="op">)</span>, class <span class="op">=</span> <span class="va">ar1_trend</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># `run_model = FALSE` builds the model without sampling. Its prior</span></span></span>
 <span class="r-in"><span><span class="co"># table marks the replaced rows as "user".</span></span></span>
-<span class="r-in"><span><span class="va">pre</span> <span class="op">&lt;-</span> <span class="fu"><a href="mvgam.html">mvgam</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span><span class="va">pre</span> <span class="op">&lt;-</span> <span class="fu"><a href="mvgam.html">mvgam</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fl">1</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>             data <span class="op">=</span> <span class="va">dat</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>, prior <span class="op">=</span> <span class="va">my_priors</span>,</span></span>
 <span class="r-in"><span>             run_model <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://mc-stan.org/rstantools/reference/prior_summary.html" class="external-link">prior_summary</a></span><span class="op">(</span><span class="va">pre</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   prior       class        coef group resp dpar nlpar lb ub tag</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  student_t(3, 1.4, 2.5)   Intercept                                            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            std_normal()           b                                            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            std_normal()           b        sx_1                                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)         sds                                    0       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)         sds s(x, k = 5)                        0       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            std_normal()     b_trend                                            </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            std_normal()     b_trend        sx_1                                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)   sds_trend                                    0       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)   sds_trend s(x, k = 5)                        0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         inv_gamma(5, 1) sigma_trend                                    0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       normal(0.5, 0.25)   ar1_trend                                   -1  1    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        source</span>

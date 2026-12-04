@@ -15,7 +15,7 @@ checks."><meta property="og:image" content="https://nicholasjclark.github.io/mvg
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,7 +137,7 @@ Defaults to <code>80L</code>.</p></dd>
 <code>AR(p = c(1, 12))</code>, <code>VAR(cor = TRUE)</code>, <code><a href="trend_constructors.html">CAR()</a></code>, <code><a href="ZMVN.html">ZMVN()</a></code> or
 <code><a href="piecewise_trends.html">PW()</a></code>. <code>NULL</code> (the default) takes the type's own trend. <code>"None"</code>
 simulates no trend. To fit the simulated data, name the same
-trend inside <code>trend_formula</code>, as in <code>mvgam(y ~ s(x), trend_formula = ~ AR())</code>. <code><a href="mvgam.html">mvgam()</a></code> refuses a <code>trend_model</code> argument.</p></dd>
+trend inside <code>trend_formula</code>, as in <code>mvgam(y ~ 1, trend_formula = ~ s(x) + AR())</code>. <code><a href="mvgam.html">mvgam()</a></code> refuses a <code>trend_model</code> argument.</p></dd>
 
 
 <dt id="arg-prop-trend">prop_trend<a class="anchor" aria-label="anchor" href="#arg-prop-trend"></a></dt>
@@ -317,7 +317,7 @@ model to data from <code>sim_mvgam()</code>.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">f_true</span> <span class="op">~</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">true_smooths</span><span class="op">$</span><span class="va">`s(x)`</span>, type <span class="op">=</span> <span class="st">"l"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="sim_mvgam-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Next: mvgam(y ~ s(x), trend_formula = ~ AR(),</span></span></span>
+<span class="r-in"><span><span class="co"># Next: mvgam(y ~ 1, trend_formula = ~ s(x) + AR(),</span></span></span>
 <span class="r-in"><span><span class="co">#   data = simdat$data_train, family = poisson())</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

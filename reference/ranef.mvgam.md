@@ -1,7 +1,8 @@
 # Group-level (random) effects of a fitted mvgam model
 
 Posterior draws of each level's deviation for every group-level term of
-the observation formula, summarised or raw. Each element is named
+the observation formula, or of the trend formula with
+`trend_effects = TRUE`, summarised or raw. Each element is named
 `r_<group>[<level>,<coef>]`, as
 [`variables.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/index-mvgam.md)
 lists it.
@@ -17,6 +18,7 @@ ranef(
   probs = c(0.025, 0.975),
   pars = NULL,
   groups = NULL,
+  trend_effects = FALSE,
   ...
 )
 ```
@@ -52,6 +54,11 @@ ranef(
 
   Optional character vector of grouping factors. `NULL` (the default)
   keeps every factor.
+
+- trend_effects:
+
+  Logical. `TRUE` reports the group-level terms of the `trend_formula`
+  in place of those of the observation formula. Defaults to `FALSE`.
 
 - ...:
 
@@ -106,20 +113,21 @@ Nicholas J Clark
 set.seed(14)
 simdat <- sim_mvgam(family = poisson(), n_series = 4L,
                     n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5) + (1 | series),
-             trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1,
+             trend_formula = ~ s(x, k = 5) + (1 | lv_axis()) +
+               AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 24 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 17 of 2000 (1.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Each series' intercept deviation, one row per series
-ranef(mod)$series[, , "Intercept"]
-#>              Estimate Est.Error       Q2.5     Q97.5
-#> series_1  0.009904798 0.1520011 -0.3298922 0.3499711
-#> series_2 -0.016345766 0.1623397 -0.4188833 0.3202881
-#> series_3 -0.074777940 0.1607167 -0.4728470 0.2011157
-#> series_4  0.078783349 0.1657638 -0.2215688 0.4790375
+ranef(mod, trend_effects = TRUE)$series[, , "Intercept"]
+#>             Estimate Est.Error       Q2.5     Q97.5
+#> series_1  0.01389394 0.1677681 -0.3173641 0.3908425
+#> series_2 -0.01876617 0.1720525 -0.3912786 0.3302756
+#> series_3 -0.07744180 0.1733138 -0.4894138 0.2329170
+#> series_4  0.08514174 0.1859441 -0.2289191 0.5204970
 
 # Next: VarCorr() gives the standard deviation of these deviations
 # }

@@ -540,67 +540,70 @@ head(simdat$data_train)
 # The parameters a model takes, with their default priors, before
 # any fitting. A `prior` argument to mvgam() replaces any of them
 get_prior(
-  mvgam_formula(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1)),
+  mvgam_formula(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1)),
   data   = simdat$data_train,
   family = poisson()
 )
 #>                   prior       class        coef group resp dpar nlpar lb ub tag
 #>  student_t(3, 1.4, 2.5)   Intercept                                            
-#>                  (flat)           b                                            
-#>                  (flat)           b        sx_1                                
-#>    student_t(3, 0, 2.5)         sds                                    0       
-#>    student_t(3, 0, 2.5)         sds s(x, k = 5)                        0       
 #>      inv_gamma(3, 1.07) sigma_trend                                    0       
 #>          normal(0, 0.5)   ar1_trend                                   -1  1    
+#>                  (flat)     b_trend                                            
+#>                  (flat)     b_trend        sx_1                                
+#>    student_t(3, 0, 2.5)   sds_trend                                    0       
+#>    student_t(3, 0, 2.5)   sds_trend s(x, k = 5)                        0       
 #>        source
 #>       default
 #>       default
+#>       default
+#>       default
 #>  (vectorized)
 #>       default
 #>  (vectorized)
-#>       default
-#>       default
 
-# A smooth of x in the observation model and an AR(1) latent trend.
+# An AR(1) latent trend whose mean moves with a smooth of x.
 # The test data are stored on the fit for forecasting
 mod <- mvgam(
-  y ~ s(x, k = 5),
-  trend_formula = ~ AR(p = 1),
+  y ~ 1,
+  trend_formula = ~ s(x, k = 5) + AR(p = 1),
   data          = simdat$data_train,
   newdata       = simdat$data_test,
   family        = poisson(),
   chains        = 2,
   silent        = 2
 )
-#> Warning: 12 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 82 of 2000 (4.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 summary(mod)
 #>  Family: poisson 
 #>   Links: mu = log 
-#> Formula: y ~ s(x, k = 5) 
+#> Formula: y ~ 1 
 #>    Data: simdat$data_train (Number of observations: 75) 
-#>  Trends: AR(1) 
+#>  Trends: AR(1); formula: ~s(x, k = 5) 
 #>   Draws: 2 chains, each with iter = 2000; warmup = 1000; thin = 1; 
 #>          total post-warmup draws = 2000
 #> 
 #> == Observation Model ==
-#> Smoothing Spline Hyperparameters:
-#>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sds(sx_1)     4.17      1.82     1.69     8.91 1.00      728      972
-#> 
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     1.55      0.15     1.25     1.85 1.00      673      763
-#> sx_1          7.15      2.80     1.66    12.44 1.00      598      932
+#> Intercept     1.54      0.14     1.26     1.82 1.01      550      909
 #> 
 #> == Trend Model ==
+#> Smoothing Spline Hyperparameters:
+#>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
+#> sds(sx_1)     4.64      2.70     1.73    13.96 1.01      193       53
+#> 
+#> Regression Coefficients:
+#>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
+#> sx_1     7.38      2.91     1.74    13.03 1.01      238       76
+#> 
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[series_1]     0.53      0.09     0.37     0.72 1.00      416
-#> ar1_trend[series_1]       0.47      0.17     0.09     0.77 1.01      360
+#> sigma_trend[series_1]     0.54      0.10     0.38     0.81 1.01      163
+#> ar1_trend[series_1]       0.47      0.17     0.10     0.76 1.01      301
 #>                       Tail_ESS
-#> sigma_trend[series_1]      725
-#> ar1_trend[series_1]        676
+#> sigma_trend[series_1]       48
+#> ar1_trend[series_1]        605
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -628,7 +631,7 @@ plot(forecast(mod))
 # A methods paragraph with its references
 how_to_cite(mod)
 #> Methods text skeleton
-#> We used the R package mvgam (version 2.0.0.9000; Clark & Wells, 2023) to
+#> We used the R package mvgam (version 2.0.0.9001; Clark & Wells, 2023) to
 #>   construct, fit and interrogate the model. mvgam fits Bayesian
 #>   state-space models that combine flexible predictor effects in both the
 #>   process and observation components, using functionality from the brms
@@ -679,8 +682,8 @@ how_to_cite(mod)
 #> 
 #> Use `bibtex(x)` for a BibTeX block ready for your .bib file.
 
-# Next: a slope that drifts over time takes `s(time, by = x)` in the
-# formula. loo() and lfo_cv() compare models. The articles under
+# Next: a slope that drifts over time takes `s(time, by = x)` in
+# `trend_formula`. loo() and lfo_cv() compare models. The articles under
 # 'See Also' fit many series, factor models and VAR trends
 # }
 ```

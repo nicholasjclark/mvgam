@@ -117,38 +117,43 @@ imputed_list <- lapply(1:3, function(i) {
 
 # One fit per imputation, with the posteriors pooled
 fit_pooled <- mvgam_multiple(
-  formula = y ~ x,
-  trend_formula = ~ AR(p = 1),
+  formula = y ~ 1,
+  trend_formula = ~ x + AR(p = 1),
   data_list = imputed_list,
   family = poisson(),
   chains = 2,
   silent = 2
 )
+#> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.
+#> See https://mc-stan.org/misc/warnings for details.
 
 # The summary adds the convergence of each imputation fit
 summary(fit_pooled)
 #>  Family: poisson 
 #>   Links: mu = log 
-#> Formula: y ~ x 
+#> Formula: y ~ 1 
 #>    Data: imputed_list (Number of observations: 45) 
-#>  Trends: AR(1) 
+#>  Trends: AR(1); formula: ~x 
 #>   Draws: 6 chains, each with iter = 2000; warmup = 1000; thin = 1; 
 #>          total post-warmup draws = 6000
 #> 
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     1.68      0.19     1.29     2.05 1.00     2219     2704
-#> x             0.31      0.13     0.06     0.56 1.00     2404     3075
+#> Intercept     1.69      0.19     1.29     2.06 1.00     1889     2431
 #> 
 #> == Trend Model ==
+#> Regression Coefficients:
+#>   Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
+#> x     0.31      0.13     0.06     0.56 1.00     2006     2924
+#> 
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[series_1]     0.71      0.12     0.51     0.97 1.00     1993
-#> ar1_trend[series_1]       0.32      0.18    -0.05     0.67 1.01     1492
+#> sigma_trend[series_1]     0.71      0.12     0.50     0.98 1.01     2180
+#> ar1_trend[series_1]       0.32      0.19    -0.06     0.68 1.00     1563
 #>                       Tail_ESS
-#> sigma_trend[series_1]     3168
-#> ar1_trend[series_1]       2614
+#> sigma_trend[series_1]     2977
+#> ar1_trend[series_1]       2302
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -164,9 +169,9 @@ summary(fit_pooled)
 #> Multiple imputation: 3 fits of 2000 draws each, pooled.
 #> Rhat is each parameter's largest and each ESS its sum over the fits.
 #>    Imputation Max_Rhat Min_Bulk_ESS Min_Tail_ESS
-#>             1    1.006          460          736
-#>             2    1.013          453          849
-#>             3    1.005          580          810
+#>             1    1.008          486          777
+#>             2    1.007          518          758
+#>             3    1.005          520          641
 
 # Next, `combine = FALSE` returns the three fits as a list
 # }

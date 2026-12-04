@@ -32,7 +32,14 @@ count the posterior.
 
 ``` r
 # S3 method for class 'mvgam'
-coef(object, summary = TRUE, robust = FALSE, probs = c(0.025, 0.975), ...)
+coef(
+  object,
+  summary = TRUE,
+  robust = FALSE,
+  probs = c(0.025, 0.975),
+  trend_effects = FALSE,
+  ...
+)
 
 # S3 method for class 'mvgam'
 nuts_params(object, pars = NULL, ...)
@@ -121,6 +128,14 @@ vcov(object, correlation = FALSE, pars = NULL, trend_effects = FALSE, ...)
   Numeric vector of the two interval probabilities, `c(0.025, 0.975)` by
   default.
 
+- trend_effects:
+
+  Logical. [`fixef()`](https://rdrr.io/pkg/nlme/man/fixed.effects.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
+  [`coef()`](https://rdrr.io/r/stats/coef.html) report the coefficients
+  of the observation formula by default. `TRUE` reports those of the
+  `trend_formula` instead. Their names end in `_trend`.
+
 - ...:
 
   Further arguments.
@@ -139,13 +154,6 @@ vcov(object, correlation = FALSE, pars = NULL, trend_effects = FALSE, ...)
   such as `"divergent__"` for
   [`nuts_params()`](https://mc-stan.org/bayesplot/reference/bayesplot-extractors.html).
   `NULL` takes all of them.
-
-- trend_effects:
-
-  Logical. [`fixef()`](https://rdrr.io/pkg/nlme/man/fixed.effects.html)
-  and [`vcov()`](https://rdrr.io/r/stats/vcov.html) report the
-  coefficients of the observation formula by default. `TRUE` reports
-  those of the `trend_formula` instead. Their names end in `_trend`.
 
 - resp:
 
@@ -191,9 +199,9 @@ columns named `<measure>[<series>]`, such as `AUC[sp1]`.
 [`coef()`](https://rdrr.io/r/stats/coef.html) returns a named list with
 one array per grouping factor: levels, statistics and coefficients, or
 draws, levels and coefficients with `summary = FALSE`. A fit without
-group-level effects in its observation formula is refused. A level's
-coefficient omits the terms of other covariates that change it, such as
-`env:size` under
+group-level effects in the formula `trend_effects` selects is refused. A
+level's coefficient omits the terms of other covariates that change it,
+such as `env:size` under
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)'s
 `trait_slopes`.
 [`species_effects()`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
@@ -273,32 +281,31 @@ Nicholas J Clark
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 8 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The population coefficients with 95% intervals
 fixef(mod)
-#>           Estimate Est.Error     Q2.5     Q97.5
-#> Intercept 1.639007 0.1423052 1.367617  1.929177
-#> sx_1      8.505474 2.1566000 4.264522 12.855963
+#>           Estimate Est.Error     Q2.5    Q97.5
+#> Intercept 1.632717 0.1414519 1.358554 1.920707
 
 # Rhat below 1.01 and effective sample ratios above 0.1 suggest the
 # chains mixed
 rhat(mod, pars = c("ar1_trend", "sigma_trend"))
 #>   ar1_trend[series_1] sigma_trend[series_1] 
-#>              1.003372              1.001022 
+#>              1.001361              1.001063 
 neff_ratio(mod, pars = c("ar1_trend", "sigma_trend"))
 #>   ar1_trend[series_1] sigma_trend[series_1] 
-#>             0.3106775             0.3693468 
+#>             0.3365120             0.4451672 
 
 # The share of variance in the counts the model explains
 bayes_R2(mod)
 #>     Estimate  Est.Error      Q2.5     Q97.5
-#> R2 0.8296004 0.03977316 0.7407305 0.8927362
+#> R2 0.8312475 0.03882758 0.7445643 0.8930608
 
 # Next, mcmc_plot() draws the posterior of these parameters
 # }

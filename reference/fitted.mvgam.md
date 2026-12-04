@@ -246,33 +246,33 @@ Other predictions:
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 8 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Expected counts at the training observations: the posterior mean,
 # error and 95% interval of each
 head(fitted(mod))
 #>       Estimate Est.Error      Q2.5     Q97.5
-#> [1,]  2.207691 0.9305772 0.8131356  4.356372
-#> [2,] 12.806451 3.1122830 7.7217967 19.707841
-#> [3,]  6.127995 1.9555336 3.0394862 10.796605
-#> [4,]  4.241297 1.4620235 1.9037317  7.469520
-#> [5,]  3.772397 1.4009699 1.6568997  7.155324
-#> [6,]  5.159103 1.6707835 2.5723385  9.010794
+#> [1,]  2.238019 0.9814676 0.8550572  4.510756
+#> [2,] 12.844663 3.0939220 7.5032028 19.772757
+#> [3,]  6.068427 1.8777807 3.0894633 10.174154
+#> [4,]  4.286862 1.5221428 1.8831740  7.871543
+#> [5,]  3.781713 1.4508213 1.5988784  7.279755
+#> [6,]  5.125473 1.7300375 2.3908706  9.081940
 
 # The covariate effects alone, without the inferred trend state
 head(fitted(mod, incl_autocor = FALSE))
 #>       Estimate Est.Error     Q2.5     Q97.5
-#> [1,]  2.177799 0.5039981 1.372165  3.272027
-#> [2,] 12.494874 2.4463183 8.440001 17.895871
-#> [3,]  8.342220 1.4506820 5.900834 11.324902
-#> [4,]  9.012999 1.7507995 6.182665 13.173352
-#> [5,]  4.651361 1.0722233 2.871433  7.028278
-#> [6,]  6.649075 1.8835325 3.792182 11.233647
+#> [1,]  2.173972 0.5124374 1.341268  3.272648
+#> [2,] 12.466531 2.3987295 8.572060 17.655988
+#> [3,]  8.305809 1.4162344 5.984829 11.317043
+#> [4,]  8.881933 1.6988169 6.204131 12.616229
+#> [5,]  4.632803 1.1051930 2.870368  7.168307
+#> [6,]  6.469381 1.7533541 3.679617 10.348007
 
 # One row per posterior draw and one column per observation
 dim(fitted(mod, summary = FALSE))

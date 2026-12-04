@@ -12,7 +12,7 @@ reach.
 Pass a family as you would to
 [`brms::brm()`](https://paulbuerkner.com/brms/reference/brm.html) or
 [`stats::glm()`](https://rdrr.io/r/stats/glm.html), for example
-`mvgam(y ~ x, trend_formula = ~ AR(p = 1), family = nmix())`. The
+`mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix())`. The
 [N-mixture
 article](https://nicholasjclark.github.io/mvgam/articles/nmix.html) fits
 [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md).

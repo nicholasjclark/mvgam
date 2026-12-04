@@ -66,19 +66,19 @@ Nicholas J Clark
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 8 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
-# A methods paragraph naming the Poisson family, the smooth and
-# the AR(1) trend, with the references it cites
+# A methods paragraph naming the Poisson family and the AR(1) trend,
+# with the references it cites
 cite <- how_to_cite(mod)
 cite
 #> Methods text skeleton
-#> We used the R package mvgam (version 2.0.0.9000; Clark & Wells, 2023) to
+#> We used the R package mvgam (version 2.0.0.9001; Clark & Wells, 2023) to
 #>   construct, fit and interrogate the model. mvgam fits Bayesian
 #>   state-space models that combine flexible predictor effects in both the
 #>   process and observation components, using functionality from the brms

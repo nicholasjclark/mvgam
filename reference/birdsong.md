@@ -86,58 +86,58 @@ mvgam_data(birdsong, family = poisson())
 # \dontrun{
 # A model with the structure the data were simulated from
 mod <- mvgam(
-  formula = y ~ s(week_in_year, bs = "cc", k = 8) +
-                s(species, bs = "re"),
-  trend_formula = ~ AR(p = 1, cor = TRUE),
+  formula = y ~ 1,
+  trend_formula = ~ s(week_in_year, bs = "cc", k = 8) +
+    s(species, bs = "re") + AR(p = 1, cor = TRUE),
   data = birdsong,
   family = poisson(),
   chains = 2, silent = 2
 )
-#> Warning: 6 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 130 of 2000 (6.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 summary(mod)
 #>  Family: poisson 
 #>   Links: mu = log 
-#> Formula: y ~ s(week_in_year, bs = "cc", k = 8) + s(species, bs = "re") 
+#> Formula: y ~ 1 
 #>    Data: birdsong (Number of observations: 320) 
 #>  Series: 4 
-#>  Trends: AR(1) 
+#>  Trends: AR(1); formula: ~s(week_in_year, bs = "cc", k = 8) + s(species, bs = "re") 
 #>   Draws: 2 chains, each with iter = 2000; warmup = 1000; thin = 1; 
 #>          total post-warmup draws = 2000
 #> 
 #> == Observation Model ==
-#> Smoothing Spline Hyperparameters:
-#>                      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(sweek_in_year_1)     0.55      0.24     0.25     1.15 1.01      234
-#> sds(sspecies_1)          0.54      0.34     0.18     1.50 1.00      536
-#>                      Tail_ESS
-#> sds(sweek_in_year_1)      321
-#> sds(sspecies_1)           696
-#> 
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     1.46      0.29     0.90     2.16 1.00      436      533
+#> Intercept     1.33      0.39     0.33     1.97 1.09       29       23
 #> 
 #> == Trend Model ==
+#> Smoothing Spline Hyperparameters:
+#>                      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
+#> sds(sweek_in_year_1)     0.55      0.23     0.26     1.13 1.00      298
+#> sds(sspecies_1)          0.66      0.55     0.18     2.30 1.06       47
+#>                      Tail_ESS
+#> sds(sweek_in_year_1)      583
+#> sds(sspecies_1)            21
+#> 
 #> Trend Specific Parameters:
 #>                      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[warbler]     0.32      0.05     0.22     0.44 1.00      780
-#> sigma_trend[thrush]      0.43      0.09     0.26     0.63 1.00      602
-#> sigma_trend[wren]        0.38      0.06     0.27     0.51 1.00      812
-#> sigma_trend[finch]       0.32      0.06     0.21     0.45 1.00      990
-#> ar1_trend[warbler]       0.59      0.12     0.34     0.80 1.00      592
-#> ar1_trend[thrush]        0.38      0.23    -0.10     0.78 1.00      454
-#> ar1_trend[wren]          0.50      0.15     0.17     0.75 1.00      470
-#> ar1_trend[finch]         0.46      0.22    -0.03     0.81 1.00      555
+#> sigma_trend[warbler]     0.32      0.06     0.22     0.44 1.01      728
+#> sigma_trend[thrush]      0.42      0.09     0.26     0.61 1.02      195
+#> sigma_trend[wren]        0.37      0.06     0.27     0.51 1.00      456
+#> sigma_trend[finch]       0.33      0.06     0.21     0.45 1.01      439
+#> ar1_trend[warbler]       0.59      0.12     0.34     0.80 1.01      464
+#> ar1_trend[thrush]        0.38      0.25    -0.13     0.81 1.04       90
+#> ar1_trend[wren]          0.50      0.15     0.19     0.76 1.01      389
+#> ar1_trend[finch]         0.46      0.21    -0.02     0.81 1.01      663
 #>                      Tail_ESS
-#> sigma_trend[warbler]     1177
-#> sigma_trend[thrush]       784
-#> sigma_trend[wren]        1263
-#> sigma_trend[finch]       1230
-#> ar1_trend[warbler]        775
-#> ar1_trend[thrush]         776
-#> ar1_trend[wren]           722
-#> ar1_trend[finch]          798
+#> sigma_trend[warbler]     1257
+#> sigma_trend[thrush]       445
+#> sigma_trend[wren]        1253
+#> sigma_trend[finch]       1011
+#> ar1_trend[warbler]        958
+#> ar1_trend[thrush]         565
+#> ar1_trend[wren]           867
+#> ar1_trend[finch]          794
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential

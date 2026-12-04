@@ -203,46 +203,46 @@ dat <- sim_mvgam(family = poisson(), n_series = 2L,
                  n_timepoints = 120L, trend_model = AR())$data_train
 
 # Every prior the model takes, before any fitting. Trend classes
-# carry a `_trend` suffix: `b` belongs to the observation formula
-# and `b_trend` would belong to the trend formula.
-mf <- mvgam_formula(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1))
+# carry a `_trend` suffix: `b_trend` belongs to the trend formula
+# and `b` would belong to the observation formula.
+mf <- mvgam_formula(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1))
 get_prior(mf, data = dat, family = poisson())
 #>                   prior       class        coef group resp dpar nlpar lb ub tag
 #>  student_t(3, 1.4, 2.5)   Intercept                                            
-#>                  (flat)           b                                            
-#>                  (flat)           b        sx_1                                
-#>    student_t(3, 0, 2.5)         sds                                    0       
-#>    student_t(3, 0, 2.5)         sds s(x, k = 5)                        0       
 #>      inv_gamma(3, 1.07) sigma_trend                                    0       
 #>          normal(0, 0.5)   ar1_trend                                   -1  1    
+#>                  (flat)     b_trend                                            
+#>                  (flat)     b_trend        sx_1                                
+#>    student_t(3, 0, 2.5)   sds_trend                                    0       
+#>    student_t(3, 0, 2.5)   sds_trend s(x, k = 5)                        0       
 #>        source
 #>       default
 #>       default
+#>       default
+#>       default
 #>  (vectorized)
 #>       default
 #>  (vectorized)
-#>       default
-#>       default
 
 # Replace three defaults. Each `prior()` call gives one row.
 my_priors <- c(
-  prior(std_normal(), class = b),
+  prior(std_normal(), class = b_trend),
   prior(inv_gamma(5, 1), class = sigma_trend),
   prior(normal(0.5, 0.25), class = ar1_trend)
 )
 
 # `run_model = FALSE` builds the model without sampling. Its prior
 # table marks the replaced rows as "user".
-pre <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+pre <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = dat, family = poisson(), prior = my_priors,
              run_model = FALSE)
 prior_summary(pre)
 #>                   prior       class        coef group resp dpar nlpar lb ub tag
 #>  student_t(3, 1.4, 2.5)   Intercept                                            
-#>            std_normal()           b                                            
-#>            std_normal()           b        sx_1                                
-#>    student_t(3, 0, 2.5)         sds                                    0       
-#>    student_t(3, 0, 2.5)         sds s(x, k = 5)                        0       
+#>            std_normal()     b_trend                                            
+#>            std_normal()     b_trend        sx_1                                
+#>    student_t(3, 0, 2.5)   sds_trend                                    0       
+#>    student_t(3, 0, 2.5)   sds_trend s(x, k = 5)                        0       
 #>         inv_gamma(5, 1) sigma_trend                                    0       
 #>       normal(0.5, 0.25)   ar1_trend                                   -1  1    
 #>        source

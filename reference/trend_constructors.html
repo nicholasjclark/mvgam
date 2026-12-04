@@ -71,7 +71,7 @@ independent across series unless cor = TRUE."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -217,7 +217,8 @@ independent across series unless <code>cor = TRUE</code>.</p>
 <span>  gr <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  subgr <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  n_lv <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  trend_map <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  trend_map <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  centred <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -373,9 +374,10 @@ innovations. Neither takes <code>df</code>.</p></dd>
 
 
 <dt id="arg-centred">centred<a class="anchor" aria-label="anchor" href="#arg-centred"></a></dt>
-<dd><p>Logical. Sample the latent states directly rather
-than their innovations? Default <code>FALSE</code>. The model and its
-posterior are the same. See <em>Centred states</em> below.</p></dd>
+<dd><p>Logical. Sample each latent state with its level and
+recover the innovations from the states? Default <code>FALSE</code>. The model
+and its posterior are unchanged. Only the geometry the sampler
+explores differs. See <em>Centred states</em> below.</p></dd>
 
 
 <dt id="arg-p">p<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
@@ -387,7 +389,10 @@ to the consecutive lags <code>1:k</code>. The fit then estimates
 <code>p = c(...)</code> selects a sparse lag set. <code>p = c(1, 12)</code>
 declares only <code>ar1_trend</code> and <code>ar12_trend</code>, a seasonal
 AR with no intermediate lags. <code>p = c(2, 4)</code> declares only
-<code>ar2_trend</code> and <code>ar4_trend</code>.</p></li>
+<code>ar2_trend</code> and <code>ar4_trend</code>. The states before the
+first are zero. Each early state takes the lags it has: under
+<code>p = c(1, 12)</code> the second state already follows lag 1. A
+series needs more time points than its largest lag.</p></li>
 <li><p>For <code>VAR()</code> models: a positive integer. <code>p = k</code> is the
 VAR(k), with one coefficient matrix for each of the lags
 <code>1:k</code>. The stationarity prior of Heaps (2023) needs
@@ -424,15 +429,30 @@ weekly and monthly lags</p></li>
 <li><p>For cross-series dynamics: <code>VAR(p = 2)</code></p></li>
 </ul><p><strong>Centred states</strong>: by default the sampler draws standard
 innovations and builds the states from them. This suits data that
-say little about each state, such as small counts, presence-absence
-or short series. When the data pin the states down, as large counts
-do, every innovation constrains every later state. The sampler then
-takes long trajectories and can hit the maximum tree depth.
-<code>centred = TRUE</code> samples each state as its distance from the first
-and recovers the innovations from them. On large counts it ran two
-to five times faster per effective draw. On small counts it ran ten
-to a hundred times slower. <code><a href="ZMVN.html">ZMVN()</a></code> factors with sampled loadings
-draw their states directly either way. <code>VAR()</code> always does.</p>
+say little about each state, such as small counts, presence-absence,
+N-mixture counts or short series. When the data pin the states down,
+as large counts or low-noise Gaussian series do, every innovation
+constrains every later state. The sampler then takes long
+trajectories and can hit the maximum tree depth.</p>
+<p><code>centred = TRUE</code> samples each state with its level, the trend
+predictor plus the observation intercept. Inverting the recursion
+recovers the innovations. Centring needs every location term on the
+trend side. A series-level intercept, random effect or <code>gp()</code> left in
+the observation formula slides against the states. The chains then
+mix badly. Effects on the latent process belong in <code>trend_formula</code>.
+The observation formula keeps the terms of the observation process:
+distributional parameters, detection and effort offsets.</p>
+<p>In benchmarks with every location term in <code>trend_formula</code>, a weekly
+AR(1) on large counts ran about six times faster per effective draw
+centred. A seasonal Poisson model on large counts ran about 250 times
+faster. Bernoulli and small-count models ran 10 to 400 times slower.
+Factor models and <code>trend_map</code> sample their states without a level.
+<code>VAR()</code> samples its states as parameters under either setting. By
+default those states have mean zero. The intercept and the
+<code>trend_formula</code> predictor are added outside them. <code>centred = TRUE</code>
+puts that mean inside the sampled states. With a random effect left
+in the observation formula, centring cut a VAR's worst effective
+sample size five-fold.</p>
 <p><strong>Stationarity of <code>AR(p)</code></strong>: a consecutive lag set with
 <code>p &gt;= 2</code> is sampled as partial autocorrelations,
 <code>ar1_pacf_trend</code> through <code>ark_pacf_trend</code>, each
@@ -778,12 +798,12 @@ fits <code>gr</code> and <code>subgr</code>. The
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     4.88      0.14     4.59     5.15 1.01      226      487</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     4.87      0.14     4.60     5.13 1.00     2595     1496</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Trend Specific Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[s1]     0.12      0.02     0.09     0.16 1.00      537      858</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[s1]     0.12      0.02     0.09     0.16 1.01      636     1071</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>

@@ -1,7 +1,8 @@
 # Standard deviations and correlations of group-level effects
 
 Posterior draws of the standard deviation of each group-level term of
-the observation formula, with the correlations and covariances of terms
+the observation formula, or of the trend formula with
+`trend_effects = TRUE`, with the correlations and covariances of terms
 that share a grouping factor.
 
 ## Usage
@@ -14,6 +15,7 @@ VarCorr(
   summary = TRUE,
   robust = FALSE,
   probs = c(0.025, 0.975),
+  trend_effects = FALSE,
   ...
 )
 ```
@@ -43,6 +45,11 @@ VarCorr(
 - probs:
 
   Numeric vector of the two quantiles to report.
+
+- trend_effects:
+
+  Logical. `TRUE` reports the group-level terms of the `trend_formula`
+  in place of those of the observation formula. Defaults to `FALSE`.
 
 - ...:
 
@@ -103,17 +110,18 @@ Nicholas J Clark
 set.seed(14)
 simdat <- sim_mvgam(family = poisson(), n_series = 4L,
                     n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5) + (1 | series),
-             trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1,
+             trend_formula = ~ s(x, k = 5) + (1 | lv_axis()) +
+               AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 24 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 17 of 2000 (1.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The standard deviation of the series intercepts
-VarCorr(mod)$series$sd
+VarCorr(mod, trend_effects = TRUE)$series$sd
 #>            Estimate Est.Error       Q2.5     Q97.5
-#> Intercept 0.2026411 0.2054635 0.00800586 0.7920425
+#> Intercept 0.2120461  0.214939 0.00797202 0.8360707
 
 # Next: ranef() gives each series' own deviation
 # }

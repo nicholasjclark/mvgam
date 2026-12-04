@@ -148,11 +148,11 @@ Nicholas J Clark
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 8 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The smooth with 30 of its draws
@@ -161,12 +161,12 @@ plot(cs)
 
 head(cs[[1]])
 #>           x effect1__ cond__ estimate__      se__     lower__   upper__
-#> 1 -1.956267 -1.956267      1  0.3120155 0.1896215 -0.12565254 0.6177492
-#> 2 -1.916330 -1.916330      1  0.3407099 0.2008300 -0.06082007 0.6401446
-#> 3 -1.876393 -1.876393      1  0.3773745 0.1854515  0.00392799 0.6624951
-#> 4 -1.836457 -1.836457      1  0.4132541 0.1785957  0.06845771 0.6847287
-#> 5 -1.796520 -1.796520      1  0.4474188 0.1755073  0.14088681 0.7067439
-#> 6 -1.756583 -1.756583      1  0.4811837 0.1719354  0.21984178 0.7284141
+#> 1 -1.956267 -1.956267      1  0.1471659 0.2223757 -0.19768931 0.5821252
+#> 2 -1.916330 -1.916330      1  0.1950336 0.2142906 -0.12533014 0.5875477
+#> 3 -1.876393 -1.876393      1  0.2442658 0.2012227 -0.05305851 0.6071943
+#> 4 -1.836457 -1.836457      1  0.2978070 0.1795768  0.01898657 0.6281545
+#> 5 -1.796520 -1.796520      1  0.3509790 0.1957691  0.09060929 0.6488482
+#> 6 -1.756583 -1.756583      1  0.3929438 0.1783172  0.16209781 0.6691236
 
 # Next, plot(mod, type = "smooths") draws the same panels in one
 # figure

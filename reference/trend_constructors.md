@@ -93,7 +93,8 @@ VAR(
   gr = NA,
   subgr = NA,
   n_lv = NULL,
-  trend_map = NULL
+  trend_map = NULL,
+  centred = FALSE
 )
 ```
 
@@ -274,9 +275,10 @@ VAR(
 
 - centred:
 
-  Logical. Sample the latent states directly rather than their
-  innovations? Default `FALSE`. The model and its posterior are the
-  same. See *Centred states* below.
+  Logical. Sample each latent state with its level and recover the
+  innovations from the states? Default `FALSE`. The model and its
+  posterior are unchanged. Only the geometry the sampler explores
+  differs. See *Centred states* below.
 
 - p:
 
@@ -288,7 +290,10 @@ VAR(
     `ark_trend`. A vector `p = c(...)` selects a sparse lag set.
     `p = c(1, 12)` declares only `ar1_trend` and `ar12_trend`, a
     seasonal AR with no intermediate lags. `p = c(2, 4)` declares only
-    `ar2_trend` and `ar4_trend`.
+    `ar2_trend` and `ar4_trend`. The states before the first are zero.
+    Each early state takes the lags it has: under `p = c(1, 12)` the
+    second state already follows lag 1. A series needs more time points
+    than its largest lag.
 
   - For `VAR()` models: a positive integer. `p = k` is the VAR(k), with
     one coefficient matrix for each of the lags `1:k`. The stationarity
@@ -329,16 +334,32 @@ constructor express richer dynamics:
 
 **Centred states**: by default the sampler draws standard innovations
 and builds the states from them. This suits data that say little about
-each state, such as small counts, presence-absence or short series. When
-the data pin the states down, as large counts do, every innovation
-constrains every later state. The sampler then takes long trajectories
-and can hit the maximum tree depth. `centred = TRUE` samples each state
-as its distance from the first and recovers the innovations from them.
-On large counts it ran two to five times faster per effective draw. On
-small counts it ran ten to a hundred times slower.
-[`ZMVN()`](https://nicholasjclark.github.io/mvgam/reference/ZMVN.md)
-factors with sampled loadings draw their states directly either way.
-`VAR()` always does.
+each state, such as small counts, presence-absence, N-mixture counts or
+short series. When the data pin the states down, as large counts or
+low-noise Gaussian series do, every innovation constrains every later
+state. The sampler then takes long trajectories and can hit the maximum
+tree depth.
+
+`centred = TRUE` samples each state with its level, the trend predictor
+plus the observation intercept. Inverting the recursion recovers the
+innovations. Centring needs every location term on the trend side. A
+series-level intercept, random effect or `gp()` left in the observation
+formula slides against the states. The chains then mix badly. Effects on
+the latent process belong in `trend_formula`. The observation formula
+keeps the terms of the observation process: distributional parameters,
+detection and effort offsets.
+
+In benchmarks with every location term in `trend_formula`, a weekly
+AR(1) on large counts ran about six times faster per effective draw
+centred. A seasonal Poisson model on large counts ran about 250 times
+faster. Bernoulli and small-count models ran 10 to 400 times slower.
+Factor models and `trend_map` sample their states without a level.
+`VAR()` samples its states as parameters under either setting. By
+default those states have mean zero. The intercept and the
+`trend_formula` predictor are added outside them. `centred = TRUE` puts
+that mean inside the sampled states. With a random effect left in the
+observation formula, centring cut a VAR's worst effective sample size
+five-fold.
 
 **Stationarity of `AR(p)`**: a consecutive lag set with `p >= 2` is
 sampled as partial autocorrelations, `ar1_pacf_trend` through
@@ -713,12 +734,12 @@ summary(mod_big)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     4.88      0.14     4.59     5.15 1.01      226      487
+#> Intercept     4.87      0.14     4.60     5.13 1.00     2595     1496
 #> 
 #> == Trend Model ==
 #> Trend Specific Parameters:
 #>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sigma_trend[s1]     0.12      0.02     0.09     0.16 1.00      537      858
+#> sigma_trend[s1]     0.12      0.02     0.09     0.16 1.01      636     1071
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential

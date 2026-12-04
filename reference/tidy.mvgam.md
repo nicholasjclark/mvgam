@@ -124,11 +124,11 @@ Other tidiers:
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 8 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # One row per parameter, with broom's column names
@@ -137,14 +137,14 @@ td
 #> # A tibble: 8 × 6
 #>   term                  type               estimate std.error conf.low conf.high
 #>   <chr>                 <chr>                 <dbl>     <dbl>    <dbl>     <dbl>
-#> 1 Intercept             observation_beta      1.64     0.142     1.37      1.93 
-#> 2 sx_1                  observation_beta      8.51     2.16      4.26     12.9  
-#> 3 sds_sx_1              observation_smoot…    5.03     1.93      2.50      9.93 
-#> 4 s_sx_1[1]             observation_smoot…    1.32     1.82     -2.39      4.82 
-#> 5 s_sx_1[2]             observation_smoot…   -0.191    2.06     -4.33      3.88 
-#> 6 s_sx_1[3]             observation_smoot…   -8.44     1.56    -11.6      -5.42 
-#> 7 sigma_trend[series_1] trend_model_param     0.465    0.0728    0.332     0.622
-#> 8 ar1_trend[series_1]   trend_model_param     0.567    0.142     0.266     0.834
+#> 1 Intercept             observation_beta     1.63      0.141     1.36      1.92 
+#> 2 sigma_trend[series_1] trend_model_param    0.464     0.0702    0.334     0.606
+#> 3 ar1_trend[series_1]   trend_model_param    0.568     0.142     0.284     0.836
+#> 4 sx_1_trend            trend_beta           8.60      2.31      4.07     13.2  
+#> 5 sds_sx_1_trend        trend_smooth_param   5.13      1.95      2.44     10.2  
+#> 6 s_sx_1_trend[1]       trend_smooth_coef    1.40      1.74     -2.02      4.72 
+#> 7 s_sx_1_trend[2]       trend_smooth_coef   -0.0810    1.98     -4.06      3.78 
+#> 8 s_sx_1_trend[3]       trend_smooth_coef   -8.50      1.67    -11.9      -5.18 
 
 # The `type` column separates the trend's parameters from the
 # observation model's
@@ -152,16 +152,16 @@ td[td$type == "trend_model_param", ]
 #> # A tibble: 2 × 6
 #>   term                  type              estimate std.error conf.low conf.high
 #>   <chr>                 <chr>                <dbl>     <dbl>    <dbl>     <dbl>
-#> 1 sigma_trend[series_1] trend_model_param    0.465    0.0728    0.332     0.622
-#> 2 ar1_trend[series_1]   trend_model_param    0.567    0.142     0.266     0.834
+#> 1 sigma_trend[series_1] trend_model_param    0.464    0.0702    0.334     0.606
+#> 2 ar1_trend[series_1]   trend_model_param    0.568    0.142     0.284     0.836
 
 # The fixed effects alone, with convergence diagnostics
 tidy(mod, effects = "fixed", rhat = TRUE, ess = TRUE)
 #> # A tibble: 2 × 8
-#>   term      type            estimate std.error conf.low conf.high  rhat ess_bulk
-#>   <chr>     <chr>              <dbl>     <dbl>    <dbl>     <dbl> <dbl>    <dbl>
-#> 1 Intercept observation_be…     1.64     0.142     1.37      1.93  1.00    1608.
-#> 2 sx_1      observation_be…     8.51     2.16      4.26     12.9   1.00    1832.
+#>   term       type           estimate std.error conf.low conf.high  rhat ess_bulk
+#>   <chr>      <chr>             <dbl>     <dbl>    <dbl>     <dbl> <dbl>    <dbl>
+#> 1 Intercept  observation_b…     1.63     0.141     1.36      1.92  1.00    1443.
+#> 2 sx_1_trend trend_beta         8.60     2.31      4.07     13.2   1.00    1423.
 
 # Next, augment() adds fitted values and residuals to the data
 # }

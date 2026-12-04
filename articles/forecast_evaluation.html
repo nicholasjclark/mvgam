@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,7 +101,7 @@
                         <h4 data-toc-skip class="author">Nicholas J
 Clark</h4>
             
-            <h4 data-toc-skip class="date">2026-11-27</h4>
+            <h4 data-toc-skip class="date">2026-12-04</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/nicholasjclark/mvgam/blob/master/vignettes/articles/forecast_evaluation.Rmd" class="external-link"><code>vignettes/articles/forecast_evaluation.Rmd</code></a></small>
       <div class="d-none name"><code>forecast_evaluation.Rmd</code></div>
@@ -159,15 +159,16 @@ training month:</p>
 <span>  <span class="va">captures</span> <span class="op">~</span> <span class="va">series</span> <span class="op">+</span> <span class="fu">s</span><span class="op">(</span><span class="va">mintemp</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="fu">s</span><span class="op">(</span><span class="va">ndvi_ma12</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu">s</span><span class="op">(</span><span class="va">time</span>, by <span class="op">=</span> <span class="va">series</span>, k <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>The second model gives each species a latent AR(1) state. Its
-covariates move into <code>trend_formula</code>, where
-<code>by = lv_axis()</code> gives each species its own smooth of
-temperature. <code>AR(cor = TRUE)</code> correlates the innovations of
-the four states:</p>
+<p>The second model gives each species a latent AR(1) state. The species
+means and the covariates move into <code>trend_formula</code>.
+<code><a href="../reference/lv_axis.html">lv_axis()</a></code> gives each species its own mean.
+<code>by = lv_axis()</code> gives each its own smooth of temperature.
+<code>AR(cor = TRUE)</code> correlates the innovations of the four
+states:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_ar</span> <span class="op">&lt;-</span> <span class="fu">fit_portal</span><span class="op">(</span></span>
-<span>  <span class="va">captures</span> <span class="op">~</span> <span class="va">series</span>,</span>
-<span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">mintemp</span>, by <span class="op">=</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="va">captures</span> <span class="op">~</span> <span class="op">-</span><span class="fl">1</span>,</span>
+<span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu">s</span><span class="op">(</span><span class="va">mintemp</span>, by <span class="op">=</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu">s</span><span class="op">(</span><span class="va">ndvi_ma12</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/trend_constructors.html">AR</a></span><span class="op">(</span>cor <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The third model replaces the AR(1) state with a piecewise linear
@@ -177,8 +178,8 @@ forecast extends the final segment and adds new changepoints at the rate
 seen in training:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_pw</span> <span class="op">&lt;-</span> <span class="fu">fit_portal</span><span class="op">(</span></span>
-<span>  <span class="va">captures</span> <span class="op">~</span> <span class="va">series</span>,</span>
-<span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">mintemp</span>, by <span class="op">=</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="va">captures</span> <span class="op">~</span> <span class="op">-</span><span class="fl">1</span>,</span>
+<span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu">s</span><span class="op">(</span><span class="va">mintemp</span>, by <span class="op">=</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu">s</span><span class="op">(</span><span class="va">ndvi_ma12</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/piecewise_trends.html">PW</a></span><span class="op">(</span>n_changepoints <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -232,9 +233,9 @@ link scale, where the parts of the model add:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  series sd_first sd_last dominant      support changes_at</span></span>
 <span><span class="co">#&gt;  DM     0.25     0.41    process error 1                 </span></span>
-<span><span class="co">#&gt;  DO     0.57     0.92    process error 1                 </span></span>
-<span><span class="co">#&gt;  PB     0.62     1.30    process error 1                 </span></span>
-<span><span class="co">#&gt;  PP     0.83     1.20    process error 1                 </span></span>
+<span><span class="co">#&gt;  DO     0.54     0.87    process error 1                 </span></span>
+<span><span class="co">#&gt;  PB     0.64     1.40    process error 1                 </span></span>
+<span><span class="co">#&gt;  PP     0.85     1.30    process error 1                 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; summary() gives every source at every horizon.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">unc_ar</span><span class="op">)</span></span></code></pre></div>
@@ -246,10 +247,10 @@ kind of source.
 </div>
 <p>Process error, the variance the state’s innovations add, leads for
 every species by month 12. Because this variance belongs to the process,
-more data will not shrink it. For DO it grows from 54% of the variance
-at month 1 to 76% at month 12. Because an AR(1) state loses its memory
-of the last training month, the latent dynamics fade from 38% to 11%
-over the same months.</p>
+more data will not shrink it. For DO it grows from 56% of the variance
+at month 1 to 75% at month 12. Because an AR(1) state loses its memory
+of the last training month, the latent dynamics fade from 24% to 2% over
+the same months.</p>
 <p>The bars jump at month 8. With <code>by = "source"</code> and
 <code>type = "share"</code>, the plot names the term responsible:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
@@ -281,7 +282,7 @@ credible intervals.
 </p>
 </div>
 <p>The median difference at month 12 is -0.11, with a 95% interval from
--0.53 to 0.33. The largest median difference, -0.18, falls at month
+-0.51 to 0.32. The largest median difference, -0.19, falls at month
 8.</p>
 </div>
 <div class="section level2">
@@ -304,9 +305,9 @@ horizon 3.
 </p>
 </div>
 <p>Between AR and the GAM, the lower mean CRPS goes to AR on DM, AR on
-DO, the GAM on PB and the GAM on PP. On DO the mean CRPS is 3.25 for AR
+DO, the GAM on PB and the GAM on PP. On DO the mean CRPS is 3.33 for AR
 and 32.77 for the GAM. PB and PP recorded few or no captures over long
-stretches. Averaged over the species, AR scores 3.95 against 3.86 for
+stretches. Averaged over the species, AR scores 3.91 against 3.88 for
 PW.</p>
 <p>The energy score grades the four forecasts at each horizon as one
 multivariate distribution (Gneiting et al. <a href="https://doi.org/10.1007/s11749-008-0114-x" class="external-link">2008</a>).
@@ -355,9 +356,9 @@ that the stacking weights below require:</p>
 <span><span class="fu"><a href="https://mc-stan.org/loo/reference/loo_compare.html" class="external-link">loo_compare</a></span><span class="op">(</span><span class="va">lfo_gam</span>, <span class="va">lfo_ar</span>, <span class="va">lfo_pw</span>, model_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAM"</span>, <span class="st">"AR"</span>, <span class="st">"PW"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  model elpd_diff se_diff p_worse diag_diff diag_elpd</span></span>
 <span><span class="co">#&gt;     AR       0.0     0.0      NA                    </span></span>
-<span><span class="co">#&gt;     PW     -34.3     7.7    1.00   N &lt; 100          </span></span>
-<span><span class="co">#&gt;    GAM     -69.5     4.7    1.00   N &lt; 100</span></span></code></pre></div>
-<p>AR leads. PW trails it by 34 (SE 8) and GAM by 70 (SE 5). The log
+<span><span class="co">#&gt;     PW     -43.2    13.8    1.00   N &lt; 100          </span></span>
+<span><span class="co">#&gt;    GAM     -71.6     6.1    1.00   N &lt; 100</span></span></code></pre></div>
+<p>AR leads. PW trails it by 43 (SE 14) and GAM by 72 (SE 6). The log
 score penalises an observation in the tail of a forecast far more
 heavily than the CRPS does. <code><a href="../reference/compare_elpds.html">compare_elpds()</a></code> tabulates the
 ELPD at each origin:</p>
@@ -389,8 +390,8 @@ its components:</p>
 <span><span class="co">#&gt; ------</span></span>
 <span><span class="co">#&gt;     weight</span></span>
 <span><span class="co">#&gt; GAM 0.000 </span></span>
-<span><span class="co">#&gt; AR  0.668 </span></span>
-<span><span class="co">#&gt; PW  0.332</span></span>
+<span><span class="co">#&gt; AR  0.658 </span></span>
+<span><span class="co">#&gt; PW  0.342</span></span>
 <span><span class="va">fc_ens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ensemble.mvgam_forecast.html">ensemble</a></span><span class="op">(</span><span class="va">fc_gam</span>, <span class="va">fc_ar</span>, <span class="va">fc_pw</span>, weights <span class="op">=</span> <span class="va">weights</span>,</span>
 <span>                   seed <span class="op">=</span> <span class="fl">2026</span><span class="op">)</span></span>
 <span><span class="va">crps_ens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare_scores.html">compare_scores</a></span><span class="op">(</span><span class="va">fc_gam</span>, <span class="va">fc_ar</span>, <span class="va">fc_pw</span>, <span class="va">fc_ens</span>, score <span class="op">=</span> <span class="st">"crps"</span>,</span>
@@ -399,11 +400,11 @@ its components:</p>
 <span>          data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">crps_ens</span>, <span class="va">series</span> <span class="op">!=</span> <span class="st">"all_series"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      model     score</span></span>
 <span><span class="co">#&gt; 1      GAM 11.132286</span></span>
-<span><span class="co">#&gt; 2       AR  3.945342</span></span>
-<span><span class="co">#&gt; 3       PW  3.855793</span></span>
-<span><span class="co">#&gt; 4 Ensemble  3.796325</span></span></code></pre></div>
-<p>Stacking gives 0 to the GAM, 0.67 to AR and 0.33 to PW. The
-ensemble’s mean CRPS on the holdout is 3.80, the lowest of the four.</p>
+<span><span class="co">#&gt; 2       AR  3.913597</span></span>
+<span><span class="co">#&gt; 3       PW  3.884594</span></span>
+<span><span class="co">#&gt; 4 Ensemble  3.780503</span></span></code></pre></div>
+<p>Stacking gives 0 to the GAM, 0.66 to AR and 0.34 to PW. The
+ensemble’s mean CRPS on the holdout is 3.78, the lowest of the four.</p>
 </div>
 <div class="section level2">
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
@@ -411,7 +412,7 @@ ensemble’s mean CRPS on the holdout is 3.80, the lowest of the four.</p>
 <p>The CRPS and the energy score compared the three forecasts on the
 holdout. Under leave-future-out cross-validation AR led in ELPD. The
 GAM’s smooths of time extrapolated the end of each series. Stacking
-combined the three forecasts into an ensemble with a mean CRPS of 3.80.
+combined the three forecasts into an ensemble with a mean CRPS of 3.78.
 Each step took one or two function calls on the fitted models. The CRPS
 and the log score can rank models differently. Choose the scoring rule
 before scoring any forecast.</p>

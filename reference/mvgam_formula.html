@@ -13,7 +13,7 @@ and the data a fit would use. Nothing is compiled or sampled."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -181,18 +181,18 @@ types need separate models.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu">mvgam_formula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu">mvgam_formula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fl">1</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">f</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mvgam_formula object</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Observation formula: y ~ s(x)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Trend formula: ~AR(p = 1)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Observation formula: y ~ 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Trend formula: ~s(x) + AR(p = 1)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Observation weights belong in the observation formula</span></span></span>
-<span class="r-in"><span><span class="fu">mvgam_formula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">mvgam_formula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mvgam_formula object</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Observation formula: y ~ x + weights(w)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Trend formula: ~AR(p = 1)</span>
-<span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu">mvgam_formula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Observation formula: y ~ weights(w)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Trend formula: ~x + AR(p = 1)</span>
+<span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu">mvgam_formula</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fl">1</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Error : brms addition terms are not supported in 'trend_formula'.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Found: 'weights(w)'.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Addition terms change the observation model.</span>
@@ -205,45 +205,39 @@ types need separate models.</p>
 <span class="r-in"><span><span class="fu"><a href="get_prior.html">get_prior</a></span><span class="op">(</span><span class="va">f</span>, data <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   prior       class coef group resp dpar nlpar lb ub tag</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  student_t(3, 1.6, 2.5)   Intercept                                     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)           b                                     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)           b sx_1                                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)         sds                             0       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)         sds s(x)                        0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      inv_gamma(3, 1.07) sigma_trend                             0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          normal(0, 0.5)   ar1_trend                            -1  1    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)     b_trend                                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)     b_trend sx_1                                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)   sds_trend                             0       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)   sds_trend s(x)                        0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        source</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (vectorized)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-in"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/stancode.html" class="external-link">stancode</a></span><span class="op">(</span><span class="va">f</span>, data <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> // Generated with mvgam 2.0.0.9000 using brms 2.24.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> // Generated with mvgam 2.0.0.9001 using brms 2.24.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> functions {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> data {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   int&lt;lower=1&gt; N; // total number of observations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   array[N] int Y; // response variable</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // data for splines</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   int Ks; // number of linear effects</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   matrix[N, Ks] Xs; // design matrix for the linear effects</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // data for spline 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   int nb_1; // number of bases</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   array[nb_1] int knots_1; // number of knots</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // basis function matrices</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   matrix[N, knots_1[1]] Zs_1_1;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   int prior_only; // should the likelihood be ignored?</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   int&lt;lower=1&gt; N_trend; // total number of observations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   int&lt;lower=1&gt; N_series_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   int&lt;lower=1&gt; N_lv_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   int&lt;lower=1&gt; N_time_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   array[N_time_trend, N_series_trend] int times_trend;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   int Ks_trend; // number of linear effects</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   matrix[N_trend, Ks_trend] Xs_trend; // design matrix for the linear effects</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   int nb_1_trend; // number of bases</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   array[nb_1_trend] int knots_1_trend; // number of knots</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   matrix[N_trend, knots_1_trend[1]] Zs_1_1_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   array[N] int&lt;lower=1, upper=N_time_trend&gt; obs_trend_time;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   array[N] int&lt;lower=1, upper=N_series_trend&gt; obs_trend_series;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
@@ -259,12 +253,9 @@ types need separate models.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> parameters {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   real Intercept; // temporary intercept for centered predictors</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vector[Ks] bs; // unpenalized spline coefficients</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // parameters for spline 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // standardized penalized spline coefficients</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vector[knots_1[1]] zs_1_1;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vector&lt;lower=0&gt;[nb_1] sds_1; // SDs of penalized spline coefficients</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   vector[Ks_trend] bs_trend; // unpenalized spline coefficients</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   vector[knots_1_trend[1]] zs_1_1_trend;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   vector&lt;lower=0&gt;[nb_1_trend] sds_1_trend; // SDs of penalized spline coefficients</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   vector&lt;lower=0&gt;[N_lv_trend] sigma_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   matrix[N_time_trend, N_lv_trend] innovations_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
@@ -272,14 +263,15 @@ types need separate models.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   vector&lt;lower=-1, upper=1&gt;[N_lv_trend] ar1_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> transformed parameters {</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // penalized spline coefficients</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vector[knots_1[1]] s_1_1;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   // prior contributions to the log posterior</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   real lprior = 0;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   lprior += student_t_lpdf(Intercept | 3, 1.6, 2.5);</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   lprior += student_t_lpdf(sds_1 | 3, 0, 2.5)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   lprior += student_t_lpdf(sds_1_trend | 3, 0, 2.5)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             - 1 * student_t_lccdf(0 | 3, 0, 2.5);</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   lprior += student_t_lpdf(Intercept | 3, 1.6, 2.5);</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   vector[N_trend] mu_trend = rep_vector(0.0, N_trend);</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   vector[knots_1_trend[1]] s_1_1_trend;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   s_1_1_trend = sds_1_trend[1] * zs_1_1_trend;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   mu_trend += Xs_trend * bs_trend + Zs_1_1_trend * s_1_1_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   matrix[N_time_trend, N_lv_trend] scaled_innovations_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   scaled_innovations_trend = diag_post_multiply(innovations_trend,</span>
@@ -298,30 +290,30 @@ types need separate models.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // Each series' trend is the series' state</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   // Each series' trend is the series' state, plus the trend_formula predictor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   matrix[N_time_trend, N_series_trend] trend = lv_trend;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // compute penalized spline coefficients</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   s_1_1 = sds_1[1] * zs_1_1;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   for (s in 1 : N_series_trend) {</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     trend[ : , s] += mu_trend[times_trend[ : , s]];</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   // likelihood including constants</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   if (!prior_only) {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     // initialize linear predictor term</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     vector[N] mu = rep_vector(0.0, N);</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     mu += Intercept + Xs * bs + Zs_1_1 * s_1_1;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     mu += Intercept;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     mu += to_vector(trend)[obs_trend_idx];</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     target += poisson_log_lpmf(Y | mu);</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   // priors including constants</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target += lprior;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   target += std_normal_lpdf(zs_1_1_trend);</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   // Shared innovation priors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target += inv_gamma_lpdf(sigma_trend | 3, 1.07);</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target += std_normal_lpdf(to_vector(innovations_trend));</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   // AR coefficient priors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target += normal_lpdf(ar1_trend | 0, 0.5);</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   target += std_normal_lpdf(zs_1_1);</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> generated quantities {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   // actual population-level intercept</span>

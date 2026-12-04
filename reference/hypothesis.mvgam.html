@@ -19,7 +19,7 @@ names are formed."><meta property="og:image" content="https://nicholasjclark.git
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -183,19 +183,18 @@ call returns.</p></dd>
 <span class="r-in"><span><span class="va">simdat</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_mvgam.html">sim_mvgam</a></span><span class="op">(</span>family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>, n_series <span class="op">=</span> <span class="fl">1L</span>,</span></span>
 <span class="r-in"><span>                     n_timepoints <span class="op">=</span> <span class="fl">120L</span>, trend_model <span class="op">=</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="mvgam.html">mvgam</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>,</span></span>
-<span class="r-in"><span>              trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="mvgam.html">mvgam</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fl">1</span>,</span></span>
+<span class="r-in"><span>              trend_formula <span class="op">=</span> <span class="op">~</span> <span class="va">x</span> <span class="op">+</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>              data    <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>,</span></span>
 <span class="r-in"><span>              family  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>              chains  <span class="op">=</span> <span class="fl">2</span>, silent <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># A population-level coefficient, named as fixef() names it.</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/hypothesis.brmsfit.html" class="external-link">hypothesis</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"x &gt; 0"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># A trend coefficient, named as fixef(mod, trend_effects = TRUE)</span></span></span>
+<span class="r-in"><span><span class="co"># names it</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/hypothesis.brmsfit.html" class="external-link">hypothesis</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"x_trend &gt; 0"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hypothesis Tests for class :</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Hypothesis Estimate Est.Error CI.Lower CI.Upper Evid.Ratio Post.Prob Star</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    (x) &gt; 0    -0.36      0.08    -0.48    -0.24          0         0     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Hypothesis Estimate Est.Error CI.Lower CI.Upper Evid.Ratio Post.Prob Star</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 (x_trend) &gt; 0    -0.36      0.07    -0.48    -0.24          0         0     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 'CI': 90%-CI for one-sided and 95%-CI for two-sided hypotheses.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> '*': For one-sided hypotheses, the posterior probability exceeds 95%;</span>
@@ -208,7 +207,7 @@ call returns.</p></dd>
 <span class="r-in"><span>           class <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hypothesis Tests for class :</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 Hypothesis Estimate Est.Error CI.Lower CI.Upper Evid.Ratio</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 (ar1_trend[series... &gt; 0     0.44      0.15     0.18     0.67     665.67</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 (ar1_trend[series... &gt; 0     0.42      0.15     0.18     0.67        999</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 (sigma_trend[seri... &lt; 0    -0.37      0.08    -0.49    -0.23        Inf</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Post.Prob Star</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1         1    *</span>

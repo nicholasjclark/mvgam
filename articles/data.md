@@ -655,8 +655,9 @@ does. It finds the four species in `species` and the 80 weeks in `week`:
 
 mvgam_data(
   birdsong,
-  formula       = y ~ s(week_in_year, bs = "cc", k = 10),
-  trend_formula = ~ AR(time = week, series = species),
+  formula       = y ~ 1,
+  trend_formula = ~ s(week_in_year, bs = "cc", k = 10) +
+    AR(time = week, series = species),
   family        = poisson(),
   plot          = FALSE
 )

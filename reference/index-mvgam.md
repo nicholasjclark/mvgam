@@ -95,11 +95,13 @@ Nicholas J Clark
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 2L,
                     trend_model = AR())
-mod <- mvgam(y ~ x,
-             trend_formula = ~ AR(),
+mod <- mvgam(y ~ 1,
+             trend_formula = ~ x + AR(),
              data = simdat$data_train,
              family = poisson(),
              chains = 2, silent = 2)
+#> Warning: 3 of 2000 (0.0%) transitions ended with a divergence.
+#> See https://mc-stan.org/misc/warnings for details.
 
 # The trend dynamics, indexed by series
 grep("^(sigma|ar1)_trend", variables(mod), value = TRUE)
@@ -110,16 +112,16 @@ grep("^(sigma|ar1)_trend", variables(mod), value = TRUE)
 as_draws_df(mod, variable = "sigma_trend")
 #> # A draws_df: 1000 iterations, 2 chains, and 2 variables
 #>    sigma_trend[series_1] sigma_trend[series_2]
-#> 1                   0.45                  0.40
-#> 2                   0.52                  0.40
-#> 3                   0.49                  0.37
+#> 1                   0.71                  0.41
+#> 2                   0.42                  0.50
+#> 3                   0.48                  0.43
 #> 4                   0.41                  0.50
-#> 5                   0.45                  0.51
-#> 6                   0.47                  0.58
-#> 7                   0.52                  0.58
-#> 8                   0.48                  0.47
-#> 9                   0.38                  0.32
-#> 10                  0.60                  0.47
+#> 5                   0.55                  0.49
+#> 6                   0.51                  0.51
+#> 7                   0.55                  0.34
+#> 8                   0.46                  0.39
+#> 9                   0.57                  0.45
+#> 10                  0.45                  0.51
 #> # ... with 1990 more draws
 #> # ... hidden reserved variables {'.chain', '.iteration', '.draw'}
 
@@ -128,9 +130,9 @@ hypothesis(mod, "ar1_trend[series_1] > ar1_trend[series_2]",
            class = NULL)
 #> Hypothesis Tests for class :
 #>                 Hypothesis Estimate Est.Error CI.Lower CI.Upper Evid.Ratio
-#> 1 (ar1_trend[series... > 0        0      0.25    -0.41     0.42       0.98
+#> 1 (ar1_trend[series... > 0    -0.02      0.25    -0.44     0.38        0.9
 #>   Post.Prob Star
-#> 1       0.5     
+#> 1      0.48     
 #> ---
 #> 'CI': 90%-CI for one-sided and 95%-CI for two-sided hypotheses.
 #> '*': For one-sided hypotheses, the posterior probability exceeds 95%;

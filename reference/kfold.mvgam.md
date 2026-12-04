@@ -208,12 +208,12 @@ simdat <- sim_mvgam(family = negbinomial(), n_series = 1L,
                      n_timepoints = 120L, type = 6L,
                      family_pars = list(size = 2))
 
-mod <- mvgam(y ~ s(season, bs = "cc", k = 6),
-              trend_formula = ~ CAR(),
+mod <- mvgam(y ~ 1,
+              trend_formula = ~ s(season, bs = "cc", k = 6) + CAR(),
               data    = simdat$data_train,
               family  = negbinomial(),
               chains  = 2, seed = 1, silent = 2)
-#> Warning: 5 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 14 of 2000 (1.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Neighbouring times share information through the trend. Folds of
@@ -222,33 +222,33 @@ mod <- mvgam(y ~ s(season, bs = "cc", k = 6),
 blocks <- cut(simdat$data_train$time, breaks = 4L, labels = FALSE)
 k <- kfold(mod, folds = blocks)
 #> kfold: refitting 4 fold(s) ...
-#> Warning: 17 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 10 of 2000 (0.0%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 2 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 171 of 2000 (9.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 1 of 2 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 6 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 4 of 2000 (0.0%) transitions ended with a divergence.
+#> See https://mc-stan.org/misc/warnings for details.
+#> Warning: 19 of 2000 (1.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 k
 #> mvgam k-fold cross-validation
-#>   elpd_kfold : -275.39 (SE 14.90)
-#>   kfoldic    : 550.78 (SE 29.80)
+#>   elpd_kfold : -275.79 (SE 15.24)
+#>   kfoldic    : 551.58 (SE 30.49)
 #>   groups     : 4 (fold)
 #>   refits     : 4 of 4 folds
-#>   Pareto k   : max 0.91, median 0.88, threshold 0.70 (adaptive)
+#>   Pareto k   : max 1.02, median 0.97, threshold 0.70 (adaptive)
 #> 
 #> Lowest ELPD (share of the total):
-#>   4                    -77.29 (28.1%)
-#>   2                    -70.75 (25.7%)
-#>   1                    -68.05 (24.7%)
+#>   4                    -77.71 (28.2%)
+#>   2                    -70.12 (25.4%)
+#>   1                    -68.80 (24.9%)
 #> 
 #> Largest change from PSIS to refit:
-#>   4                    -75.42 -> -77.29
-#>   2                    -69.58 -> -70.75
-#>   1                    -67.11 -> -68.05
+#>   4                    -76.02 -> -77.71
+#>   1                    -67.50 -> -68.80
+#>   2                    -69.81 -> -70.12
 
 # The ELPD and Pareto k of each block
 plot(k)

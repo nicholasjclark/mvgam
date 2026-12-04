@@ -229,9 +229,10 @@ LLT(
 
 - centred:
 
-  Logical. Sample the latent states directly rather than their
-  innovations? Default `FALSE`. The model and its posterior are the
-  same. See *Centred states* below.
+  Logical. Sample each latent state with its level and recover the
+  innovations from the states? Default `FALSE`. The model and its
+  posterior are unchanged. Only the geometry the sampler explores
+  differs. See *Centred states* below.
 
 ## Value
 
@@ -618,6 +619,8 @@ mod_r <- mvgam(
   chains = 2,
   silent = 2
 )
+#> Warning: 13 of 2000 (1.0%) transitions ended with a divergence.
+#> See https://mc-stan.org/misc/warnings for details.
 
 # The one correlation matrix the three kinds of shock share
 residual_cor(mod_r)
@@ -625,7 +628,7 @@ residual_cor(mod_r)
 #>   Source     : correlated innovations
 #>   Covariance : stationary
 #>   Series     : 2
-#>   Mean |r_ij| (i != j): 0.65 [0.41, 0.82]
+#>   Mean |r_ij| (i != j): 0.65 [0.43, 0.81]
 #>   Pairs with prob_nonzero > 0.95: 1 / 1
 # }
 ```

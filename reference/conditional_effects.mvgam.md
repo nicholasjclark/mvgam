@@ -208,11 +208,11 @@ Nicholas J Clark
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 8 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The effect of x on the expected count, with the observations
@@ -227,11 +227,11 @@ conditional_effects(mod, type = "link")
 gaus <- sim_mvgam(family = gaussian(), n_series = 1L,
                   n_timepoints = 120L, trend_model = AR())$data_train
 gaus$weather <- rnorm(nrow(gaus))
-mod_sigma <- mvgam(bf(y ~ s(x, k = 5), sigma ~ weather),
-                   trend_formula = ~ AR(p = 1),
+mod_sigma <- mvgam(bf(y ~ 1, sigma ~ weather),
+                   trend_formula = ~ s(x, k = 5) + AR(p = 1),
                    data = gaus, family = gaussian(),
                    chains = 2, silent = 2)
-#> Warning: 446 of 2000 (22.0%) transitions ended with a divergence.
+#> Warning: 157 of 2000 (8.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 2 of 2 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.
@@ -242,7 +242,7 @@ conditional_effects(mod_sigma, effects = "weather", dpar = "sigma")
 marginaleffects::avg_slopes(mod, variables = "x", type = "expected")
 #> 
 #>  Estimate 2.5 % 97.5 %
-#>     -1.11 -2.13 -0.279
+#>     -1.07 -1.99 -0.264
 #> 
 #> Term: x
 #> Type: expected

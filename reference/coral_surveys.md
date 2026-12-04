@@ -94,52 +94,51 @@ mvgam_data(coral_surveys, formula = y | trials(colonies) ~ s(sst),
 # \dontrun{
 # A model with the structure the data were simulated from
 mod <- mvgam(
-  formula = y | trials(colonies) ~ series + s(sst, k = 8),
-  trend_formula = ~ CAR(),
+  formula = y | trials(colonies) ~ -1,
+  trend_formula = ~ reef + s(sst, k = 8) + CAR(),
   data = coral_surveys,
   family = binomial(),
   chains = 2, silent = 2
 )
-#> Warning: 20 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 57 of 2000 (3.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 summary(mod)
 #>  Family: binomial 
 #>   Links: mu = logit 
-#> Formula: y | trials(colonies) ~ series + s(sst, k = 8) 
+#> Formula: y | trials(colonies) ~ -1 
 #>    Data: coral_surveys (Number of observations: 150) 
 #>  Series: 3 
-#>  Trends: CAR 
+#>  Trends: CAR; formula: ~reef + s(sst, k = 8) 
 #>   Draws: 2 chains, each with iter = 2000; warmup = 1000; thin = 1; 
 #>          total post-warmup draws = 2000
 #> 
-#> == Observation Model ==
+#> == Trend Model ==
 #> Smoothing Spline Hyperparameters:
 #>             Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sds(ssst_1)     2.47      1.32     0.68     5.52 1.01      693     1265
+#> sds(ssst_1)     2.40      1.31     0.70     5.82 1.00      828      773
 #> 
 #> Regression Coefficients:
-#>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept         -0.65      0.17    -0.98    -0.34 1.00     1589     1216
-#> seriesmyrmidon    -0.81      0.61    -1.84     0.53 1.00      611      389
-#> seriespixie       -0.60      0.40    -1.39     0.16 1.00     1100      787
-#> ssst_1            13.28      4.79     6.00    24.35 1.01      817      760
+#>              Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
+#> reefflynn       -0.65      0.18    -1.00    -0.33 1.00     1187     1146
+#> reefmyrmidon    -1.46      0.67    -2.64    -0.08 1.00      784      404
+#> reefpixie       -1.22      0.37    -1.87    -0.48 1.00     1017      704
+#> ssst_1          13.09      4.77     6.07    23.91 1.00      787      637
 #> 
-#> == Trend Model ==
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[flynn]        0.55      0.11     0.34     0.79 1.00      593
-#> sigma_trend[myrmidon]     0.45      0.11     0.26     0.70 1.00      840
-#> sigma_trend[pixie]        0.47      0.09     0.31     0.68 1.00     1016
-#> ar1_trend[flynn]          0.47      0.19     0.09     0.83 1.00      767
-#> ar1_trend[myrmidon]       0.82      0.12     0.51     0.98 1.00      610
-#> ar1_trend[pixie]          0.76      0.12     0.49     0.95 1.00      671
+#> sigma_trend[flynn]        0.55      0.12     0.34     0.79 1.00      511
+#> sigma_trend[myrmidon]     0.44      0.11     0.27     0.70 1.00      850
+#> sigma_trend[pixie]        0.47      0.09     0.31     0.67 1.00     1216
+#> ar1_trend[flynn]          0.47      0.20     0.08     0.82 1.00      492
+#> ar1_trend[myrmidon]       0.83      0.12     0.51     0.99 1.00      572
+#> ar1_trend[pixie]          0.76      0.12     0.50     0.95 1.00      690
 #>                       Tail_ESS
-#> sigma_trend[flynn]        1031
-#> sigma_trend[myrmidon]     1121
-#> sigma_trend[pixie]        1192
-#> ar1_trend[flynn]           957
-#> ar1_trend[myrmidon]        578
-#> ar1_trend[pixie]           866
+#> sigma_trend[flynn]         908
+#> sigma_trend[myrmidon]     1109
+#> sigma_trend[pixie]        1325
+#> ar1_trend[flynn]           991
+#> ar1_trend[myrmidon]        449
+#> ar1_trend[pixie]           985
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential

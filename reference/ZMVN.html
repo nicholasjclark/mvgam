@@ -15,7 +15,7 @@ evaluates them against the data."><meta property="og:image" content="https://nic
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -217,9 +217,10 @@ innovations. Neither takes <code>df</code>.</p></dd>
 
 
 <dt id="arg-centred">centred<a class="anchor" aria-label="anchor" href="#arg-centred"></a></dt>
-<dd><p>Logical. Sample the latent states directly rather
-than their innovations? Default <code>FALSE</code>. The model and its
-posterior are the same. See <em>Centred states</em> below.</p></dd>
+<dd><p>Logical. Sample each latent state with its level and
+recover the innovations from the states? Default <code>FALSE</code>. The model
+and its posterior are unchanged. Only the geometry the sampler
+explores differs. See <em>Centred states</em> below.</p></dd>
 
 </dl></div>
     <div class="section level2">

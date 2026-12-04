@@ -64,44 +64,44 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 # The default priors of a Poisson GAM with an AR(1) trend, before
 # any fitting
 get_prior(
-  mvgam_formula(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1)),
+  mvgam_formula(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1)),
   data = simdat$data_train,
   family = poisson()
 )
 #>                   prior       class        coef group resp dpar nlpar lb ub tag
 #>  student_t(3, 1.6, 2.5)   Intercept                                            
-#>                  (flat)           b                                            
-#>                  (flat)           b        sx_1                                
-#>    student_t(3, 0, 2.5)         sds                                    0       
-#>    student_t(3, 0, 2.5)         sds s(x, k = 5)                        0       
 #>      inv_gamma(3, 1.07) sigma_trend                                    0       
 #>          normal(0, 0.5)   ar1_trend                                   -1  1    
+#>                  (flat)     b_trend                                            
+#>                  (flat)     b_trend        sx_1                                
+#>    student_t(3, 0, 2.5)   sds_trend                                    0       
+#>    student_t(3, 0, 2.5)   sds_trend s(x, k = 5)                        0       
 #>        source
 #>       default
 #>       default
+#>       default
+#>       default
 #>  (vectorized)
 #>       default
 #>  (vectorized)
-#>       default
-#>       default
 
 # Outside knowledge that the series is strongly persistent narrows
 # the AR(1) coefficient
 persistent <- prior(normal(0.7, 0.15), class = ar1_trend)
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train, family = poisson(),
              prior = persistent, chains = 2, silent = 2)
-#> Warning: 4 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 11 of 2000 (1.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The fitted model's prior table records the change
 get_prior(mod)
 #>                   prior       class        coef group resp dpar nlpar lb ub tag
 #>  student_t(3, 1.6, 2.5)   Intercept                                            
-#>                  (flat)           b                                            
-#>                  (flat)           b        sx_1                                
-#>    student_t(3, 0, 2.5)         sds                                    0       
-#>    student_t(3, 0, 2.5)         sds s(x, k = 5)                        0       
+#>                  (flat)     b_trend                                            
+#>                  (flat)     b_trend        sx_1                                
+#>    student_t(3, 0, 2.5)   sds_trend                                    0       
+#>    student_t(3, 0, 2.5)   sds_trend s(x, k = 5)                        0       
 #>      inv_gamma(3, 1.07) sigma_trend                                    0       
 #>       normal(0.7, 0.15)   ar1_trend                                   -1  1    
 #>        source

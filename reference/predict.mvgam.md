@@ -290,44 +290,44 @@ Other predictions:
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 8 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Predicted counts with their 95% intervals
 head(predict(mod))
-#>      Estimate Est.Error Q2.5  Q97.5
-#> [1,]   2.1840  1.520625    0  6.000
-#> [2,]  12.4625  4.265993    5 22.000
-#> [3,]   8.3325  3.262095    3 15.000
-#> [4,]   9.0150  3.434774    3 16.025
-#> [5,]   4.7000  2.360675    1 10.000
-#> [6,]   6.6880  3.234948    2 14.000
+#>      Estimate Est.Error Q2.5 Q97.5
+#> [1,]   2.2015  1.581818    0     6
+#> [2,]  12.5145  4.401645    5    22
+#> [3,]   8.3395  3.203650    3    15
+#> [4,]   8.8695  3.412080    3    16
+#> [5,]   4.7040  2.396926    1    10
+#> [6,]   6.4740  3.078484    2    13
 
 # The same fit on the link scale, as an expected count and as the
 # variance of a count. A Poisson's variance equals its mean.
 head(predict(mod, type = "link"))
-#>      Estimate Est.Error      Q2.5    Q97.5
-#> [1,] 0.752742 0.2254049 0.3163901 1.185410
-#> [2,] 2.507094 0.1899095 2.1329823 2.884570
-#> [3,] 2.106909 0.1689847 1.7750936 2.427004
-#> [4,] 2.181112 0.1855064 1.8217492 2.578196
-#> [5,] 1.511086 0.2289429 1.0548113 1.949942
-#> [6,] 1.857242 0.2708773 1.3329413 2.418913
+#>       Estimate Est.Error      Q2.5    Q97.5
+#> [1,] 0.7501656 0.2294577 0.2936153 1.185599
+#> [2,] 2.5057140 0.1846932 2.1485081 2.871075
+#> [3,] 2.1030144 0.1662572 1.7892277 2.426310
+#> [4,] 2.1668184 0.1841560 1.8252153 2.534984
+#> [5,] 1.5059877 0.2323226 1.0544402 1.969670
+#> [6,] 1.8317371 0.2662894 1.3028088 2.336794
 head(cbind(
   expected = predict(mod, type = "expected")[, "Estimate"],
   variance = predict(mod, type = "variance")[, "Estimate"]
 ))
 #>       expected  variance
-#> [1,]  2.177799  2.177799
-#> [2,] 12.494874 12.494874
-#> [3,]  8.342220  8.342220
-#> [4,]  9.012999  9.012999
-#> [5,]  4.651361  4.651361
-#> [6,]  6.649075  6.649075
+#> [1,]  2.173972  2.173972
+#> [2,] 12.466531 12.466531
+#> [3,]  8.305809  8.305809
+#> [4,]  8.881933  8.881933
+#> [5,]  4.632803  4.632803
+#> [6,]  6.469381  6.469381
 
 # `summary = FALSE` returns the draws, one row per draw
 dim(predict(mod, summary = FALSE))

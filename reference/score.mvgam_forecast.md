@@ -195,12 +195,12 @@ Other forecasting:
 set.seed(11)
 simdat <- sim_mvgam(family = poisson(), n_series = 2L,
                     n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5),
-             trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1,
+             trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train,
              family = poisson(),
              chains = 2, seed = 3, silent = 2)
-#> Warning: 103 of 2000 (5.0%) transitions ended with a divergence.
+#> Warning: 59 of 2000 (3.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Forecast the held-out times, then score each series
@@ -208,12 +208,12 @@ fc <- forecast(mod, newdata = simdat$data_test)
 sc <- score(fc, score = "drps")
 head(sc$series_1)
 #>       score in_interval interval_width eval_horizon score_type
-#> 1 11.753521           0            0.9            1       drps
-#> 2  6.451015           1            0.9            2       drps
-#> 3  4.978820           0            0.9            3       drps
-#> 4  4.782506           1            0.9            4       drps
-#> 5 32.767567           0            0.9            5       drps
-#> 6  3.016403           1            0.9            6       drps
+#> 1 11.611552           0            0.9            1       drps
+#> 2  6.340816           1            0.9            2       drps
+#> 3  4.955751           0            0.9            3       drps
+#> 4  4.776394           1            0.9            4       drps
+#> 5 33.488784           0            0.9            5       drps
+#> 6  3.035835           1            0.9            6       drps
 
 # The DRPS summed over series at each forecast horizon
 library(ggplot2)
@@ -227,12 +227,12 @@ ggplot(sc$all_series, aes(eval_horizon, score)) +
 # A joint score of both series at each horizon
 head(score(fc, score = "energy")$all_series)
 #>       score eval_horizon score_type
-#> 1 10.874835            1     energy
-#> 2 10.294140            2     energy
-#> 3  5.121168            3     energy
-#> 4  5.596065            4     energy
-#> 5 32.457764            5     energy
-#> 6  3.319619            6     energy
+#> 1 10.752479            1     energy
+#> 2 10.232166            2     energy
+#> 3  5.043831            3     energy
+#> 4  5.639987            4     energy
+#> 5 33.154409            5     energy
+#> 6  3.418685            6     energy
 
 # Next: compare_scores() ranks several models by one rule
 # }

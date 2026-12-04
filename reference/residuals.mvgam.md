@@ -233,22 +233,22 @@ Nicholas J Clark
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                     n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 8 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Quantile residuals summarised per observation
 r <- residuals(mod)
 head(r)
 #>         Estimate Est.Error       Q2.5      Q97.5
-#> [1,]  0.04840697 0.6264913 -1.2157560  1.2922130
-#> [2,]  0.44370997 0.8772811 -1.3087376  2.0783713
-#> [3,]  0.09107709 0.7799975 -1.5336390  1.5901343
-#> [4,] -1.66416080 0.6160145 -2.8894128 -0.4715048
-#> [5,]  0.75776088 0.7458402 -0.7902042  2.1528948
-#> [6,]  0.07961790 0.7294528 -1.3844870  1.4286155
+#> [1,]  0.03273540 0.6394833 -1.2473951  1.2255084
+#> [2,]  0.43266037 0.8770437 -1.3431967  2.1727861
+#> [3,]  0.11135196 0.7638967 -1.3683022  1.5416358
+#> [4,] -1.67891578 0.6313572 -2.9611923 -0.5076688
+#> [5,]  0.75802066 0.7712866 -0.8187299  2.2062464
+#> [6,]  0.09979444 0.7542640 -1.4113884  1.5334389
 
 # One draw of the residuals should look like N(0, 1) draws
 r1 <- residuals(mod, summary = FALSE, draw_ids = 1)

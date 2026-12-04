@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,7 +67,17 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="mvgam-development-version">mvgam (development version)<a class="anchor" aria-label="anchor" href="#mvgam-development-version"></a></h2>
-<ul><li>A <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> prior holds a trend parameter at its value, as in brms. <code>prior(constant(1), class = sigma_trend)</code> fixes the latent scales of a multivariate probit</li>
+<ul><li>
+<code>trend_effects = TRUE</code> in <code><a href="https://rdrr.io/pkg/nlme/man/random.effects.html" class="external-link">ranef()</a></code>, <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code> or <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> reports the group-level terms of <code>trend_formula</code>.</li>
+<li>
+<code>centred = TRUE</code> samples each latent state with its level, the trend predictor plus the observation intercept. On informative data with every location term in <code>trend_formula</code> it mixes far better: a weekly AR(1) on large counts ran six times faster per effective draw (epiforecasts/cityforecasts#114)</li>
+<li>A sparse lag set such as <code>AR(p = c(1, 12))</code> starts from zero states before the first. Each early state takes the lags it has, where the first <code>max(p)</code> states were independent shocks. Fits of such models change</li>
+<li>
+<code><a href="../reference/trend_constructors.html">AR()</a></code> and <code><a href="../reference/trend_constructors.html">VAR()</a></code> refuse a series with no more time points than their largest lag</li>
+<li>
+<code>VAR(centred = TRUE)</code> samples each series’ state around its mean, the observation intercept plus the <code>trend_formula</code> predictor. The default samples the states around zero, as in 2.0.0. Centring helps when large counts pin the states and every location term is in <code>trend_formula</code>
+</li>
+<li>A <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> prior holds a trend parameter at its value, as in brms. <code>prior(constant(1), class = sigma_trend)</code> fixes the latent scales of a multivariate probit</li>
 <li>mvgam no longer warns about a model’s design: terms shared by the observation and trend formulas, a simplex <code><a href="../reference/jsdgam.html">jsdgam()</a></code> formula without a species term, a phylogeny that is not ultrametric or an intercept-only <code>nmix("poisson_poisson")</code>
 </li>
 <li>

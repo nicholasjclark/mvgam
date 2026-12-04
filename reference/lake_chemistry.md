@@ -98,8 +98,8 @@ mvgam_data(lake_chemistry, family = Gamma(link = "log"))
 # \dontrun{
 # A model with the structure the data were simulated from
 mod <- mvgam(
-  formula = y ~ treated + (treated || lake),
-  trend_formula = ~ RW(cor = TRUE),
+  formula = y ~ 1,
+  trend_formula = ~ treated + (treated || lake) + RW(cor = TRUE),
   data = lake_chemistry,
   family = Gamma(link = "log"),
   chains = 2, silent = 2
@@ -109,43 +109,46 @@ mod <- mvgam(
 summary(mod)
 #>  Family: gamma 
 #>   Links: mu = log; shape = log 
-#> Formula: y ~ treated + (treated || lake) 
+#> Formula: y ~ 1 
 #>    Data: lake_chemistry (Number of observations: 300) 
 #>  Series: 5 
-#>  Trends: RW 
+#>  Trends: RW; formula: ~treated + (treated || lake) 
 #>   Draws: 2 chains, each with iter = 2000; warmup = 1000; thin = 1; 
 #>          total post-warmup draws = 2000
 #> 
 #> == Observation Model ==
-#> Multilevel Hyperparameters:
-#> ~lake (Number of levels: 5)
-#>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sd(Intercept)     1.14      0.53     0.49     2.47 1.00     1538     1511
-#> sd(treated)       1.11      0.61     0.38     2.76 1.00     1453     1181
-#> 
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     2.95      0.55     1.82     4.05 1.00     1067     1189
-#> treated      -0.10      0.58    -1.30     1.11 1.00      763      877
+#> Intercept     2.95      0.53     1.78     4.02 1.00      808     1031
 #> 
 #> Further Distributional Parameters:
 #>       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> shape    10.55      1.11     8.55    12.85 1.00     1064     1335
+#> shape    10.54      1.10     8.49    12.81 1.00     1404     1631
 #> 
 #> == Trend Model ==
+#> Multilevel Hyperparameters:
+#> ~lake (Number of levels: 5)
+#>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
+#> sd(Intercept)     1.11      0.57     0.45     2.46 1.00     1210     1393
+#> sd(treated)       1.10      0.56     0.39     2.58 1.00     1286     1352
+#> 
+#> Regression Coefficients:
+#>         Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
+#> treated    -0.12      0.58    -1.26     0.99 1.00      915     1041
+#> 
 #> Trend Specific Parameters:
 #>                      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[alpine]      0.17      0.04     0.11     0.26 1.00     1520
-#> sigma_trend[boreal]      0.16      0.04     0.10     0.25 1.00     1368
-#> sigma_trend[coastal]     0.14      0.03     0.08     0.21 1.00     1941
-#> sigma_trend[delta]       0.17      0.04     0.10     0.26 1.00     1664
-#> sigma_trend[estuary]     0.21      0.05     0.13     0.32 1.00     1336
+#> sigma_trend[alpine]      0.17      0.04     0.11     0.26 1.00     1539
+#> sigma_trend[boreal]      0.16      0.04     0.10     0.25 1.00     1225
+#> sigma_trend[coastal]     0.14      0.03     0.08     0.21 1.00     1869
+#> sigma_trend[delta]       0.17      0.04     0.10     0.27 1.00     1487
+#> sigma_trend[estuary]     0.21      0.05     0.13     0.32 1.00     1370
 #>                      Tail_ESS
-#> sigma_trend[alpine]      1667
-#> sigma_trend[boreal]      1578
-#> sigma_trend[coastal]     1723
-#> sigma_trend[delta]       1631
-#> sigma_trend[estuary]     1643
+#> sigma_trend[alpine]      1331
+#> sigma_trend[boreal]      1629
+#> sigma_trend[coastal]     1678
+#> sigma_trend[delta]       1385
+#> sigma_trend[estuary]     1458
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential

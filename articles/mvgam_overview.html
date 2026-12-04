@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,7 +101,7 @@
                         <h4 data-toc-skip class="author">Nicholas J
 Clark</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-04</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/nicholasjclark/mvgam/blob/master/vignettes/mvgam_overview.Rmd" class="external-link"><code>vignettes/mvgam_overview.Rmd</code></a></small>
       <div class="d-none name"><code>mvgam_overview.Rmd</code></div>
@@ -277,9 +277,10 @@ correlates the innovations across series. <code>gr</code> with
 <code>n_lv</code> sets a number of shared latent factors below the
 number of series. <code>df</code> gives the innovations Student-t tails.
 <code>ma = TRUE</code> adds a moving-average term to <code><a href="../reference/trend_constructors.html">RW()</a></code>,
-<code><a href="../reference/trend_constructors.html">AR()</a></code> or <code><a href="../reference/trend_constructors.html">VAR()</a></code>. Outside <code><a href="../reference/trend_constructors.html">VAR()</a></code> and
-<code><a href="../reference/piecewise_trends.html">PW()</a></code>, <code>centred = TRUE</code> samples the states
-directly, which is faster when large counts pin them down.
+<code><a href="../reference/trend_constructors.html">AR()</a></code> or <code><a href="../reference/trend_constructors.html">VAR()</a></code>. Every constructor but
+<code><a href="../reference/piecewise_trends.html">PW()</a></code> takes <code>centred = TRUE</code>, which samples each
+state with its mean. It is faster when large counts pin the states down
+and every location term is in <code>trend_formula</code>.
 <code><a href="../reference/trend_constructors.html">?trend_constructors</a></code> lists the options each constructor
 takes. <code><a href="../reference/hindcast.mvgam.html">hindcast()</a></code> and <code><a href="https://generics.r-lib.org/reference/forecast.html" class="external-link">forecast()</a></code> return the
 parts of a state through <code>component</code>, such as the level,
@@ -474,16 +475,16 @@ successively longer windows.</p>
 <h3 id="four-species">Four species<a class="anchor" aria-label="anchor" href="#four-species"></a>
 </h3>
 <p>The four species share the covariates but respond to them
-differently. The observation formula gives each species its own mean
-through <code>series</code>. In <code>trend_formula</code>,
-<code>by = lv_axis()</code> gives each species its own smooths of
-temperature and vegetation. <code>AR(cor = TRUE)</code> gives each
-species its own latent AR(1) state, with innovations correlated across
-species:</p>
+differently. In <code>trend_formula</code>, <code><a href="../reference/lv_axis.html">lv_axis()</a></code> gives
+each species its own mean. <code>by = lv_axis()</code> gives each its
+own smooths of temperature and vegetation. The observation formula
+<code>captures ~ -1</code> adds nothing outside the latent state.
+<code>AR(cor = TRUE)</code> gives each species its own latent AR(1)
+state, with innovations correlated across species:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_cor</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mvgam.html">mvgam</a></span><span class="op">(</span></span>
-<span>  <span class="va">captures</span> <span class="op">~</span> <span class="va">series</span>,</span>
-<span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">mintemp</span>, by <span class="op">=</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="va">captures</span> <span class="op">~</span> <span class="op">-</span><span class="fl">1</span>,</span>
+<span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu">s</span><span class="op">(</span><span class="va">mintemp</span>, by <span class="op">=</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu">s</span><span class="op">(</span><span class="va">ndvi_ma12</span>, by <span class="op">=</span> <span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/trend_constructors.html">AR</a></span><span class="op">(</span>cor <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>  family        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  data          <span class="op">=</span> <span class="va">train</span>,</span>
@@ -526,7 +527,7 @@ instead:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">rc</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mvgam_overview_files/figure-html/cor-resid-1.png" class="r-plt" alt="" width="60%" style="display: block; margin: auto;"></p>
 <p>The two pocket mouse species, PB and PP, share the strongest
-correlation, 0.54 (95% interval 0.11 to 0.84). <code>n_lv</code> would
+correlation, 0.53 (95% interval 0.11 to 0.85). <code>n_lv</code> would
 instead estimate a few shared latent factors for many species.
 <code><a href="../reference/trend_constructors.html">VAR()</a></code> would estimate how each species’ state affects the
 others at the next time step.</p>
@@ -658,7 +659,7 @@ support.</p>
 <div class="section level4">
 <h4 id="implementation">Implementation<a class="anchor" aria-label="anchor" href="#implementation"></a>
 </h4>
-<p>Fitted with mvgam 2.0.0.9000 (brms 2.24.0; Stan 2.40.0 via cmdstanr).
+<p>Fitted with mvgam 2.0.0.9001 (brms 2.24.1; Stan 2.40.0 via cmdstanr).
 Hamiltonian Monte Carlo: 4 chains, 1000 warmup + 1000 sampling
 iterations per chain.</p>
 <pre><code><span><span class="fu"><a href="../reference/mvgam.html">mvgam</a></span><span class="op">(</span></span>
@@ -674,7 +675,7 @@ iterations per chain.</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/how_to_cite.mvgam.html">how_to_cite</a></span><span class="op">(</span><span class="va">fit_ar</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Methods text skeleton</span></span>
-<span><span class="co">#&gt; We used the R package mvgam (version 2.0.0.9000; Clark &amp; Wells, 2023) to</span></span>
+<span><span class="co">#&gt; We used the R package mvgam (version 2.0.0.9001; Clark &amp; Wells, 2023) to</span></span>
 <span><span class="co">#&gt;   construct, fit and interrogate the model. mvgam fits Bayesian</span></span>
 <span><span class="co">#&gt;   state-space models that combine flexible predictor effects in both the</span></span>
 <span><span class="co">#&gt;   process and observation components, using functionality from the brms</span></span>

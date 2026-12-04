@@ -105,76 +105,74 @@ data_test <- subset(portal_data, time > 60 & time <= 65)
 ```
 
 To estimate how temperature and vegetation drive each species’
-abundance, we fitted a state-space GAM. Each species takes its own
-intercept in the observation model. Each species’ latent abundance takes
+abundance, we fitted a state-space GAM. Each species’ latent abundance
+takes its own mean through
+[`lv_axis()`](https://nicholasjclark.github.io/mvgam/reference/lv_axis.md),
 its own smooth of minimum temperature, a smooth of NDVI shared by all
-four species and first-order autoregressive dynamics. `AR(cor = TRUE)`
-lets the four processes share correlated shocks:
+four and AR(1) dynamics. The observation formula `captures ~ -1` adds
+nothing outside the latent state. `AR(cor = TRUE)` lets the four
+processes share correlated shocks:
 
 ``` r
 
 mod <- mvgam(
-  captures ~ series,
-  trend_formula = ~ s(mintemp, k = 5, by = lv_axis()) +
+  captures ~ -1,
+  trend_formula = ~ lv_axis() + s(mintemp, k = 5, by = lv_axis()) +
     s(ndvi_ma12, k = 5) +
     AR(cor = TRUE),
   data = data_train,
   family = poisson(),
   chains = 4, cores = 4, silent = 2
 )
-#> Warning: 125 of 4000 (3.0%) transitions ended with a divergence.
+#> Warning: 56 of 4000 (1.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 summary(mod)
 #>  Family: poisson 
 #>   Links: mu = log 
-#> Formula: captures ~ series 
+#> Formula: captures ~ -1 
 #>    Data: data_train (Number of observations: 240) 
 #>  Series: 4 
-#>  Trends: AR(1); formula: ~s(mintemp, k = 5, by = lv_axis()) + s(ndvi_ma12, k = 5) 
+#>  Trends: AR(1); formula: ~lv_axis() + s(mintemp, k = 5, by = lv_axis()) + s(ndvi_ma12, k = 5) 
 #>   Draws: 4 chains, each with iter = 2000; warmup = 1000; thin = 1; 
 #>          total post-warmup draws = 4000
-#> 
-#> == Observation Model ==
-#> Regression Coefficients:
-#>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     2.86      0.28     2.28     3.45 1.00     2393     1869
-#> seriesDO     -2.44      0.56    -3.64    -1.41 1.00     1886     1278
-#> seriesPB     -3.07      1.15    -5.68    -0.99 1.00      903      358
-#> seriesPP     -2.15      0.49    -3.17    -1.18 1.00     2200     1474
 #> 
 #> == Trend Model ==
 #> Smoothing Spline Hyperparameters:
 #>                         Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(smintempseriesDM_1)     0.67      0.72     0.02     2.64 1.00     2697
-#> sds(smintempseriesDO_1)     1.23      1.15     0.05     4.31 1.00     2605
-#> sds(smintempseriesPB_1)     2.81      1.95     0.19     7.67 1.00     2514
-#> sds(smintempseriesPP_1)     1.54      1.37     0.06     5.04 1.00     2867
-#> sds(sndvi_ma12_1)           0.92      0.88     0.03     3.14 1.00     2757
+#> sds(smintempseriesDM_1)     0.68      0.70     0.02     2.59 1.00     2675
+#> sds(smintempseriesDO_1)     1.21      1.18     0.03     4.28 1.00     2476
+#> sds(smintempseriesPB_1)     2.78      2.05     0.15     7.87 1.00     2286
+#> sds(smintempseriesPP_1)     1.56      1.46     0.05     5.41 1.00     3583
+#> sds(sndvi_ma12_1)           0.91      0.91     0.03     3.37 1.00     3447
 #>                         Tail_ESS
-#> sds(smintempseriesDM_1)     2193
-#> sds(smintempseriesDO_1)     2408
-#> sds(smintempseriesPB_1)     1945
-#> sds(smintempseriesPP_1)     2679
-#> sds(sndvi_ma12_1)           2470
+#> sds(smintempseriesDM_1)     2399
+#> sds(smintempseriesDO_1)     2461
+#> sds(smintempseriesPB_1)     1595
+#> sds(smintempseriesPP_1)     2673
+#> sds(sndvi_ma12_1)           2922
 #> 
 #> Regression Coefficients:
 #>                     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> smintemp:seriesDM_1    -0.81      0.98    -2.86     1.32 1.00     3235     2463
-#> smintemp:seriesDO_1    -0.27      2.28    -5.33     4.12 1.00     2816     2193
-#> smintemp:seriesPB_1     1.37      4.00    -7.81     7.99 1.00     3325     2923
-#> smintemp:seriesPP_1     5.47      2.92     0.83    12.20 1.00     2837     2347
-#> sndvi_ma12_1            0.99      1.18    -1.37     3.48 1.00     2986     2583
+#> seriesDM                2.87      0.27     2.35     3.48 1.00     2593     1828
+#> seriesDO                0.40      0.53    -0.90     1.30 1.00     1508     1058
+#> seriesPB               -0.09      0.87    -1.83     1.79 1.00     2687     1961
+#> seriesPP                0.72      0.40    -0.12     1.44 1.00     3119     2610
+#> smintemp:seriesDM_1    -0.83      0.98    -3.05     1.13 1.00     3625     2524
+#> smintemp:seriesDO_1    -0.23      2.15    -5.09     3.80 1.00     3827     3217
+#> smintemp:seriesPB_1     1.45      4.03    -7.75     8.04 1.00     3231     2366
+#> smintemp:seriesPP_1     5.51      2.92     0.64    12.31 1.00     3218     2561
+#> sndvi_ma12_1            0.96      1.18    -1.40     3.39 1.00     3917     2831
 #> 
 #> Trend Specific Parameters:
 #>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sigma_trend[DM]     0.20      0.04     0.13     0.30 1.00     2018     1154
-#> sigma_trend[DO]     0.34      0.12     0.16     0.62 1.00     2674     3208
-#> sigma_trend[PB]     0.51      0.16     0.26     0.86 1.00     2372     3217
-#> sigma_trend[PP]     0.74      0.16     0.48     1.09 1.00     1777     3036
-#> ar1_trend[DM]       0.86      0.08     0.66     0.98 1.00     1612     1688
-#> ar1_trend[DO]       0.73      0.27    -0.05     0.99 1.00     1350     1732
-#> ar1_trend[PB]       0.90      0.07     0.74     0.99 1.00      908      261
-#> ar1_trend[PP]       0.68      0.12     0.42     0.88 1.00     2010     1809
+#> sigma_trend[DM]     0.20      0.04     0.13     0.29 1.00     2722     2990
+#> sigma_trend[DO]     0.34      0.12     0.15     0.61 1.00     2573     2912
+#> sigma_trend[PB]     0.51      0.15     0.27     0.83 1.00     2886     3246
+#> sigma_trend[PP]     0.74      0.16     0.48     1.10 1.00     2722     2882
+#> ar1_trend[DM]       0.86      0.08     0.66     0.98 1.00     1915     1877
+#> ar1_trend[DO]       0.73      0.28    -0.04     0.99 1.00     1249     1535
+#> ar1_trend[PB]       0.90      0.06     0.74     0.99 1.00     2397     1953
+#> ar1_trend[PP]       0.69      0.12     0.43     0.89 1.00     2215     2209
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -268,8 +266,8 @@ predator_prey <- data.frame(
 ``` r
 
 mod_var <- mvgam(
-  y ~ series,
-  trend_formula = ~ VAR(),
+  y ~ -1,
+  trend_formula = ~ lv_axis() + VAR(),
   data = predator_prey,
   family = poisson(),
   chains = 4, cores = 4, silent = 2
@@ -290,8 +288,8 @@ plot(A_post)
 VAR](reference/figures/README-var-matrix-1.png)
 
 The model recovered the simulated interactions. The predators’ effect on
-the prey has a posterior mean of -0.58 against a true value of -0.50.
-The prey’s effect on the predators has a mean of 0.47 against 0.40.
+the prey has a posterior mean of -0.59 against a true value of -0.50.
+The prey’s effect on the predators has a mean of 0.46 against 0.40.
 
 [`irf()`](https://nicholasjclark.github.io/mvgam/reference/irf.mvgam.md)
 traces how a shock to one process spreads through the system. Each panel
@@ -308,7 +306,7 @@ prey](reference/figures/README-var-irf-1.png)
 
 A shock to the prey raises the predators, whose response peaks 2 months
 later at 0.17 on the log scale. The same shock to the predators lowers
-the prey, reaching -0.18 after 3 months:
+the prey, reaching -0.19 after 3 months:
 
 ``` r
 
@@ -331,8 +329,8 @@ plot(fevds)
 ![Forecast error variance decompositions of the predator-prey
 VAR](reference/figures/README-var-fevd-1.png)
 
-At a 12-month horizon, shocks to the predators account for 35% of the
-prey’s forecast variance. Shocks to the prey account for 29% of the
+At a 12-month horizon, shocks to the predators account for 36% of the
+prey’s forecast variance. Shocks to the prey account for 28% of the
 predators’ forecast variance.
 
 The [VAR
@@ -353,7 +351,7 @@ The methods paragraph and references `how_to_cite(mod)` drafts
 
 how_to_cite(mod)
 #> Methods text skeleton
-#> We used the R package mvgam (version 2.0.0; Clark & Wells, 2023) to
+#> We used the R package mvgam (version 2.0.0.9000; Clark & Wells, 2023) to
 #>   construct, fit and interrogate the model. mvgam fits Bayesian
 #>   state-space models that combine flexible predictor effects in both the
 #>   process and observation components, using functionality from the brms
@@ -432,8 +430,8 @@ Predictors:
 i &\in \{1, \ldots, 4\} \\
 t &\in \{1, \ldots, 60\} \\
 \mathrm{captures}_{i,t} &\sim \text{Poisson}(\mu_{i,t}) \\
-\log \mu_{i,t} &= \alpha + \beta_{\mathrm{series}[\mathrm{DO}]} \mathbb{1}[i = \mathrm{DO}] + \beta_{\mathrm{series}[\mathrm{PB}]} \mathbb{1}[i = \mathrm{PB}] + \beta_{\mathrm{series}[\mathrm{PP}]} \mathbb{1}[i = \mathrm{PP}] + \mu^{(\eta)}_{i,t} + \eta_{i,t} \\
-\mu^{(\eta)}_{i,t} &= \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDM\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesDM\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDO\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesDO\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPB\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesPB\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPP\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesPP\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{sndvi\_ma12\_1}} \mathrm{sndvi\_ma12\_1}_{i,t} + f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}(\mathrm{mintemp}_{i,t}) + f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}_{i,t}) \\
+\log \mu_{i,t} &= \mu^{(\eta)}_{i,t} + \eta_{i,t} \\
+\mu^{(\eta)}_{i,t} &= \beta^{(\eta)}_{\mathrm{series}[\mathrm{DM}]} \mathbb{1}[i = \mathrm{DM}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{DO}]} \mathbb{1}[i = \mathrm{DO}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PB}]} \mathbb{1}[i = \mathrm{PB}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PP}]} \mathbb{1}[i = \mathrm{PP}] + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDM\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesDM\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDO\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesDO\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPB\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesPB\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPP\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesPP\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{sndvi\_ma12\_1}} \mathrm{sndvi\_ma12\_1}_{i,t} + f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}(\mathrm{mintemp}_{i,t}) + f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}_{i,t}) \\
 f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}(\mathrm{mintemp}) &= \sum_{m=1}^{K_{\mathrm{mintemp}}} \beta^{(\mathrm{mintemp}, \eta)}_m B_m(\mathrm{mintemp}) \\
 f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}) &= \sum_{m=1}^{K_{\mathrm{ndvi\_ma12}}} \beta^{(\mathrm{ndvi\_ma12}, \eta)}_m B_m(\mathrm{ndvi\_ma12}) \\
 \eta_{i,t} &= \phi_{i,1} \eta_{i,t-1} + \epsilon^{(\eta)}_{i,t} \\
@@ -446,18 +444,16 @@ where:
 
 - $`i`$ indexes series, $`t`$ indexes time
 - $`\mu_{i,t}`$: conditional mean of $`\mathrm{captures}_{i,t}`$
-- $`\alpha`$: population intercept
-- $`\beta_{\mathrm{series}[\mathrm{DO}]}`$: difference between level
-  $`\mathrm{DO}`$ and reference level $`\mathrm{DM}`$ of
-  $`\mathrm{series}`$
-- $`\beta_{\mathrm{series}[\mathrm{PB}]}`$: difference between level
-  $`\mathrm{PB}`$ and reference level $`\mathrm{DM}`$ of
-  $`\mathrm{series}`$
-- $`\beta_{\mathrm{series}[\mathrm{PP}]}`$: difference between level
-  $`\mathrm{PP}`$ and reference level $`\mathrm{DM}`$ of
-  $`\mathrm{series}`$
 - $`\eta_{i,t}`$: latent state of series $`i`$ at time $`t`$
 - $`\mu^{(\eta)}_{i,t}`$: trend predictor from ‘trend_formula’
+- $`\beta^{(\eta)}_{\mathrm{series}[\mathrm{DM}]}`$: population effect
+  of level $`\mathrm{DM}`$ of $`\mathrm{series}`$
+- $`\beta^{(\eta)}_{\mathrm{series}[\mathrm{DO}]}`$: population effect
+  of level $`\mathrm{DO}`$ of $`\mathrm{series}`$
+- $`\beta^{(\eta)}_{\mathrm{series}[\mathrm{PB}]}`$: population effect
+  of level $`\mathrm{PB}`$ of $`\mathrm{series}`$
+- $`\beta^{(\eta)}_{\mathrm{series}[\mathrm{PP}]}`$: population effect
+  of level $`\mathrm{PP}`$ of $`\mathrm{series}`$
 - $`\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDM\_1}}`$:
   population effect of $`\mathrm{smintemp} \times \mathrm{seriesDM\_1}`$
 - $`\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDO\_1}}`$:
@@ -485,7 +481,6 @@ where:
 
 ``` math
 \begin{aligned}
-\alpha &\sim \text{StudentT}(3, 0.9, 2.5) \\
 \sigma^{(s, \eta)}_{\mathrm{mintemp}} &\sim \text{StudentT}(3, 0, 2.5) \\
 \sigma^{(s, \eta)}_{\mathrm{ndvi\_ma12}} &\sim \text{StudentT}(3, 0, 2.5) \\
 \sigma_{\eta,i} &\sim \text{InvGamma}(3, 1.07) \\
@@ -498,14 +493,14 @@ Every other parameter takes an improper flat prior on its support.
 
 #### Implementation
 
-Fitted with mvgam 2.0.0 (brms 2.23.0; Stan 2.38.0 via cmdstanr).
+Fitted with mvgam 2.0.0.9000 (brms 2.23.0; Stan 2.38.0 via cmdstanr).
 Hamiltonian Monte Carlo: 4 chains, 1000 warmup + 1000 sampling
 iterations per chain.
 
 ``` R
 mvgam(
-  formula       = captures ~ series,
-  trend_formula = ~s(mintemp, k = 5, by = lv_axis()) + s(ndvi_ma12, k = 5) + AR(cor = TRUE),
+  formula       = captures ~ -1,
+  trend_formula = ~lv_axis() + s(mintemp, k = 5, by = lv_axis()) + s(ndvi_ma12, k = 5) + AR(cor = TRUE),
   data          = data_train,
   family        = poisson(),
   backend       = "cmdstanr",
@@ -605,15 +600,13 @@ proportions](reference/figures/README-beta-sim-1.png)
 ``` r
 
 mod_beta <- mvgam(
-  y ~ s(x, by = series, k = 6),
-  trend_formula = ~ AR(p = 1),
+  y ~ 1,
+  trend_formula = ~ s(x, by = lv_axis(), k = 6) + AR(p = 1),
   data = beta_data$data_train,
   newdata = beta_data$data_test,
   family = Beta(),
   chains = 4, cores = 4, silent = 2
 )
-#> Warning: 32 of 4000 (1.0%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 4 of 4 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.
 ```
@@ -626,51 +619,54 @@ summary reports it with the smooths and the trend parameters:
 summary(mod_beta)
 #>  Family: beta 
 #>   Links: mu = logit; phi = log 
-#> Formula: y ~ s(x, by = series, k = 6) 
+#> Formula: y ~ 1 
 #>    Data: beta_data$data_train (Number of observations: 180) 
 #>  Series: 3 
-#>  Trends: AR(1) 
+#>  Trends: AR(1); formula: ~s(x, by = lv_axis(), k = 6) 
 #>   Draws: 4 chains, each with iter = 2000; warmup = 1000; thin = 1; 
 #>          total post-warmup draws = 4000
 #> 
 #> == Observation Model ==
-#> Smoothing Spline Hyperparameters:
-#>                         Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(sxseriesseries_1_1)     4.81      2.31     1.73    10.50 1.04       91
-#> sds(sxseriesseries_2_1)     6.03      2.48     2.56    11.88 1.02      514
-#> sds(sxseriesseries_3_1)     8.88      3.43     3.99    17.29 1.07     1330
-#>                         Tail_ESS
-#> sds(sxseriesseries_1_1)     2473
-#> sds(sxseriesseries_2_1)     2357
-#> sds(sxseriesseries_3_1)     2012
-#> 
 #> Regression Coefficients:
-#>                     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept               0.19      0.16    -0.13     0.51 1.01      878     1997
-#> sx:seriesseries_1_1    10.67      7.38    -1.09    25.07 1.07       44      161
-#> sx:seriesseries_2_1    14.80      6.18     3.90    26.87 1.07       41       71
-#> sx:seriesseries_3_1    23.44      7.20    10.27    37.19 1.08       36       78
+#>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
+#> Intercept     0.19      0.17    -0.12     0.54 1.01      671     1012
 #> 
 #> Further Distributional Parameters:
 #>     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> phi    11.86      7.84     5.27    35.93 1.15       19       17
+#> phi    10.40      5.75     5.09    27.42 1.03      120      117
 #> 
 #> == Trend Model ==
+#> Smoothing Spline Hyperparameters:
+#>                         Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
+#> sds(sxseriesseries_1_1)     4.60      2.20     1.74    10.08 1.00     1540
+#> sds(sxseriesseries_2_1)     6.06      2.63     2.56    12.29 1.00     1522
+#> sds(sxseriesseries_3_1)     8.65      3.57     3.72    17.67 1.00     1281
+#>                         Tail_ESS
+#> sds(sxseriesseries_1_1)     2044
+#> sds(sxseriesseries_2_1)     2076
+#> sds(sxseriesseries_3_1)     1965
+#> 
+#> Regression Coefficients:
+#>                     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
+#> sx:seriesseries_1_1     9.99      7.03    -1.22    26.58 1.00     1272     2012
+#> sx:seriesseries_2_1    13.92      5.42     4.22    24.94 1.00     1464     2072
+#> sx:seriesseries_3_1    22.12      6.56     9.74    35.00 1.00     1417     2256
+#> 
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[series_1]     0.74      0.22     0.34     1.15 1.09       34
-#> sigma_trend[series_2]     0.81      0.21     0.45     1.22 1.09       34
-#> sigma_trend[series_3]     0.47      0.17     0.18     0.80 1.09       32
-#> ar1_trend[series_1]       0.57      0.20     0.17     0.91 1.05       86
-#> ar1_trend[series_2]       0.72      0.11     0.47     0.91 1.01      695
-#> ar1_trend[series_3]       0.55      0.26    -0.10     0.92 1.03      251
+#> sigma_trend[series_1]     0.71      0.22     0.34     1.17 1.03      142
+#> sigma_trend[series_2]     0.79      0.21     0.43     1.24 1.02      179
+#> sigma_trend[series_3]     0.46      0.17     0.19     0.83 1.02      191
+#> ar1_trend[series_1]       0.58      0.21     0.10     0.91 1.01      314
+#> ar1_trend[series_2]       0.71      0.12     0.45     0.92 1.01      472
+#> ar1_trend[series_3]       0.56      0.25    -0.09     0.91 1.00      962
 #>                       Tail_ESS
-#> sigma_trend[series_1]      437
-#> sigma_trend[series_2]      461
-#> sigma_trend[series_3]      469
-#> ar1_trend[series_1]       1029
-#> ar1_trend[series_2]       1834
-#> ar1_trend[series_3]       1243
+#> sigma_trend[series_1]      277
+#> sigma_trend[series_2]      363
+#> sigma_trend[series_3]      255
+#> ar1_trend[series_1]       1125
+#> ar1_trend[series_2]       1500
+#> ar1_trend[series_3]       1208
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential

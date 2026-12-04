@@ -138,18 +138,18 @@ Other model fitting:
 ## Examples
 
 ``` r
-f <- mvgam_formula(y ~ s(x), trend_formula = ~ AR(p = 1))
+f <- mvgam_formula(y ~ 1, trend_formula = ~ s(x) + AR(p = 1))
 f
 #> mvgam_formula object
-#> Observation formula: y ~ s(x)
-#> Trend formula: ~AR(p = 1)
+#> Observation formula: y ~ 1
+#> Trend formula: ~s(x) + AR(p = 1)
 
 # Observation weights belong in the observation formula
-mvgam_formula(y ~ x + weights(w), trend_formula = ~ AR(p = 1))
+mvgam_formula(y ~ weights(w), trend_formula = ~ x + AR(p = 1))
 #> mvgam_formula object
-#> Observation formula: y ~ x + weights(w)
-#> Trend formula: ~AR(p = 1)
-try(mvgam_formula(y ~ x, trend_formula = ~ AR() + weights(w)))
+#> Observation formula: y ~ weights(w)
+#> Trend formula: ~x + AR(p = 1)
+try(mvgam_formula(y ~ 1, trend_formula = ~ x + AR() + weights(w)))
 #> Error : brms addition terms are not supported in 'trend_formula'.
 #>   Found: 'weights(w)'.
 #>   Addition terms change the observation model.
@@ -162,45 +162,39 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 get_prior(f, data = simdat$data_train, family = poisson())
 #>                   prior       class coef group resp dpar nlpar lb ub tag
 #>  student_t(3, 1.6, 2.5)   Intercept                                     
-#>                  (flat)           b                                     
-#>                  (flat)           b sx_1                                
-#>    student_t(3, 0, 2.5)         sds                             0       
-#>    student_t(3, 0, 2.5)         sds s(x)                        0       
 #>      inv_gamma(3, 1.07) sigma_trend                             0       
 #>          normal(0, 0.5)   ar1_trend                            -1  1    
+#>                  (flat)     b_trend                                     
+#>                  (flat)     b_trend sx_1                                
+#>    student_t(3, 0, 2.5)   sds_trend                             0       
+#>    student_t(3, 0, 2.5)   sds_trend s(x)                        0       
 #>        source
 #>       default
 #>       default
+#>       default
+#>       default
 #>  (vectorized)
 #>       default
 #>  (vectorized)
-#>       default
-#>       default
 stancode(f, data = simdat$data_train, family = poisson())
-#> // Generated with mvgam 2.0.0.9000 using brms 2.24.0
+#> // Generated with mvgam 2.0.0.9001 using brms 2.24.1
 #> functions {
 #>   
 #> }
 #> data {
 #>   int<lower=1> N; // total number of observations
 #>   array[N] int Y; // response variable
-#>   
-#>   // data for splines
-#>   int Ks; // number of linear effects
-#>   matrix[N, Ks] Xs; // design matrix for the linear effects
-#>   
-#>   // data for spline 1
-#>   int nb_1; // number of bases
-#>   array[nb_1] int knots_1; // number of knots
-#>   
-#>   // basis function matrices
-#>   matrix[N, knots_1[1]] Zs_1_1;
 #>   int prior_only; // should the likelihood be ignored?
 #>   int<lower=1> N_trend; // total number of observations
 #>   int<lower=1> N_series_trend;
 #>   int<lower=1> N_lv_trend;
 #>   int<lower=1> N_time_trend;
 #>   array[N_time_trend, N_series_trend] int times_trend;
+#>   int Ks_trend; // number of linear effects
+#>   matrix[N_trend, Ks_trend] Xs_trend; // design matrix for the linear effects
+#>   int nb_1_trend; // number of bases
+#>   array[nb_1_trend] int knots_1_trend; // number of knots
+#>   matrix[N_trend, knots_1_trend[1]] Zs_1_1_trend;
 #>   array[N] int<lower=1, upper=N_time_trend> obs_trend_time;
 #>   array[N] int<lower=1, upper=N_series_trend> obs_trend_series;
 #> }
@@ -216,12 +210,9 @@ stancode(f, data = simdat$data_train, family = poisson())
 #> }
 #> parameters {
 #>   real Intercept; // temporary intercept for centered predictors
-#>   vector[Ks] bs; // unpenalized spline coefficients
-#>   
-#>   // parameters for spline 1
-#>   // standardized penalized spline coefficients
-#>   vector[knots_1[1]] zs_1_1;
-#>   vector<lower=0>[nb_1] sds_1; // SDs of penalized spline coefficients
+#>   vector[Ks_trend] bs_trend; // unpenalized spline coefficients
+#>   vector[knots_1_trend[1]] zs_1_1_trend;
+#>   vector<lower=0>[nb_1_trend] sds_1_trend; // SDs of penalized spline coefficients
 #>   vector<lower=0>[N_lv_trend] sigma_trend;
 #>   matrix[N_time_trend, N_lv_trend] innovations_trend;
 #>   
@@ -229,14 +220,15 @@ stancode(f, data = simdat$data_train, family = poisson())
 #>   vector<lower=-1, upper=1>[N_lv_trend] ar1_trend;
 #> }
 #> transformed parameters {
-#>   // penalized spline coefficients
-#>   vector[knots_1[1]] s_1_1;
-#>   
 #>   // prior contributions to the log posterior
 #>   real lprior = 0;
-#>   lprior += student_t_lpdf(Intercept | 3, 1.6, 2.5);
-#>   lprior += student_t_lpdf(sds_1 | 3, 0, 2.5)
+#>   lprior += student_t_lpdf(sds_1_trend | 3, 0, 2.5)
 #>             - 1 * student_t_lccdf(0 | 3, 0, 2.5);
+#>   lprior += student_t_lpdf(Intercept | 3, 1.6, 2.5);
+#>   vector[N_trend] mu_trend = rep_vector(0.0, N_trend);
+#>   vector[knots_1_trend[1]] s_1_1_trend;
+#>   s_1_1_trend = sds_1_trend[1] * zs_1_1_trend;
+#>   mu_trend += Xs_trend * bs_trend + Zs_1_1_trend * s_1_1_trend;
 #>   
 #>   matrix[N_time_trend, N_lv_trend] scaled_innovations_trend;
 #>   scaled_innovations_trend = diag_post_multiply(innovations_trend,
@@ -255,30 +247,30 @@ stancode(f, data = simdat$data_train, family = poisson())
 #>     }
 #>   }
 #>   
-#>   // Each series' trend is the series' state
+#>   // Each series' trend is the series' state, plus the trend_formula predictor
 #>   matrix[N_time_trend, N_series_trend] trend = lv_trend;
-#>   
-#>   // compute penalized spline coefficients
-#>   s_1_1 = sds_1[1] * zs_1_1;
+#>   for (s in 1 : N_series_trend) {
+#>     trend[ : , s] += mu_trend[times_trend[ : , s]];
+#>   }
 #> }
 #> model {
 #>   // likelihood including constants
 #>   if (!prior_only) {
 #>     // initialize linear predictor term
 #>     vector[N] mu = rep_vector(0.0, N);
-#>     mu += Intercept + Xs * bs + Zs_1_1 * s_1_1;
+#>     mu += Intercept;
 #>     mu += to_vector(trend)[obs_trend_idx];
 #>     target += poisson_log_lpmf(Y | mu);
 #>   }
 #>   
 #>   // priors including constants
 #>   target += lprior;
+#>   target += std_normal_lpdf(zs_1_1_trend);
 #>   // Shared innovation priors
 #>   target += inv_gamma_lpdf(sigma_trend | 3, 1.07);
 #>   target += std_normal_lpdf(to_vector(innovations_trend));
 #>   // AR coefficient priors
 #>   target += normal_lpdf(ar1_trend | 0, 0.5);
-#>   target += std_normal_lpdf(zs_1_1);
 #> }
 #> generated quantities {
 #>   // actual population-level intercept

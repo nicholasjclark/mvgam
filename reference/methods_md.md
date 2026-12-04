@@ -80,11 +80,11 @@ Nicholas J Clark
 set.seed(13)
 simdat <- sim_mvgam(family = poisson(), n_series = 1L,
                      n_timepoints = 120L, trend_model = AR())
-mod <- mvgam(y ~ s(x, k = 5), trend_formula = ~ AR(p = 1),
+mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 8 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The equations, glossary and priors as Markdown
@@ -106,8 +106,9 @@ md
 #> \begin{aligned}
 #> t &\in \{1, \ldots, 90\} \\
 #> y_{i,t} &\sim \text{Poisson}(\mu_{i,t}) \\
-#> \log \mu_{i,t} &= \alpha + f_{x}(x_{i,t}) + \eta_{i,t} \\
-#> f_{x}(x) &= \sum_{m=1}^{K_{x}} \beta^{(x)}_m B_m(x) \\
+#> \log \mu_{i,t} &= \alpha + \mu^{(\eta)}_{i,t} + \eta_{i,t} \\
+#> \mu^{(\eta)}_{i,t} &= \beta^{(\eta)}_{\mathrm{sx\_1}} \mathrm{sx\_1}_{i,t} + f^{(\eta)}_{x}(x_{i,t}) \\
+#> f^{(\eta)}_{x}(x) &= \sum_{m=1}^{K_{x}} \beta^{(x, \eta)}_m B_m(x) \\
 #> \eta_{i,t} &= \phi_{1} \eta_{i,t-1} + \epsilon^{(\eta)}_{i,t} \\
 #> \epsilon^{(\eta)}_{i,t} &\sim \text{Normal}(0, \sigma_\eta)
 #> \end{aligned}
@@ -118,8 +119,10 @@ md
 #> - $i$ indexes series, $t$ indexes time
 #> - $\mu_{i,t}$: conditional mean of $y_{i,t}$
 #> - $\alpha$: population intercept
-#> - $f_{x}$: thin plate regression spline in $x$, basis size $K_{x} = 5$, smoothing SD $\sigma^{(s)}_{x}$
 #> - $\eta_{i,t}$: latent state of series $i$ at time $t$
+#> - $\mu^{(\eta)}_{i,t}$: trend predictor from 'trend_formula'
+#> - $\beta^{(\eta)}_{\mathrm{sx\_1}}$: population effect of $\mathrm{sx\_1}$
+#> - $f^{(\eta)}_{x}$: thin plate regression spline in $x$, basis size $K_{x} = 5$, smoothing SD $\sigma^{(s, \eta)}_{x}$
 #> - $\epsilon^{(\eta)}_{i,t}$: process innovation, SD $\sigma_\eta$
 #> - $\phi_{l}$: autoregressive coefficient at lag $l$
 #> 
@@ -128,7 +131,7 @@ md
 #> $$
 #> \begin{aligned}
 #> \alpha &\sim \text{StudentT}(3, 1.6, 2.5) \\
-#> \sigma^{(s)}_{x} &\sim \text{StudentT}(3, 0, 2.5) \\
+#> \sigma^{(s, \eta)}_{x} &\sim \text{StudentT}(3, 0, 2.5) \\
 #> \sigma_\eta &\sim \text{InvGamma}(3, 1.07) \\
 #> \phi_{1} &\sim \text{Normal}(0, 0.5)
 #> \end{aligned}
@@ -138,12 +141,12 @@ md
 #> 
 #> ## Implementation
 #> 
-#> Fitted with mvgam 2.0.0.9000 (brms 2.24.0; Stan 2.40.0 via cmdstanr). Hamiltonian Monte Carlo: 2 chains, 1000 warmup + 1000 sampling iterations per chain.
+#> Fitted with mvgam 2.0.0.9001 (brms 2.24.1; Stan 2.40.0 via cmdstanr). Hamiltonian Monte Carlo: 2 chains, 1000 warmup + 1000 sampling iterations per chain.
 #> 
 #> ```
 #> mvgam(
-#>   formula       = y ~ s(x, k = 5),
-#>   trend_formula = ~AR(p = 1),
+#>   formula       = y ~ 1,
+#>   trend_formula = ~s(x, k = 5) + AR(p = 1),
 #>   data          = simdat$data_train,
 #>   family        = poisson(),
 #>   backend       = "cmdstanr",

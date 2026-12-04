@@ -31,7 +31,7 @@ forecasts extend the current growth rate."><meta property="og:image" content="ht
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -281,9 +281,10 @@ the most each period allows, up to 10.</p></dd>
 
 
 <dt id="arg-centred">centred<a class="anchor" aria-label="anchor" href="#arg-centred"></a></dt>
-<dd><p>Logical. Sample the latent states directly rather
-than their innovations? Default <code>FALSE</code>. The model and its
-posterior are the same. See <em>Centred states</em> below.</p></dd>
+<dd><p>Logical. Sample each latent state with its level and
+recover the innovations from the states? Default <code>FALSE</code>. The model
+and its posterior are unchanged. Only the geometry the sampler
+explores differs. See <em>Centred states</em> below.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -641,6 +642,8 @@ carries</p>
 <span class="r-in"><span>  chains <span class="op">=</span> <span class="fl">2</span>,</span></span>
 <span class="r-in"><span>  silent <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 13 of 2000 (1.0%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The one correlation matrix the three kinds of shock share</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="residual_cor.html">residual_cor</a></span><span class="op">(</span><span class="va">mod_r</span><span class="op">)</span></span></span>
@@ -648,7 +651,7 @@ carries</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Source     : correlated innovations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Covariance : stationary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Series     : 2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Mean |r_ij| (i != j): 0.65 [0.41, 0.82]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Mean |r_ij| (i != j): 0.65 [0.43, 0.81]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Pairs with prob_nonzero &gt; 0.95: 1 / 1</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>

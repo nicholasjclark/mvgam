@@ -33,7 +33,7 @@ a full analysis."><meta property="og:image" content="https://nicholasjclark.gith
 
     <a class="navbar-brand me-2" href="../index.html">mvgam</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">2.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -516,67 +516,70 @@ functions on one page.</p>
 <span class="r-in"><span><span class="co"># The parameters a model takes, with their default priors, before</span></span></span>
 <span class="r-in"><span><span class="co"># any fitting. A `prior` argument to mvgam() replaces any of them</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="get_prior.html">get_prior</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="mvgam_formula.html">mvgam_formula</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fu"><a href="mvgam_formula.html">mvgam_formula</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fl">1</span>, trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  data   <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>,</span></span>
 <span class="r-in"><span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   prior       class        coef group resp dpar nlpar lb ub tag</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  student_t(3, 1.4, 2.5)   Intercept                                            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)           b                                            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)           b        sx_1                                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)         sds                                    0       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)         sds s(x, k = 5)                        0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      inv_gamma(3, 1.07) sigma_trend                                    0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          normal(0, 0.5)   ar1_trend                                   -1  1    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)     b_trend                                            </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  (flat)     b_trend        sx_1                                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)   sds_trend                                    0       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    student_t(3, 0, 2.5)   sds_trend s(x, k = 5)                        0       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        source</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (vectorized)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (vectorized)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># A smooth of x in the observation model and an AR(1) latent trend.</span></span></span>
+<span class="r-in"><span><span class="co"># An AR(1) latent trend whose mean moves with a smooth of x.</span></span></span>
 <span class="r-in"><span><span class="co"># The test data are stored on the fit for forecasting</span></span></span>
 <span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu">mvgam</span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="va">y</span> <span class="op">~</span> <span class="fl">1</span>,</span></span>
+<span class="r-in"><span>  trend_formula <span class="op">=</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">x</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  data          <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>,</span></span>
 <span class="r-in"><span>  newdata       <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_test</span>,</span></span>
 <span class="r-in"><span>  family        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  chains        <span class="op">=</span> <span class="fl">2</span>,</span></span>
 <span class="r-in"><span>  silent        <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 12 of 2000 (1.0%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 82 of 2000 (4.0%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Family: poisson </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Links: mu = log </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Formula: y ~ s(x, k = 5) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Formula: y ~ 1 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Data: simdat$data_train (Number of observations: 75) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Trends: AR(1) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Trends: AR(1); formula: ~s(x, k = 5) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Draws: 2 chains, each with iter = 2000; warmup = 1000; thin = 1; </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          total post-warmup draws = 2000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Smoothing Spline Hyperparameters:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sx_1)     4.17      1.82     1.69     8.91 1.00      728      972</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     1.55      0.15     1.25     1.85 1.00      673      763</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sx_1          7.15      2.80     1.66    12.44 1.00      598      932</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     1.54      0.14     1.26     1.82 1.01      550      909</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Smoothing Spline Hyperparameters:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sx_1)     4.64      2.70     1.73    13.96 1.01      193       53</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sx_1     7.38      2.91     1.74    13.03 1.01      238       76</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Trend Specific Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     0.53      0.09     0.37     0.72 1.00      416</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]       0.47      0.17     0.09     0.77 1.01      360</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     0.54      0.10     0.38     0.81 1.01      163</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]       0.47      0.17     0.10     0.76 1.01      301</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]      725</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]        676</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]       48</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]        605</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>
@@ -604,7 +607,7 @@ functions on one page.</p>
 <span class="r-in"><span><span class="co"># A methods paragraph with its references</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="how_to_cite.mvgam.html">how_to_cite</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Methods text skeleton</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> We used the R package mvgam (version 2.0.0.9000; Clark &amp; Wells, 2023) to</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> We used the R package mvgam (version 2.0.0.9001; Clark &amp; Wells, 2023) to</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   construct, fit and interrogate the model. mvgam fits Bayesian</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   state-space models that combine flexible predictor effects in both the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   process and observation components, using functionality from the brms</span>
@@ -655,8 +658,8 @@ functions on one page.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Use `bibtex(x)` for a BibTeX block ready for your .bib file.</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Next: a slope that drifts over time takes `s(time, by = x)` in the</span></span></span>
-<span class="r-in"><span><span class="co"># formula. loo() and lfo_cv() compare models. The articles under</span></span></span>
+<span class="r-in"><span><span class="co"># Next: a slope that drifts over time takes `s(time, by = x)` in</span></span></span>
+<span class="r-in"><span><span class="co"># `trend_formula`. loo() and lfo_cv() compare models. The articles under</span></span></span>
 <span class="r-in"><span><span class="co"># 'See Also' fit many series, factor models and VAR trends</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>

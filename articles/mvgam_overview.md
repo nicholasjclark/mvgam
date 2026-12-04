@@ -82,12 +82,11 @@ number of series. `df` gives the innovations Student-t tails.
 [`AR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
 or
 [`VAR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md).
-Outside
-[`VAR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
-and
-[`PW()`](https://nicholasjclark.github.io/mvgam/reference/piecewise_trends.md),
-`centred = TRUE` samples the states directly, which is faster when large
-counts pin them down.
+Every constructor but
+[`PW()`](https://nicholasjclark.github.io/mvgam/reference/piecewise_trends.md)
+takes `centred = TRUE`, which samples each state with its mean. It is
+faster when large counts pin the states down and every location term is
+in `trend_formula`.
 [`?trend_constructors`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
 lists the options each constructor takes.
 [`hindcast()`](https://nicholasjclark.github.io/mvgam/reference/hindcast.mvgam.md)
@@ -355,17 +354,19 @@ successively longer windows.
 ### Four species
 
 The four species share the covariates but respond to them differently.
-The observation formula gives each species its own mean through
-`series`. In `trend_formula`, `by = lv_axis()` gives each species its
-own smooths of temperature and vegetation. `AR(cor = TRUE)` gives each
-species its own latent AR(1) state, with innovations correlated across
-species:
+In `trend_formula`,
+[`lv_axis()`](https://nicholasjclark.github.io/mvgam/reference/lv_axis.md)
+gives each species its own mean. `by = lv_axis()` gives each its own
+smooths of temperature and vegetation. The observation formula
+`captures ~ -1` adds nothing outside the latent state. `AR(cor = TRUE)`
+gives each species its own latent AR(1) state, with innovations
+correlated across species:
 
 ``` r
 
 fit_cor <- mvgam(
-  captures ~ series,
-  trend_formula = ~ s(mintemp, by = lv_axis(), k = 6) +
+  captures ~ -1,
+  trend_formula = ~ lv_axis() + s(mintemp, by = lv_axis(), k = 6) +
     s(ndvi_ma12, by = lv_axis(), k = 6) + AR(cor = TRUE),
   family        = poisson(),
   data          = train,
@@ -432,7 +433,7 @@ plot(rc)
 ![](mvgam_overview_files/figure-html/cor-resid-1.png)
 
 The two pocket mouse species, PB and PP, share the strongest
-correlation, 0.54 (95% interval 0.11 to 0.84). `n_lv` would instead
+correlation, 0.53 (95% interval 0.11 to 0.85). `n_lv` would instead
 estimate a few shared latent factors for many species.
 [`VAR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
 would estimate how each species’ state affects the others at the next
@@ -513,7 +514,7 @@ Every other parameter takes an improper flat prior on its support.
 
 #### Implementation
 
-Fitted with mvgam 2.0.0.9000 (brms 2.24.0; Stan 2.40.0 via cmdstanr).
+Fitted with mvgam 2.0.0.9001 (brms 2.24.1; Stan 2.40.0 via cmdstanr).
 Hamiltonian Monte Carlo: 4 chains, 1000 warmup + 1000 sampling
 iterations per chain.
 
@@ -532,7 +533,7 @@ iterations per chain.
 
 how_to_cite(fit_ar)
 #> Methods text skeleton
-#> We used the R package mvgam (version 2.0.0.9000; Clark & Wells, 2023) to
+#> We used the R package mvgam (version 2.0.0.9001; Clark & Wells, 2023) to
 #>   construct, fit and interrogate the model. mvgam fits Bayesian
 #>   state-space models that combine flexible predictor effects in both the
 #>   process and observation components, using functionality from the brms

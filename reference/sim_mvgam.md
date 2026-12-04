@@ -73,7 +73,7 @@ print(x, ...)
   [`PW()`](https://nicholasjclark.github.io/mvgam/reference/piecewise_trends.md).
   `NULL` (the default) takes the type's own trend. `"None"` simulates no
   trend. To fit the simulated data, name the same trend inside
-  `trend_formula`, as in `mvgam(y ~ s(x), trend_formula = ~ AR())`.
+  `trend_formula`, as in `mvgam(y ~ 1, trend_formula = ~ s(x) + AR())`.
   [`mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mvgam.md)
   refuses a `trend_model` argument.
 
@@ -267,6 +267,6 @@ simdat
 plot(f_true ~ x, data = simdat$true_smooths$`s(x)`, type = "l")
 
 
-# Next: mvgam(y ~ s(x), trend_formula = ~ AR(),
+# Next: mvgam(y ~ 1, trend_formula = ~ s(x) + AR(),
 #   data = simdat$data_train, family = poisson())
 ```
