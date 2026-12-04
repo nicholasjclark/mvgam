@@ -4520,9 +4520,12 @@ rcmb_vec <- function(mu, nu, T) {
 #'
 #' A Tweedie with `1 < p < 2` is a Poisson sum of gamma variates, so
 #' its distribution function is the Poisson-weighted sum of gamma
-#' distribution functions plus a point mass at zero. The series is
-#' truncated where the Poisson tail is negligible, which is the same
-#' construction the Stan-side log-density uses.
+#' distribution functions plus a point mass at zero. Each tail is that
+#' sum taken over its own gamma tails, on the log scale. A far upper
+#' tail then keeps its precision, which one minus the lower tail would
+#' lose. Past the Poisson mean the series stops once the Poisson mass
+#' beyond the current term, which bounds every term left, lies 40 log
+#' units below the running sum.
 #'
 #' `tweedie::ptweedie()` computes the same quantity and agrees with
 #' this to 1.5e-11 across a grid of `mu`, `phi` and `p`, but it takes
@@ -4542,26 +4545,34 @@ rcmb_vec <- function(mu, nu, T) {
 #' @noRd
 ptweedie_cpg <- function(q, power, mu, phi, lower.tail = TRUE,
                          log.p = FALSE) {
-  n <- max(length(q), length(power), length(mu), length(phi))
-  q <- rep_len(q, n)
-  power <- rep_len(power, n)
-  mu <- rep_len(mu, n)
-  phi <- rep_len(phi, n)
-  lambda <- mu^(2 - power) / (phi * (2 - power))
-  alpha <- (2 - power) / (power - 1)
-  rate <- 1 / (phi * (power - 1) * mu^(power - 1))
-  # The k = 0 term is the mass at zero, which every quantile from
-  # zero upwards carries.
-  out <- exp(-lambda)
-  n_terms <- max(stats::qpois(1 - 1e-12, max(lambda, na.rm = TRUE)), 5L)
-  for (k in seq_len(n_terms)) {
-    out <- out + stats::dpois(k, lambda) *
-      stats::pgamma(q, shape = k * alpha, rate = rate)
+  checkmate::assert_flag(lower.tail)
+  checkmate::assert_flag(log.p)
+  a <- recycle_args(q = q, power = power, mu = mu, phi = phi)
+  q <- a$q
+  lambda <- a$mu^(2 - a$power) / (a$phi * (2 - a$power))
+  alpha <- (2 - a$power) / (a$power - 1)
+  rate <- 1 / (a$phi * (a$power - 1) * a$mu^(a$power - 1))
+  # A quantile below zero puts all the mass in the upper tail. From zero
+  # up the lower tail starts from the point mass at zero.
+  out <- rep(NA_real_, length(q))
+  out[which(q < 0)] <- if (lower.tail) -Inf else 0
+  out[which(q == Inf)] <- if (lower.tail) 0 else -Inf
+  active <- which(!is.na(q) & is.finite(q) & q >= 0 & !is.na(lambda))
+  out[active] <- if (lower.tail) -lambda[active] else -Inf
+  k <- 0
+  while (length(active)) {
+    k <- k + 1
+    term <- stats::dpois(k, lambda[active], log = TRUE) +
+      stats::pgamma(q[active], shape = k * alpha[active],
+                    rate = rate[active], lower.tail = lower.tail,
+                    log.p = TRUE)
+    out[active] <- log_add_exp(out[active], term)
+    beyond <- stats::ppois(k, lambda[active], lower.tail = FALSE,
+                           log.p = TRUE)
+    done <- k > lambda[active] & beyond < out[active] - 40
+    active <- active[!done]
   }
-  out[!is.na(q) & q < 0] <- 0
-  out <- pmin(pmax(out, 0), 1)
-  if (!lower.tail) out <- 1 - out
-  if (log.p) log(out) else out
+  if (log.p) out else exp(out)
 }
 
 

@@ -64,6 +64,33 @@ log_diff_exp <- function(a, b) {
 }
 
 
+#' The requested tail of a distribution, from the tail computed directly
+#'
+#' A distribution function keeps its precision far out only when it
+#' computes the far tail itself. One minus the near tail rounds to zero
+#' there. Each count family computes the tail away from its bulk and
+#' passes it here. The requested tail is that tail, or its complement
+#' where the complement is the large tail.
+#'
+#' @param log_direct Log of the tail computed directly
+#' @param direct_is_upper Logical, recycled with `log_direct`: `TRUE`
+#'   where `log_direct` is `log(P(Y > q))`, `FALSE` where it is
+#'   `log(P(Y <= q))`
+#' @param lower.tail Logical. `TRUE` requests `P(Y <= q)`.
+#' @return Log of the requested tail, along `log_direct`
+#' @noRd
+requested_log_tail <- function(log_direct, direct_is_upper, lower.tail) {
+  checkmate::assert_numeric(log_direct)
+  checkmate::assert_logical(direct_is_upper, any.missing = FALSE)
+  checkmate::assert_flag(lower.tail)
+  direct_is_upper <- rep_len(direct_is_upper, length(log_direct))
+  out <- log_direct
+  flip <- which(direct_is_upper == lower.tail)
+  out[flip] <- log1mexp(-log_direct[flip])
+  out
+}
+
+
 #' `log(P(lo < Y <= hi))` with precision in both tails
 #'
 #' `F(hi) - F(lo)` rounds to zero when both lie near one. For a `lo`

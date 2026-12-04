@@ -319,9 +319,12 @@ pcom_poisson_mvgam <- function(q, mu, shape, lower.tail = TRUE,
   q <- floor(rep_len(q, n))
   mu <- rep_len(mu, n)
   shape <- rep_len(shape, n)
-  log_lower <- rep(NA_real_, n)
-  log_lower[which(q < 0)] <- -Inf
-  log_lower[which(q == Inf)] <- 0
+  # `direct_is_upper` records which tail `log_direct` holds. Below zero
+  # and at infinity the lower tail is exact.
+  log_direct <- rep(NA_real_, n)
+  direct_is_upper <- rep(FALSE, n)
+  log_direct[which(q < 0)] <- -Inf
+  log_direct[which(q == Inf)] <- 0
   inside <- which(is.finite(q) & q >= 0)
   if (length(inside)) {
     lm <- log(mu[inside])
@@ -334,9 +337,10 @@ pcom_poisson_mvgam <- function(q, mu, shape, lower.tail = TRUE,
     side[b] <- com_poisson_log_tail(qi[b], lm[b], sh[b], -1)$log_mass
     side[a] <- com_poisson_log_tail(qi[a] + 1, lm[a], sh[a], 1)$log_mass
     side <- pmin(side - com_poisson_normaliser(mu[inside], sh)$log_z, 0)
-    log_lower[inside] <- ifelse(below, side, log1mexp(-side))
+    log_direct[inside] <- side
+    direct_is_upper[inside] <- !below
   }
-  out <- if (lower.tail) log_lower else log1mexp(-log_lower)
+  out <- requested_log_tail(log_direct, direct_is_upper, lower.tail)
   if (log.p) out else exp(out)
 }
 

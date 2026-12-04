@@ -10,9 +10,13 @@ test_that("the COM-Poisson mass, distribution and sampler agree", {
   expect_equal(sum(pmf), 1, tolerance = 1e-12)
   expect_equal(pcom_poisson_mvgam(k, mu, shape), cumsum(pmf),
                tolerance = 1e-12)
-  # The upper tail is summed on its own, accurate where 1 - F(k) is not
-  far <- pcom_poisson_mvgam(150, mu, shape, lower.tail = FALSE, log.p = TRUE)
-  expect_equal(far, log(sum(pmf[k > 150])), tolerance = 1e-10)
+  # The upper tail is summed on its own. At 500 it lies below the
+  # smallest double, where any complement of the lower tail is -Inf.
+  far <- pcom_poisson_mvgam(500, mu, shape, lower.tail = FALSE, log.p = TRUE)
+  k_far <- 501:4000
+  expect_equal(far, log_sum_exp(dcom_poisson_mvgam(k_far, mu, shape,
+                                                   log = TRUE)),
+               tolerance = 1e-10)
   expect_identical(pcom_poisson_mvgam(c(-1, Inf), mu, shape), c(0, 1))
   expect_identical(dcom_poisson_mvgam(c(-1, 2.5, Inf), mu, shape),
                    c(0, 0, 0))

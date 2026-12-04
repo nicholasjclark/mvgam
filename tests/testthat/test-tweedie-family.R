@@ -36,6 +36,18 @@ test_that("the tweedie log density matches mgcv::ldTweedie row-wise", {
     )[, 1L]
     expect_equal(ll[, j], expected, tolerance = 1e-12)
   }
+  # The far upper tail of the distribution function is the density
+  # integrated above the quantile. One minus the lower tail is zero
+  # there.
+  dens <- function(x) {
+    exp(mgcv::ldTweedie(x, mu = 4, p = 1.5, phi = 1.2)[, 1L])
+  }
+  expect_equal(
+    ptweedie_cpg(120, 1.5, 4, 1.2, lower.tail = FALSE, log.p = TRUE),
+    log(stats::integrate(dens, 120, Inf, rel.tol = 1e-10,
+                         abs.tol = 0)$value),
+    tolerance = 1e-9
+  )
 })
 
 test_that("attach_family_stanvars merges tweedie stanvars with user stanvars", {
