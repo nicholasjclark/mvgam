@@ -84,10 +84,6 @@ brms::fixef
 #' @export
 brms::hypothesis
 
-#' @importFrom brms inits
-#' @export
-brms::inits
-
 #' @importFrom brms is.brmsformula
 #' @export
 brms::is.brmsformula

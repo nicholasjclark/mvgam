@@ -651,7 +651,6 @@ control_params.mvgam <- function(x, ...) {
 #' @param ... Unused. Anything passed here is refused.
 #' @return A list with one element per chain.
 #' @method inits mvgam
-#' @export
 inits.mvgam <- function(x, ...) {
   checkmate::assert_class(x, "mvgam")
   rlang::check_dots_empty()

@@ -368,7 +368,14 @@ test_that("control_params.mvgam / inits.mvgam read from the stanfit slot", {
   cp <- control_params(stub)
   expect_identical(cp$adapt_delta, 0.95)
   expect_identical(cp$max_treedepth, 12)
-  ii <- inits(stub)
+  ii <- inits.mvgam(stub)
+  # The method is registered on brms's generic when brms has one
+  registered <- utils::getS3method(
+    "inits", "mvgam", optional = TRUE, envir = asNamespace("brms")
+  )
+  expect_identical(
+    !is.null(registered), "inits" %in% getNamespaceExports("brms")
+  )
   expect_length(ii, 2L)
   expect_identical(ii[[1L]], "random")
   expect_identical(ii[[2L]], "random")

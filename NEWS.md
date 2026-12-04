@@ -1,5 +1,7 @@
 # mvgam (development version)
 
+* mvgam requires brms 2.22.0 or later. The declared minimum of 2.21.0 could not build mvgam models
+* mvgam installs with a brms that lacks `inits()`. Its `inits()` method is registered whenever brms provides the generic
 * `trend_effects = TRUE` in `ranef()`, `VarCorr()` or `coef()` reports the
   group-level terms of `trend_formula`.
 * `centred = TRUE` samples each latent state with its level, the trend predictor plus the observation intercept. On informative data with every location term in `trend_formula` it mixes far better: a weekly AR(1) on large counts ran six times faster per effective draw (epiforecasts/cityforecasts#114)
