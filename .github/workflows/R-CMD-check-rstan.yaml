@@ -81,3 +81,8 @@ jobs:
         with:
           build_args: 'c("--no-manual", "--no-build-vignettes")'
           args: 'c("--no-examples", "--no-manual", "--as-cran", "--ignore-vignettes")'
+
+      - name: Show the install log
+        if: failure()
+        shell: bash
+        run: cat check/mvgam.Rcheck/00install.out || true
