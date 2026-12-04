@@ -67,7 +67,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="mvgam-development-version">mvgam (development version)<a class="anchor" aria-label="anchor" href="#mvgam-development-version"></a></h2>
-<ul><li>
+<ul><li>mvgam requires brms 2.22.0 or later. The declared minimum of 2.21.0 could not build mvgam models</li>
+<li>mvgam installs with a brms that lacks <code>inits()</code>. Its <code>inits()</code> method is registered whenever brms provides the generic</li>
+<li>
 <code>trend_effects = TRUE</code> in <code><a href="https://rdrr.io/pkg/nlme/man/random.effects.html" class="external-link">ranef()</a></code>, <code><a href="https://rdrr.io/pkg/nlme/man/VarCorr.html" class="external-link">VarCorr()</a></code> or <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> reports the group-level terms of <code>trend_formula</code>.</li>
 <li>
 <code>centred = TRUE</code> samples each latent state with its level, the trend predictor plus the observation intercept. On informative data with every location term in <code>trend_formula</code> it mixes far better: a weekly AR(1) on large counts ran six times faster per effective draw (epiforecasts/cityforecasts#114)</li>

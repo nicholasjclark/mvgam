@@ -707,7 +707,6 @@ Generics re-exported from brms, posterior, loo and marginaleffects.
   [`exponential`](https://nicholasjclark.github.io/mvgam/reference/reexports.md)
   [`fixef`](https://nicholasjclark.github.io/mvgam/reference/reexports.md)
   [`hypothesis`](https://nicholasjclark.github.io/mvgam/reference/reexports.md)
-  [`inits`](https://nicholasjclark.github.io/mvgam/reference/reexports.md)
   [`is.brmsformula`](https://nicholasjclark.github.io/mvgam/reference/reexports.md)
   [`is.brmsprior`](https://nicholasjclark.github.io/mvgam/reference/reexports.md)
   [`is.mvbrmsformula`](https://nicholasjclark.github.io/mvgam/reference/reexports.md)

@@ -31,7 +31,6 @@ to see their documentation.
   [`exponential`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
   [`fixef`](https://paulbuerkner.com/brms/reference/fixef.brmsfit.html),
   [`hypothesis`](https://paulbuerkner.com/brms/reference/hypothesis.brmsfit.html),
-  [`inits`](https://paulbuerkner.com/brms/reference/inits.brmsfit.html),
   [`is.brmsformula`](https://paulbuerkner.com/brms/reference/is.brmsformula.html),
   [`is.brmsprior`](https://paulbuerkner.com/brms/reference/is.brmsprior.html),
   [`is.mvbrmsformula`](https://paulbuerkner.com/brms/reference/is.mvbrmsformula.html),
