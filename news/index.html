@@ -77,6 +77,7 @@
 <li>
 <code>VAR(centred = TRUE)</code> samples each series’ state around its mean, the observation intercept plus the <code>trend_formula</code> predictor. The default samples the states around zero, as in 2.0.0. Centring helps when large counts pin the states and every location term is in <code>trend_formula</code>
 </li>
+<li>The far upper tails of COM-Poisson and <code><a href="../reference/tweedie.html">tweedie()</a></code> are computed directly, where one minus the lower tail rounded to zero</li>
 <li>A <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> prior holds a trend parameter at its value, as in brms. <code>prior(constant(1), class = sigma_trend)</code> fixes the latent scales of a multivariate probit</li>
 <li>mvgam no longer warns about a model’s design: terms shared by the observation and trend formulas, a simplex <code><a href="../reference/jsdgam.html">jsdgam()</a></code> formula without a species term, a phylogeny that is not ultrametric or an intercept-only <code>nmix("poisson_poisson")</code>
 </li>

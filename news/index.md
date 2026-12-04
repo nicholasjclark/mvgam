@@ -24,6 +24,9 @@
   observation intercept plus the `trend_formula` predictor. The default
   samples the states around zero, as in 2.0.0. Centring helps when large
   counts pin the states and every location term is in `trend_formula`
+- The far upper tails of COM-Poisson and
+  [`tweedie()`](https://nicholasjclark.github.io/mvgam/reference/tweedie.md)
+  are computed directly, where one minus the lower tail rounded to zero
 - A
   [`constant()`](https://paulbuerkner.com/brms/reference/constant.html)
   prior holds a trend parameter at its value, as in brms.
