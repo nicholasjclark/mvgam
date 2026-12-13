@@ -2,6 +2,10 @@
 
 ## mvgam (development version)
 
+- [`AR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
+  factor models with estimated loadings fit with `backend = "rstan"`
+  (thanks to [@kletts](https://github.com/kletts)
+  [\#130](https://github.com/nicholasjclark/mvgam/issues/130))
 - mvgam requires brms 2.22.0 or later. The declared minimum of 2.21.0
   could not build mvgam models
 - mvgam installs with a brms that lacks `inits()`. Its `inits()` method
