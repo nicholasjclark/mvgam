@@ -94,6 +94,27 @@ jobs:
           mv docs/llms.txt docs/llms-full.txt
           cp pkgdown/llms.txt docs/llms.txt
 
+      # Search Console reported pkgdown's sitemap.xml as unreadable. That
+      # file opens with `<urlset xmlns = '...'>` and no XML declaration.
+      # sitemap-pages.xml lists the same pages in the form the sitemap
+      # protocol documents, without the 404 page. Both are submitted. The
+      # site keeps whichever one Google processes without error.
+      - name: Write a second sitemap in the documented form
+        shell: python3 {0}
+        run: |
+          import xml.etree.ElementTree as ET
+          ns = "http://www.sitemaps.org/schemas/sitemap/0.9"
+          locs = [el.text.strip() for el in
+                  ET.parse("docs/sitemap.xml").getroot().iter(f"{{{ns}}}loc")]
+          locs = [loc for loc in locs if not loc.endswith("/404.html")]
+          lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+                   f'<urlset xmlns="{ns}">']
+          lines += [f"  <url><loc>{loc}</loc></url>" for loc in locs]
+          lines.append("</urlset>")
+          with open("docs/sitemap-pages.xml", "w", encoding="utf-8") as fh:
+              fh.write("\n".join(lines) + "\n")
+          print(f"sitemap-pages.xml lists {len(locs)} pages")
+
       # A clean deploy leaves gh-pages holding exactly this build. A page
       # the package drops leaves the site with it, unless the site
       # configuration redirects its old address.
