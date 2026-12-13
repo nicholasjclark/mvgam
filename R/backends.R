@@ -318,7 +318,9 @@ set_rstan_threads <- function(threads, opencl) {
 fit_model <- function(model, backend, ...) {
   checkmate::assert_string(backend)
   .fit_model <- get(paste0(".fit_model_", backend), mode = "function")
-  .fit_model(model, ...)
+  out <- .fit_model(model, ...)
+  # Every backend's fit reaches mvgam in one form
+  if (inherits(out, "stanfit")) repair_stanfit(out) else out
 }
 
 #' Fit a Stan model with the rstan backend
@@ -418,7 +420,6 @@ fit_model <- function(model, backend, ...) {
   }
   # 'pathfinder' and 'laplace' are CmdStan algorithms with no rstan
   # equivalent. Only the cmdstanr backend reaches them.
-  out <- repair_stanfit(out)
   out
 }
 
@@ -1270,29 +1271,64 @@ validate_init <- function(init, backend) {
   init
 }
 
-#' Repair parameter names in stanfit objects
-#' @description
-#' Ensures parameter names in stanfit objects are unique and properly formatted
-#' for compatibility with the posterior package.
-#' @param x stanfit object to repair
-#' @return stanfit object with repaired parameter names
+#' A stanfit with its chains stored as data frames
+#'
+#' Each backend stores the draws of a chain in its own form. rstan
+#' keeps a named list of vectors. brms converts CmdStan output into a
+#' data frame. Every chain here becomes a data frame with one column
+#' per saved quantity. The post-fit methods then handle one form. The
+#' attributes the backend attached, such as `sampler_params` and
+#' `adaptation_info`, are kept whatever their names. rstan's own
+#' methods accept both forms.
+#'
+#' The posterior package requires unique parameter names. Duplicates
+#' are rare. `sample_prior = "yes"` can produce them.
+#'
+#' @param x A `stanfit`
+#' @return `x` with unique names and data-frame chains
 #' @noRd
 repair_stanfit <- function(x) {
   checkmate::assert_class(x, "stanfit")
   if (!length(x@sim$fnames_oi)) {
-    # Nothing to rename
     return(x)
   }
-  # The posterior package requires unique parameter names. Duplicates
-  # are rare. `sample_prior = "yes"` can produce them.
   x@sim$fnames_oi <- make.unique(as.character(x@sim$fnames_oi), "__")
-  for (i in seq_along(x@sim$samples)) {
+  x@sim$samples <- lapply(x@sim$samples, function(chain) {
+    chain <- chain_as_frame(chain)
     # stanfit may rename dimension suffixes
-    if (length(x@sim$samples[[i]]) == length(x@sim$fnames_oi)) {
-      names(x@sim$samples[[i]]) <- x@sim$fnames_oi
+    if (ncol(chain) == length(x@sim$fnames_oi)) {
+      names(chain) <- x@sim$fnames_oi
     }
-  }
+    chain
+  })
   x
+}
+
+
+#' The draws of one chain as a data frame, its attributes kept
+#'
+#' @param chain The draws of one chain, as a named list of equal-length
+#'   vectors, a matrix or a data frame
+#' @return A data frame with one column per saved quantity and the
+#'   attributes `chain` carried
+#' @noRd
+chain_as_frame <- function(chain) {
+  if (is.data.frame(chain)) {
+    return(chain)
+  }
+  checkmate::assert(
+    checkmate::check_list(chain, types = "numeric", names = "named"),
+    checkmate::check_matrix(chain, mode = "numeric", col.names = "named")
+  )
+  structural <- c("names", "class", "row.names", "dim", "dimnames")
+  carried <- attributes(chain)
+  carried <- carried[setdiff(names(carried), structural)]
+  out <- as.data.frame(
+    if (is.matrix(chain)) chain else unclass(chain),
+    optional = TRUE
+  )
+  attributes(out)[names(carried)] <- carried
+  out
 }
 
 #' The sampler arguments each chain recorded

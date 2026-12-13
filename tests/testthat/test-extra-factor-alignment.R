@@ -33,3 +33,35 @@ test_that("every per-factor parameter of an AR factor model is relabelled", {
     grepl(factor_indexed_pars$unsigned, names_found)
   expect_identical(setdiff(names_found[!moved], unmoved), character(0))
 })
+
+test_that("mvgam() relabels the factors of draws stored as rstan stores them", {
+  # rstan stores each chain as a named list with sampler attributes,
+  # its saved warmup draws first. The model is assembled and its
+  # sampler replaced by draws whose factors switch labels in every
+  # draw. The warmup draws would order the factors differently.
+  dat <- data.frame(time = rep(1:5, 6L),
+                    series = factor(rep(paste0("s", 1:6), each = 5L)),
+                    y = rnorm(30L))
+  stored <- with_warmup_draws(switched_draws())
+  chain <- structure(as.list(stored),
+                     sampler_params = list(divergent__ = numeric(50L)))
+  dims <- list(Z = c(6L, 3L), lv_trend = c(5L, 3L), ar1_trend = 3L,
+               lp__ = integer(0L))
+  rstan_fit <- methods::new(
+    stanfit_class(), mode = 0L, model_pars = names(dims), par_dims = dims,
+    sim = list(samples = list(chain), fnames_oi = names(chain),
+               pars_oi = names(dims), dims_oi = dims,
+               n_flatnames = length(chain), permutation = list(1:40),
+               chains = 1L, iter = 50L, warmup = 10L, warmup2 = 10L,
+               thin = 1L, n_save = 50L)
+  )
+  local_mocked_bindings(compile_model = function(...) NULL,
+                        .fit_model_rstan = function(...) rstan_fit)
+  fit <- mvgam(y ~ 1, trend_formula = ~ AR(p = 1, n_lv = 3), data = dat,
+               family = gaussian(), backend = "rstan", chains = 1L,
+               iter = 50L, warmup = 10L, silent = 2L)
+  aligned <- draw_arrays(fit$fit@sim$samples[[1L]][11:50, ])
+  expect_equal(apply(aligned$Z, c(2, 3), mean),
+               cbind(c(2, 2, 2, 0, 0, 0), c(0, 0, 0, 1, 1, 0),
+                     c(0, 0, 0, 0, 0, 0.5)), tolerance = 0.02)
+})

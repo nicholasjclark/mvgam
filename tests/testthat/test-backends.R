@@ -21,6 +21,23 @@ test_that("backend_algorithms() withholds cmdstanr-only algorithms from rstan", 
                                  "fixed_param"))
 })
 
+test_that("every backend's fit stores its chains as data frames", {
+  # rstan stores each chain as a named list with sampler attributes.
+  # brms gives a CmdStan fit data-frame chains.
+  chain <- structure(
+    list(`Z[1,1]` = c(0.5, 0.6), lp__ = c(-3, -2)),
+    sampler_params = list(divergent__ = c(0, 0))
+  )
+  fit <- methods::new(stanfit_class(), sim = list(
+    samples = list(chain), fnames_oi = c("Z[1,1]", "lp__")
+  ))
+  out <- fit_model(NULL, backend = "mock", mock_fit = fit)@sim$samples[[1L]]
+  expect_identical(
+    list(class(out), out[["Z[1,1]"]], attr(out, "sampler_params")),
+    list("data.frame", c(0.5, 0.6), list(divergent__ = c(0, 0)))
+  )
+})
+
 test_that("backend_algorithms() rejects an unknown backend", {
   expect_error(mvgam:::backend_algorithms("jags"), "backend")
   # Without the option or cmdstanr, a fit takes rstan, which mvgam

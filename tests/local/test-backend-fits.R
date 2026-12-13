@@ -115,18 +115,21 @@ test_that("a trend with no design stores no mu_trend", {
 
 test_that("a pooled fit reports convergence per imputation", {
   # The pooled chains sample two posteriors. Each parameter's R-hat is
-  # its largest over the imputation fits and its ESS their sum.
+  # its largest over the imputation fits and its ESS their sum. Factors
+  # with their own AR coefficients are relabelled in each fit and in
+  # the pooled draws.
   imputed <- lapply(1:2, function(i) {
     d <- dat
     d$y[c(5L, 45L)] <- c(i, i + 2L)
     d
   })
   pooled <- suppressMessages(mvgam_multiple(
-    y ~ 1, trend_formula = ~ AR(), data_list = imputed,
+    y ~ 1, trend_formula = ~ AR(p = 1, n_lv = 2), data_list = imputed,
     family = poisson(), chains = 2L, iter = 300L, seed = 1L,
     refresh = 0, silent = 2L
   ))
   expect_s3_class(pooled, c("mvgam_pooled", "mvgam"))
+  expect_s3_class(forecast(pooled, newdata = newdata), "mvgam_forecast")
   fits <- attr(pooled, "individual_fits")
   expect_identical(posterior::ndraws(pooled),
                    2L * posterior::ndraws(fits[[1L]]))

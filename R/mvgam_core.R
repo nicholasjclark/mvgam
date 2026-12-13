@@ -1692,7 +1692,12 @@ pool_mvgam_fits <- function(fits) {
   }
 
   pooled <- fits[[1L]]
-  pooled$fit <- rstan::sflist2stanfit(lapply(fits, function(fit) fit$fit))
+  pooled$fit <- repair_stanfit(
+    rstan::sflist2stanfit(lapply(fits, function(fit) fit$fit))
+  )
+  # Each imputation fit orders and signs its factors against its own
+  # draws. The pooled draws take one reference.
+  pooled <- relabel_factors(pooled)
   attr(pooled, "individual_fits") <- fits
   class(pooled) <- c("mvgam_pooled", class(fits[[1L]]))
   pooled

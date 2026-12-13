@@ -182,21 +182,29 @@ relabel_factors <- function(object) {
   n_lv <- spec_n_lv(spec)
   n_series <- mvgam_axes(object)$series$n
   samples <- object$fit@sim$samples
+  checkmate::assert_list(samples, types = "data.frame", min.len = 1L)
   loading_cols <- sprintf("Z[%d,%d]", rep(seq_len(n_series), n_lv),
                           rep(seq_len(n_lv), each = n_series))
   stacked <- do.call(rbind, lapply(samples, function(chain) {
     as.matrix(chain[c(loading_cols, "lp__")])
   }))
+  chain_rows <- split(
+    seq_len(nrow(stacked)),
+    rep(seq_along(samples), vapply(samples, nrow, integer(1L)))
+  )
+  # A fit that saved its warmup stores those draws first in each chain.
+  # They are relabelled with the rest but do not set the reference.
+  n_warmup <- rep_len(object$fit@sim$warmup2 %||% 0L, length(samples))
+  posterior_rows <- unlist(Map(function(rows, n) {
+    rows[seq_along(rows) > n]
+  }, chain_rows, n_warmup), use.names = FALSE)
   alignment <- align_factor_draws(
     Z = array(stacked[, loading_cols], c(nrow(stacked), n_series, n_lv)),
     lp = stacked[, "lp__"],
     template = spec$fixed_Z,
     path_var = do.call(rbind, lapply(samples, factor_path_variance,
-                                     n_lv = n_lv))
-  )
-  chain_rows <- split(
-    seq_len(nrow(stacked)),
-    rep(seq_along(samples), vapply(samples, nrow, integer(1L)))
+                                     n_lv = n_lv)),
+    reference_rows = posterior_rows
   )
   object$fit@sim$samples <- Map(function(chain, rows) {
     relabel_chain(chain, alignment$perm[rows, , drop = FALSE],
@@ -228,11 +236,15 @@ relabel_factors <- function(object) {
 #'   entries, or `NULL` when every loading is sampled.
 #' @param path_var Variance over time of each sampled factor path,
 #'   `[draws, factors]`, or `NULL` to order by the loadings alone.
+#' @param reference_rows The draws that set the reference, its order
+#'   and its signs. Every draw is aligned to it. `NULL` uses every
+#'   draw.
 #' @return A list of two `[draws, factors]` matrices. `perm[s, j]` is
 #'   the sampled column that becomes factor `j` in draw `s`.
 #'   `sign[s, j]` multiplies it.
 #' @noRd
-align_factor_draws <- function(Z, lp, template = NULL, path_var = NULL) {
+align_factor_draws <- function(Z, lp, template = NULL, path_var = NULL,
+                               reference_rows = NULL) {
   checkmate::assert_array(Z, mode = "numeric", d = 3L)
   checkmate::assert_numeric(lp, len = dim(Z)[1L])
   checkmate::assert_matrix(template, nrows = dim(Z)[2L], ncols = dim(Z)[3L],
@@ -242,6 +254,10 @@ align_factor_draws <- function(Z, lp, template = NULL, path_var = NULL) {
   n_lv <- dim(Z)[3L]
   checkmate::assert_matrix(path_var, nrows = n_draws, ncols = n_lv,
                            null.ok = TRUE)
+  checkmate::assert_integerish(reference_rows, lower = 1L, upper = n_draws,
+                               any.missing = FALSE, min.len = 1L,
+                               unique = TRUE, null.ok = TRUE)
+  reference_rows <- reference_rows %||% seq_len(n_draws)
   template <- template %||% matrix(NA_real_, n_series, n_lv)
   sign_free <- apply(template, 2L, function(col) all(is.na(col) | col == 0))
   key <- apply(template, 2L, paste, collapse = "\r")
@@ -269,7 +285,8 @@ align_factor_draws <- function(Z, lp, template = NULL, path_var = NULL) {
     list(perm = perm, sign = sgn)
   }
 
-  reference <- matrix(Z[which.max(lp), , ], n_series, n_lv)
+  best <- reference_rows[which.max(lp[reference_rows])]
+  reference <- matrix(Z[best, , ], n_series, n_lv)
   alignment <- NULL
   # The loop stops at a fixed point, which it reaches within a few
   # passes. The bound guards against a cycle between two assignments.
@@ -280,7 +297,8 @@ align_factor_draws <- function(Z, lp, template = NULL, path_var = NULL) {
       break
     }
     reference <- vapply(seq_len(n_lv), function(j) {
-      colMeans(aligned_factor(Z, alignment, j))
+      colMeans(aligned_factor(Z, alignment, j)[reference_rows, ,
+                                               drop = FALSE])
     }, numeric(n_series))
   }
 
@@ -288,9 +306,9 @@ align_factor_draws <- function(Z, lp, template = NULL, path_var = NULL) {
   slot <- seq_len(n_lv)
   size <- colSums(reference^2)
   if (!is.null(path_var)) {
-    draws <- seq_len(n_draws)
     size <- size * vapply(seq_len(n_lv), function(j) {
-      mean(path_var[cbind(draws, alignment$perm[, j])])
+      mean(path_var[cbind(reference_rows,
+                          alignment$perm[reference_rows, j])])
     }, numeric(1L))
   }
   for (cols in classes) {
