@@ -190,16 +190,16 @@ effects.</p>
 <span class="r-in"><span>               <span class="fu"><a href="trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>             data <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>             chains <span class="op">=</span> <span class="fl">2</span>, silent <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 17 of 2000 (1.0%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 23 of 2000 (1.0%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Each series' intercept deviation, one row per series</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/random.effects.html" class="external-link">ranef</a></span><span class="op">(</span><span class="va">mod</span>, trend_effects <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">series</span><span class="op">[</span>, , <span class="st">"Intercept"</span><span class="op">]</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Est.Error       Q2.5     Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> series_1  0.01389394 0.1677681 -0.3173641 0.3908425</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> series_2 -0.01876617 0.1720525 -0.3912786 0.3302756</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> series_3 -0.07744180 0.1733138 -0.4894138 0.2329170</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> series_4  0.08514174 0.1859441 -0.2289191 0.5204970</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              Estimate Est.Error       Q2.5     Q97.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> series_1  0.005151645 0.1444153 -0.3100120 0.3103984</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> series_2 -0.023384050 0.1596459 -0.4007333 0.2726591</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> series_3 -0.077910699 0.1590973 -0.4768329 0.1813219</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> series_4  0.072677558 0.1630754 -0.2446851 0.4522165</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Next: VarCorr() gives the standard deviation of these deviations</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

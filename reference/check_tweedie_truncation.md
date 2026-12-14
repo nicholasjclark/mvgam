@@ -55,14 +55,12 @@ simdat <- sim_mvgam(family = tweedie(), n_series = 1L,
 mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train, family = tweedie(),
              chains = 2, silent = 2)
-#> Warning: 69 of 2000 (3.0%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 1 of 2 chains had an E-BFMI less than 0.3.
+#> Warning: 30 of 2000 (2.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The largest Poisson rate the fit implies, against the default M = 30
 check_tweedie_truncation(mod)
-#> Tweedie truncation diagnostic. M = 30, max(lambda) at posterior mean = 5.02 (ratio = 0.167).
+#> Tweedie truncation diagnostic. M = 30, max(lambda) at posterior mean = 5.06 (ratio = 0.169).
 
 # A warning here would call for a refit with a longer series, such
 # as family = tweedie(M = 60)

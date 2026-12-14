@@ -108,7 +108,7 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 12 of 2000 (1.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The training data with fitted values and residuals appended
@@ -117,12 +117,12 @@ head(aug)
 #> # A tibble: 6 × 13
 #>       y series    time      x .observed .fitted .se.fit .lower .upper  .resid
 #>   <int> <fct>    <int>  <dbl>     <int>   <dbl>   <dbl>  <dbl>  <dbl>   <dbl>
-#> 1     2 series_1     1  0.841         2    2.24   0.981  0.855   4.51  0.0327
-#> 2    14 series_1     2 -1.02         14   12.8    3.09   7.50   19.8   0.433 
-#> 3     6 series_1     3 -0.441         6    6.07   1.88   3.09   10.2   0.111 
-#> 4     1 series_1     4 -1.63          1    4.29   1.52   1.88    7.87 -1.68  
-#> 5     5 series_1     5  1.85          5    3.78   1.45   1.60    7.28  0.758 
-#> 6     5 series_1     6 -1.96          5    5.13   1.73   2.39    9.08  0.0998
+#> 1     2 series_1     1  0.841         2    2.26   0.965  0.910   4.63  0.0141
+#> 2    14 series_1     2 -1.02         14   12.8    3.14   7.48   19.7   0.449 
+#> 3     6 series_1     3 -0.441         6    6.16   1.94   3.18   10.5   0.0765
+#> 4     1 series_1     4 -1.63          1    4.29   1.50   1.89    7.74 -1.68  
+#> 5     5 series_1     5  1.85          5    3.77   1.41   1.66    7.14  0.764 
+#> 6     5 series_1     6 -1.96          5    5.17   1.75   2.41    9.25  0.0811
 #> # ℹ 3 more variables: .resid.se <dbl>, .resid.lower <dbl>, .resid.upper <dbl>
 
 # Residuals against fitted values, from one tibble

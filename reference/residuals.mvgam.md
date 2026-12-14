@@ -236,19 +236,19 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 12 of 2000 (1.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Quantile residuals summarised per observation
 r <- residuals(mod)
 head(r)
 #>         Estimate Est.Error       Q2.5      Q97.5
-#> [1,]  0.03273540 0.6394833 -1.2473951  1.2255084
-#> [2,]  0.43266037 0.8770437 -1.3431967  2.1727861
-#> [3,]  0.11135196 0.7638967 -1.3683022  1.5416358
-#> [4,] -1.67891578 0.6313572 -2.9611923 -0.5076688
-#> [5,]  0.75802066 0.7712866 -0.8187299  2.2062464
-#> [6,]  0.09979444 0.7542640 -1.4113884  1.5334389
+#> [1,]  0.01409684 0.6207698 -1.2587615  1.1677646
+#> [2,]  0.44852713 0.8905464 -1.3040818  2.2059050
+#> [3,]  0.07649268 0.7730558 -1.4493511  1.5111675
+#> [4,] -1.67828440 0.6384833 -2.9242094 -0.4441555
+#> [5,]  0.76394196 0.7658857 -0.7750584  2.2098410
+#> [6,]  0.08107146 0.7680764 -1.4810058  1.5493739
 
 # One draw of the residuals should look like N(0, 1) draws
 r1 <- residuals(mod, summary = FALSE, draw_ids = 1)
