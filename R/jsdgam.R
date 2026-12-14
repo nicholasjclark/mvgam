@@ -309,6 +309,8 @@ jsdgam <- function(formula,
                    run_model = TRUE,
                    ...) {
   call <- match.call(expand.dots = FALSE)
+  formula <- formula_from_call(formula, parent.frame())
+  factor_formula <- formula_from_call(factor_formula, parent.frame())
 
   local_mvgam_silent(list(...)$silent %||% 1L)
 
@@ -847,8 +849,9 @@ build_jsdgam_loadings_prior <- function(traits,
 #' A phylogeny as a distance matrix over the species
 #'
 #' An `ape::phylo` tree gives its cophenetic distances. A numeric matrix
-#' passes after a check of its names. `validate_pairwise_distance()` checks symmetry,
-#' the zero diagonal and the signs. It rescales to a maximum of 1.
+#' passes after a check of its names. `validate_pairwise_distance()`
+#' checks symmetry, the zero diagonal and the signs. It rescales to a
+#' maximum of 1.
 #'
 #' @param phylo An `ape::phylo` tree or a numeric distance matrix
 #' @param species_levels The species, in their fitted order

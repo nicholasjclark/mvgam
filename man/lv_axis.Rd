@@ -40,8 +40,12 @@ state.
 The series column itself is not supported in a \code{trend_formula}
 term. Write \code{lv_axis()} for an effect that differs along the
 trend's axis. An effect of the series on the observations belongs
-in \code{formula}. \code{by = trend} is deprecated and is treated as
-\code{by = lv_axis()}.
+in \code{formula}. The 1.x spelling \code{trend}, as in \code{s(x, by = trend)} or
+\code{s(x, trend, bs = "fs")}, is deprecated. mvgam replaces it with \code{lv_axis()}.
+
+brms fits a smooth as a random effect, which rules out mgcv's
+\code{bs = "sz"} basis. \code{s(x, lv_axis(), bs = "fs")} gives each series
+its own smooth deviation, sharing one smoothness penalty.
 }
 \section{What each form estimates}{
 

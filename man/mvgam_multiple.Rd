@@ -22,7 +22,8 @@ number of unique values.}
 a trend constructor such as \code{AR()} with any predictors of the
 latent state. Write \code{\link[=lv_axis]{lv_axis()}} in a term to vary its effect by
 latent factor, or by series in a model without factors, as in
-\code{~ x:lv_axis() + AR()}.}
+\code{~ x:lv_axis() + AR()}. A formula built with \code{\link[=bquote]{bquote()}}, such as
+\code{bquote(~ s(x, k = .(k)) + AR())}, also works.}
 
 \item{data_list}{A list of at least two imputed data frames, or a
 \code{mids} object from \pkg{mice}.}

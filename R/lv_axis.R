@@ -59,8 +59,12 @@ expand_factor_axis <- function(n_lv, ...) {
 #' The series column itself is not supported in a `trend_formula`
 #' term. Write `lv_axis()` for an effect that differs along the
 #' trend's axis. An effect of the series on the observations belongs
-#' in `formula`. `by = trend` is deprecated and is treated as
-#' `by = lv_axis()`.
+#' in `formula`. The 1.x spelling `trend`, as in `s(x, by = trend)` or
+#' `s(x, trend, bs = "fs")`, is deprecated. mvgam replaces it with `lv_axis()`.
+#'
+#' brms fits a smooth as a random effect, which rules out mgcv's
+#' `bs = "sz"` basis. `s(x, lv_axis(), bs = "fs")` gives each series
+#' its own smooth deviation, sharing one smoothness penalty.
 #'
 #' @return `NULL` (invisibly). The function only marks a term in a
 #'   formula.
@@ -159,9 +163,9 @@ is_lv_axis_call <- function(expr) {
   rlang::is_call(expr) && identical(rlang::call_name(expr), "lv_axis")
 }
 
-#' Is a `by` argument the deprecated symbol `trend`?
+#' Is a smooth's argument the deprecated symbol `trend`?
 #'
-#' @param expr Unevaluated R expression (the `by` argument).
+#' @param expr Unevaluated R expression (a smooth's `by` or covariate).
 #' @return A single logical.
 #' @noRd
 is_legacy_trend_symbol <- function(expr) {
@@ -172,10 +176,10 @@ is_legacy_trend_symbol <- function(expr) {
 #'
 #' Every `lv_axis()` call becomes the symbol `target`, whatever its
 #' position: a smooth's `by`, a parametric interaction, a grouping
-#' factor or a factor-smooth margin. The deprecated `by = trend` of
-#' a smooth is replaced the same way. A term naming the series column
-#' is refused, as `lv_axis()` is how a trend term varies along that
-#' axis.
+#' factor or a factor-smooth margin. The deprecated `trend` of a
+#' smooth, as its `by` or a margin, is replaced the same way. A term
+#' naming the series column is refused, as `lv_axis()` is how a trend
+#' term varies along that axis.
 #'
 #' @param formula A trend formula with its constructor removed.
 #' @param target The column holding the axis: `".trend"` in a factor
@@ -246,8 +250,8 @@ refuse_series_terms <- function(rhs, series_var) {
 
 #' An expression with each `lv_axis()` replaced by its data column
 #'
-#' The recursion of `detect_and_rewrite_by_lv()`. A smooth's
-#' `by = trend` is replaced the same way.
+#' The recursion of `detect_and_rewrite_by_lv()`. A smooth's `trend`
+#' is replaced the same way.
 #'
 #' @param expr Language object to rewrite
 #' @param state Environment holding the `target` symbol and the counters
@@ -272,11 +276,18 @@ walk_by_lv <- function(expr, state, depth = 0L) {
     return(expr)
   }
   args <- as.list(expr)
-  if (any(call_head_name(expr) %in% MVGAM_SMOOTH_CALLS) &&
-        is_legacy_trend_symbol(args[["by"]])) {
-    state$n_by_lv <- state$n_by_lv + 1L
-    state$deprecated_trend_seen <- TRUE
-    args[["by"]] <- state$target
+  if (any(call_head_name(expr) %in% MVGAM_SMOOTH_CALLS)) {
+    # 1.x wrote the trend's axis as `trend`, both as a smooth's `by`
+    # and as a factor-smooth margin such as `s(x, trend, bs = "fs")`.
+    # A named argument other than `by` holds a setting such as `k`.
+    arg_names <- names(args) %||% rep("", length(args))
+    axis_args <- setdiff(which(arg_names %in% c("", "by")), 1L)
+    legacy <- axis_args[vapply(args[axis_args], is_legacy_trend_symbol,
+                               logical(1L))]
+    state$n_by_lv <- state$n_by_lv + length(legacy)
+    state$deprecated_trend_seen <- state$deprecated_trend_seen ||
+      length(legacy) > 0L
+    args[legacy] <- list(state$target)
   }
   tail <- lapply(args[-1L], walk_by_lv, state = state, depth = depth + 1L)
   rlang::call2(args[[1L]], !!!tail)
@@ -378,7 +389,7 @@ strip_by_lv_rewrite_tokens <- function(cond_labs, had_by_lv,
 }
 
 
-#' Warn that `by = trend` is deprecated
+#' Warn that `trend` in a smooth is deprecated
 #'
 #' Raised once per session through `warn_once()`. The validator calls
 #' it when `detect_and_rewrite_by_lv()` reports `deprecated_trend_seen`.
@@ -387,8 +398,10 @@ strip_by_lv_rewrite_tokens <- function(cond_labs, had_by_lv,
 warn_legacy_trend_by <- function() {
   warn_once(
     c(
-      "'by = trend' in 'trend_formula' is deprecated.",
-      i = "Use 'by = lv_axis()', which fits the same model."
+      "'trend' in a 'trend_formula' smooth is deprecated.",
+      i = paste0("Use 'lv_axis()', as in 's(x, by = lv_axis())' or ",
+                 "'s(x, lv_axis(), bs = \"fs\")', which fit the same ",
+                 "model.")
     ),
     "mvgam_by_trend_deprecated"
   )

@@ -29,6 +29,12 @@ test_that("the 1.x spelling by = trend is translated with a deprecation", {
   expect_equal(res$n_by_lv, 1L)
   expect_true(res$deprecated_trend_seen)
   expect_match(deparse(res$formula), "by = \\.trend", fixed = FALSE)
+  # 1.x also wrote the axis as a factor-smooth margin
+  margin <- detect_and_rewrite_by_lv(~ s(elev, trend, bs = "fs"),
+                                     target = "site")
+  expect_true(margin$deprecated_trend_seen)
+  expect_equal(margin$formula, ~ s(elev, site, bs = "fs"),
+               ignore_formula_env = TRUE)
 })
 
 test_that("lv_axis() is replaced in every position of a term", {

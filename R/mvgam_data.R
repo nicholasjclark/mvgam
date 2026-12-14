@@ -121,6 +121,8 @@ mvgam_data <- function(data,
                        lines = TRUE,
                        n_bins = NULL,
                        log_scale = FALSE) {
+  formula <- formula_from_call(formula, parent.frame())
+  trend_formula <- formula_from_call(trend_formula, parent.frame())
   checkmate::assert_string(y, null.ok = TRUE)
   checkmate::assert_flag(plot)
   checkmate::assert_list(data2, names = "named", null.ok = TRUE)

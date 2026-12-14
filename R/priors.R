@@ -1642,6 +1642,25 @@ get_trend_parameter_prior <- function(prior = NULL, param_name,
 # `mvgam_formula()` pairs an observation formula with a trend formula
 # for `get_prior()`, `stancode()` and `standata()`.
 
+#' A formula from an unevaluated call to `~`
+#'
+#' [bquote()] and [quote()] return the call `~ x`, which R evaluates
+#' to a formula. Model functions such as [stats::lm()] and
+#' [mgcv::gam()] take either. Any other object is returned unchanged
+#' for the validation that follows.
+#'
+#' @param x A formula argument as the user supplied it
+#' @param env The environment of the caller, which the formula keeps
+#' @return `x`, or the formula its call evaluates to
+#' @noRd
+formula_from_call <- function(x, env) {
+  checkmate::assert_environment(env)
+  if (is.call(x) && identical(x[[1L]], as.name("~"))) {
+    return(stats::as.formula(x, env = env))
+  }
+  x
+}
+
 #' Refuse the formula terms a model cannot take
 #'
 #' `mvgam_formula()` and `mvgam()` call this before any other check, which
@@ -1781,6 +1800,8 @@ validate_model_formulas <- function(formula, trend_formula) {
 #' @family model fitting
 #' @export
 mvgam_formula <- function(formula, trend_formula = NULL) {
+  formula <- formula_from_call(formula, parent.frame())
+  trend_formula <- formula_from_call(trend_formula, parent.frame())
   validate_model_formulas(formula, trend_formula)
 
   # Formula type, stored as an attribute

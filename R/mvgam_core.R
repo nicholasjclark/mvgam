@@ -282,7 +282,8 @@ mvgam_imputation_forwarded <- c(
 #'   a trend constructor such as `AR()` with any predictors of the
 #'   latent state. Write [lv_axis()] in a term to vary its effect by
 #'   latent factor, or by series in a model without factors, as in
-#'   `~ x:lv_axis() + AR()`.
+#'   `~ x:lv_axis() + AR()`. A formula built with [bquote()], such as
+#'   `bquote(~ s(x, k = .(k)) + AR())`, also works.
 #' @param data Data frame in long format, one row per series and time.
 #'   A model with a trend needs a numeric `time` column and a factor
 #'   `series` column, or the columns a trend constructor names through
@@ -630,6 +631,9 @@ mvgam <- function(formula, trend_formula = NULL, data = NULL,
                            threads = NULL,
                            save_pars = brms::save_pars(),
                            run_model = TRUE, ...) {
+
+  formula <- formula_from_call(formula, parent.frame())
+  trend_formula <- formula_from_call(trend_formula, parent.frame())
 
   # Translate the deprecated `samples` / `burnin` argument pair to
   # the `iter` / `warmup` pair the backends take. See

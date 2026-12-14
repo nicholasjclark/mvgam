@@ -8,6 +8,12 @@ test_that("mvgam_formula keeps the formulas it is given", {
   expect_identical(mf$formula, y ~ x)
   expect_identical(deparse(mf$trend_formula), "~x - 1 + AR()")
   expect_null(mvgam_formula(y ~ x)$trend_formula)
+  # bquote() returns the unevaluated call, as lm() and gam() take it
+  k <- 4
+  from_call <- mvgam_formula(quote(y ~ x),
+                             trend_formula = bquote(~ s(x, k = .(k)) + AR()))
+  expect_equal(from_call$formula, y ~ x, ignore_formula_env = TRUE)
+  expect_identical(deparse(from_call$trend_formula), "~s(x, k = 4) + AR()")
 
   bf1 <- brms::bf(y ~ x)
   mf_bf <- mvgam_formula(bf1)

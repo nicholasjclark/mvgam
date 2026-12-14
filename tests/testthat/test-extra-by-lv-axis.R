@@ -34,6 +34,10 @@ test_that("lv_axis() in a model with no factors is the series column", {
   # `update()` takes the user's own text from `trend_call`
   expect_match(deparse(mod$trend_call), "by = lv_axis()", fixed = TRUE)
   expect_match(deparse(mod$trend_formula), "by = series", fixed = TRUE)
+  # 1.x wrote the axis as `trend`, here a factor-smooth margin
+  legacy <- lv_prefit(~ s(elev, trend, bs = "fs", k = 3) - 1)
+  expect_match(paste(deparse(legacy$trend_formula), collapse = ""),
+               "s(elev, series", fixed = TRUE)
 })
 
 test_that("with factors only per-factor slopes rotate with the loadings", {
