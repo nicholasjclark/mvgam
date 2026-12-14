@@ -219,7 +219,7 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 12 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # One row per draw, one column per observation
@@ -245,7 +245,7 @@ ggplot(simdat$data_train, aes(time, y)) +
 c(fixed = mean(ep),
   innovations = mean(posterior_epred(mod, process_error = TRUE)))
 #>       fixed innovations 
-#>    6.114817    7.332429 
+#>    6.150854    7.367669 
 
 # A site the fit never saw takes the spread of the fitted sites
 train <- simdat$data_train

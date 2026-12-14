@@ -93,7 +93,7 @@ mod <- mvgam(
   family = poisson(),
   chains = 2, silent = 2
 )
-#> Warning: 10 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 130 of 2000 (6.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 summary(mod)
 #>  Family: poisson 
@@ -108,36 +108,36 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     1.43      0.28     0.81     1.98 1.00      515      541
+#> Intercept     1.33      0.39     0.33     1.97 1.09       29       23
 #> 
 #> == Trend Model ==
 #> Smoothing Spline Hyperparameters:
 #>                      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(sweek_in_year_1)     0.50      0.19     0.25     0.97 1.01      309
-#> sds(sspecies_1)          0.52      0.33     0.18     1.50 1.00      674
+#> sds(sweek_in_year_1)     0.55      0.23     0.26     1.13 1.00      298
+#> sds(sspecies_1)          0.66      0.55     0.18     2.30 1.06       47
 #>                      Tail_ESS
-#> sds(sweek_in_year_1)      639
-#> sds(sspecies_1)           747
+#> sds(sweek_in_year_1)      583
+#> sds(sspecies_1)            21
 #> 
 #> Trend Specific Parameters:
 #>                      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[warbler]     0.33      0.06     0.22     0.45 1.01     1085
-#> sigma_trend[thrush]      0.43      0.09     0.26     0.62 1.00      570
-#> sigma_trend[wren]        0.38      0.06     0.26     0.51 1.00      882
-#> sigma_trend[finch]       0.32      0.07     0.20     0.47 1.00      698
-#> ar1_trend[warbler]       0.60      0.12     0.34     0.79 1.00      702
-#> ar1_trend[thrush]        0.39      0.24    -0.13     0.78 1.00      579
-#> ar1_trend[wren]          0.50      0.15     0.18     0.75 1.00      820
-#> ar1_trend[finch]         0.46      0.21    -0.02     0.81 1.00      780
+#> sigma_trend[warbler]     0.32      0.06     0.22     0.44 1.01      728
+#> sigma_trend[thrush]      0.42      0.09     0.26     0.61 1.02      195
+#> sigma_trend[wren]        0.37      0.06     0.27     0.51 1.00      456
+#> sigma_trend[finch]       0.33      0.06     0.21     0.45 1.01      439
+#> ar1_trend[warbler]       0.59      0.12     0.34     0.80 1.01      464
+#> ar1_trend[thrush]        0.38      0.25    -0.13     0.81 1.04       90
+#> ar1_trend[wren]          0.50      0.15     0.19     0.76 1.01      389
+#> ar1_trend[finch]         0.46      0.21    -0.02     0.81 1.01      663
 #>                      Tail_ESS
-#> sigma_trend[warbler]     1397
-#> sigma_trend[thrush]       715
-#> sigma_trend[wren]         818
-#> sigma_trend[finch]       1124
-#> ar1_trend[warbler]        989
-#> ar1_trend[thrush]         960
-#> ar1_trend[wren]          1156
-#> ar1_trend[finch]         1064
+#> sigma_trend[warbler]     1257
+#> sigma_trend[thrush]       445
+#> sigma_trend[wren]        1253
+#> sigma_trend[finch]       1011
+#> ar1_trend[warbler]        958
+#> ar1_trend[thrush]         565
+#> ar1_trend[wren]           867
+#> ar1_trend[finch]          794
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential

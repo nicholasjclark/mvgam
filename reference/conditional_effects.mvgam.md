@@ -212,7 +212,7 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 12 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The effect of x on the expected count, with the observations
@@ -231,7 +231,7 @@ mod_sigma <- mvgam(bf(y ~ 1, sigma ~ weather),
                    trend_formula = ~ s(x, k = 5) + AR(p = 1),
                    data = gaus, family = gaussian(),
                    chains = 2, silent = 2)
-#> Warning: 125 of 2000 (6.0%) transitions ended with a divergence.
+#> Warning: 157 of 2000 (8.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 2 of 2 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.
@@ -242,7 +242,7 @@ conditional_effects(mod_sigma, effects = "weather", dpar = "sigma")
 marginaleffects::avg_slopes(mod, variables = "x", type = "expected")
 #> 
 #>  Estimate 2.5 % 97.5 %
-#>      -1.1 -2.07 -0.346
+#>     -1.07 -1.99 -0.264
 #> 
 #> Term: x
 #> Type: expected

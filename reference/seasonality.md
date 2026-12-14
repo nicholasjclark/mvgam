@@ -218,7 +218,7 @@ summary(s)$change
 #> # A tibble: 1 × 13
 #>   series period from_cycle to_cycle ratio_Q50 ratio_Q2.5 ratio_Q97.5 prob_larger
 #>   <chr>  <chr>       <int>    <int>     <dbl>      <dbl>       <dbl>       <dbl>
-#> 1 serie… season          1       12      1.10      0.898        1.47        0.82
+#> 1 serie… season          1       12      1.10      0.897        1.49       0.824
 #> # ℹ 5 more variables: shift_Q50 <dbl>, shift_Q2.5 <dbl>, shift_Q97.5 <dbl>,
 #> #   prob_earlier <dbl>, prob_later <dbl>
 

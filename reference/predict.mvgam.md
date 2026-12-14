@@ -294,40 +294,40 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 12 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Predicted counts with their 95% intervals
 head(predict(mod))
 #>      Estimate Est.Error Q2.5 Q97.5
-#> [1,]   2.1700  1.524225    0     6
-#> [2,]  12.3215  4.291310    5    22
-#> [3,]   8.3190  3.206615    3    15
-#> [4,]   8.8965  3.503416    3    16
-#> [5,]   4.6010  2.307913    1    10
-#> [6,]   6.5495  3.211184    2    14
+#> [1,]   2.2015  1.581818    0     6
+#> [2,]  12.5145  4.401645    5    22
+#> [3,]   8.3395  3.203650    3    15
+#> [4,]   8.8695  3.412080    3    16
+#> [5,]   4.7040  2.396926    1    10
+#> [6,]   6.4740  3.078484    2    13
 
 # The same fit on the link scale, as an expected count and as the
 # variance of a count. A Poisson's variance equals its mean.
 head(predict(mod, type = "link"))
-#>      Estimate Est.Error     Q2.5    Q97.5
-#> [1,] 0.748406 0.2195374 0.317843 1.186333
-#> [2,] 2.490985 0.1891855 2.114678 2.860481
-#> [3,] 2.097308 0.1663470 1.765641 2.418538
-#> [4,] 2.163588 0.1890718 1.809918 2.540812
-#> [5,] 1.491088 0.2386686 1.003977 1.944141
-#> [6,] 1.840476 0.2766517 1.308833 2.387515
+#>       Estimate Est.Error      Q2.5    Q97.5
+#> [1,] 0.7501656 0.2294577 0.2936153 1.185599
+#> [2,] 2.5057140 0.1846932 2.1485081 2.871075
+#> [3,] 2.1030144 0.1662572 1.7892277 2.426310
+#> [4,] 2.1668184 0.1841560 1.8252153 2.534984
+#> [5,] 1.5059877 0.2323226 1.0544402 1.969670
+#> [6,] 1.8317371 0.2662894 1.3028088 2.336794
 head(cbind(
   expected = predict(mod, type = "expected")[, "Estimate"],
   variance = predict(mod, type = "variance")[, "Estimate"]
 ))
 #>       expected  variance
-#> [1,]  2.165382  2.165382
-#> [2,] 12.290051 12.290051
-#> [3,]  8.256570  8.256570
-#> [4,]  8.861353  8.861353
-#> [5,]  4.568227  4.568227
-#> [6,]  6.546920  6.546920
+#> [1,]  2.173972  2.173972
+#> [2,] 12.466531 12.466531
+#> [3,]  8.305809  8.305809
+#> [4,]  8.881933  8.881933
+#> [5,]  4.632803  4.632803
+#> [6,]  6.469381  6.469381
 
 # `summary = FALSE` returns the draws, one row per draw
 dim(predict(mod, summary = FALSE))
