@@ -97,8 +97,25 @@ test_that("a group switches a check to its grouped variant", {
   valid <- sub("^ppc_", "", bayesplot::available_ppc(""))
   expect_identical(grouped_ppc_type("dens_overlay", valid),
                    "dens_overlay_grouped")
-  expect_identical(grouped_ppc_type("rootogram", valid), "rootogram_grouped")
   expect_identical(grouped_ppc_type("ribbon_grouped", valid), "ribbon_grouped")
+  # bayesplot before 1.16.0 has no grouped rootogram. A grouped count
+  # check then draws bars. The ppd module has neither.
+  with_rootogram <- union(valid, c("rootogram", "rootogram_grouped"))
+  before_1_16 <- setdiff(with_rootogram, "rootogram_grouped")
+  ppd_types <- sub("^ppd_", "", bayesplot::available_ppd(""))
+  counts <- brms::brmsfamily("poisson")
+  expect_identical(default_ppc_type(counts, with_rootogram, grouped = TRUE),
+                   "rootogram")
+  expect_identical(default_ppc_type(counts, before_1_16, grouped = TRUE),
+                   "bars")
+  expect_identical(default_ppc_type(counts, before_1_16, grouped = FALSE),
+                   "rootogram")
+  expect_identical(default_ppc_type(counts, ppd_types, grouped = TRUE),
+                   "freqpoly")
+  expect_identical(
+    default_ppc_type(brms::brmsfamily("gaussian"), valid, grouped = FALSE),
+    "dens_overlay"
+  )
   expect_identical(grouped_ppc_type("fit_stat", valid, exempt = "fit_stat"),
                    "fit_stat")
   expect_identical(

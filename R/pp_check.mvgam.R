@@ -282,20 +282,6 @@ pp_check.mvgam <- function(
   if (!is.null(fan)) return(fan)
   resolve_resp(object, resp)
 
-  # A density overlay of a discrete response draws smooth curves that
-  # ripple between the integers. Bars show the share of each value of a
-  # binary or ordinal response. A rootogram compares the frequency of
-  # each count.
-  if (type_missing && is.null(mv_cat)) {
-    fam <- model_families(object, resp)
-    if (identical(resolve_family_name(fam), "bernoulli") ||
-          is_ordinal_family(fam)) {
-      type <- "bars"
-    } else if (identical(fam$type, "int")) {
-      type <- "rootogram"
-    }
-  }
-
   valid_types <- sub(
     "^pp[cd]_", "",
     if (prefix == "ppc") {
@@ -304,6 +290,11 @@ pp_check.mvgam <- function(
       bayesplot::available_ppd("")
     }
   )
+
+  if (type_missing && is.null(mv_cat)) {
+    type <- default_ppc_type(model_families(object, resp), valid_types,
+                             grouped = !is.null(group))
+  }
   if (!type %in% valid_types) {
     stop(insight::format_error(c(
       paste0("'type' must be a valid '", prefix, "' type."),
@@ -819,6 +810,39 @@ pp_check_mv_category <- function(object, newdata) {
 }
 
 
+
+#' The check type `pp_check()` draws when the caller names none
+#'
+#' A density overlay of a discrete response draws smooth curves that
+#' ripple between the integers. Bars show the share of each value of a
+#' binary or ordinal response. A rootogram compares the frequency of
+#' each count. The first preferred type that the installed bayesplot
+#' offers for this prefix wins. A grouped check needs the type's
+#' `_grouped` variant. bayesplot added `ppc_rootogram_grouped()` in
+#' 1.16.0. The `ppd_` module offers neither bars nor a rootogram.
+#'
+#' @param fam The response's family
+#' @param valid_types The types this prefix offers
+#' @param grouped Whether the caller passed a `group`
+#' @return The type to draw, before its `_grouped` suffix
+#' @noRd
+default_ppc_type <- function(fam, valid_types, grouped) {
+  checkmate::assert_character(valid_types, min.len = 1L)
+  checkmate::assert_flag(grouped)
+  preferred <- if (identical(resolve_family_name(fam), "bernoulli") ||
+                     is_ordinal_family(fam)) {
+    "bars"
+  } else if (identical(fam$type, "int")) {
+    c("rootogram", "bars")
+  } else {
+    character(0L)
+  }
+  # Both bayesplot modules offer the frequency polygon with a grouped
+  # variant. Every response falls back to it.
+  candidates <- c(preferred, "dens_overlay", "freqpoly")
+  needed <- if (grouped) paste0(candidates, "_grouped") else candidates
+  candidates[needed %in% valid_types][1L]
+}
 
 #' The type that draws a `group` as one panel per group
 #'
