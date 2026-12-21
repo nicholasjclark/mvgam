@@ -651,7 +651,7 @@ test_that("loadings_prior features + distances kernel emits kernel rows", {
 # Phase D: closure-unit + mv-custom family rendering
 # ---------------------------------------------------------------
 
-make_occ_prefit <- function() {
+make_occ_prefit <- function(formula = bf(y ~ elev, p ~ tod)) {
   set.seed(1L)
   d <- data.frame(
     series = factor(rep(seq_len(8), each = 4)),
@@ -662,7 +662,7 @@ make_occ_prefit <- function() {
     tod = stats::runif(32)
   )
   mvgam(
-    formula = bf(y ~ elev, p ~ tod),
+    formula = formula,
     data = d, family = occ(),
     run_model = FALSE, silent = 2, validate = FALSE
   )
@@ -798,7 +798,13 @@ test_that("how_to_cite cites each family a model has", {
   expect_false("royle_nmix_2004" %in% rn)
   expect_true("neyman_type_a_1939" %in%
                 cited(make_nmix_prefit("poisson_poisson")))
-  expect_true("mackenzie_occu_2002" %in% cited(make_occ_prefit()))
+  occ_linear <- cited(make_occ_prefit())
+  expect_true("mackenzie_occu_2002" %in% occ_linear)
+  # A smooth in either formula of an imperfect-detection model cites
+  # the OccuGAMs paper. Linear terms alone do not.
+  expect_false("sassen_occugam_2026" %in% occ_linear)
+  expect_true("sassen_occugam_2026" %in%
+                cited(make_occ_prefit(bf(y ~ elev, p ~ s(tod, k = 4)))))
   expect_false("jorgensen_tweedie" %in% cited(base_prefit()))
   set.seed(2L)
   d <- data.frame(time = 1:30, amount = rgamma(30, 2, 1),

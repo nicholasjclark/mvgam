@@ -2,7 +2,7 @@
 title: "Occupancy models with mvgam"
 author: "Nicholas J Clark"
 description: "Fit multi-season occupancy models in R with mvgam for species detected imperfectly, with covariates on occupancy and detection."
-date: "2026-11-27"
+date: "2026-12-22"
 output:
   rmarkdown::html_document:
     toc: yes
@@ -206,7 +206,11 @@ probability. `trend_formula = ~ AR()` adds the regional AR(1) process
 to logit occupancy. Setting `multi_season = TRUE` in `occ()` tells
 `mvgam` that each combination of site and season is its own closure
 unit (i.e. occupancy can change between seasons but not between visits
-within a season):
+within a season). `s(forest, k = 5)` lets occupancy level off as
+forest cover rises rather than forcing a straight line on the logit
+scale. In simulations, smooths recovered curved responses of
+occupancy and abundance more accurately than polynomials did (Sassen
+et al. [2026](https://doi.org/10.1111/2041-210x.70252)):
 
 
 ``` r
@@ -523,7 +527,7 @@ Every other parameter takes an improper flat prior on its support.
 
 ### Implementation
 
-Fitted with mvgam 2.0.0 (brms 2.23.0; Stan 2.38.0 via cmdstanr). Hamiltonian Monte Carlo: 4 chains, 1000 warmup + 1000 sampling iterations per chain.
+Fitted with mvgam 2.0.0.9001 (brms 2.23.0; Stan 2.38.0 via cmdstanr). Hamiltonian Monte Carlo: 4 chains, 1000 warmup + 1000 sampling iterations per chain.
 
 ```
 mvgam(
@@ -585,3 +589,8 @@ MacKenzie DI, Nichols JD, Lachman GB, Droege S, Royle JA and
 Langtimm CA (2002). Estimating site occupancy rates when detection
 probabilities are less than one. *Ecology* 83(8), 2248-2255.
 [doi:10.1890/0012-9658(2002)083[2248:ESORWD]2.0.CO;2](https://doi.org/10.1890/0012-9658(2002)083%5B2248:ESORWD%5D2.0.CO;2)
+
+Sassen JM, Amir Z, Clark N and Luskin MS (2026). OccuGAMs:
+Non-linear occupancy and abundance modelling with imperfect detection.
+*Methods in Ecology and Evolution* 17(3), 929-946.
+[doi:10.1111/2041-210x.70252](https://doi.org/10.1111/2041-210x.70252)

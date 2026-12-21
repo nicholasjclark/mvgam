@@ -927,6 +927,33 @@ reference_db <- function() {
         sep = "\n"
       )
     ),
+    sassen_occugam_2026 = list(
+      text = paste0(
+        "Sassen JM, Amir Z, Clark N and Luskin MS (2026). OccuGAMs: ",
+        "Non-linear occupancy and abundance modelling with imperfect ",
+        "detection. Methods in Ecology and Evolution, 17(3), 929-946. ",
+        "https://doi.org/10.1111/2041-210x.70252"
+      ),
+      bibtex = paste(
+        "@article{sassen2026occugams,",
+        paste0(
+          "  title = {{OccuGAMs}: Non-linear occupancy and abundance ",
+          "modelling with imperfect detection},"
+        ),
+        paste0(
+          "  author = {Sassen, Johannes Maria and Amir, Zachary and ",
+          "Clark, Nicholas and Luskin, Matthew Scott},"
+        ),
+        "  journal = {Methods in Ecology and Evolution},",
+        "  volume = {17},",
+        "  number = {3},",
+        "  pages = {929--946},",
+        "  year = {2026},",
+        "  doi = {10.1111/2041-210x.70252}",
+        "}",
+        sep = "\n"
+      )
+    ),
     royle_dorazio_2008 = list(
       text = paste0(
         "Royle JA and Dorazio RM (2008). Hierarchical Modeling and Inference ",
@@ -1503,6 +1530,15 @@ how_to_cite.mvgam <- function(object, ...) {
         "mackenzie_occu_2002",
         "royle_dorazio_2008"
       )
+    ),
+    list(
+      detect = any_family(is_closure_unit_family) &&
+        length(mvgam_smooth_terms(object)) > 0L,
+      text = paste0(
+        " Non-linear effects in the imperfect-detection model were",
+        " estimated with penalised smooths (Sassen et al. 2026)."
+      ),
+      refs = "sassen_occugam_2026"
     ),
     list(
       detect = any_family(is_multi_season_family),

@@ -168,6 +168,11 @@ from repeated presence-absence data or point counts.
 \emph{Ecology}, 84, 777-790.
 \doi{10.1890/0012-9658(2003)084[0777:EAFRPA]2.0.CO;2}
 
+Sassen, J. M., Amir, Z., Clark, N. and Luskin, M. S. (2026).
+OccuGAMs: Non-linear occupancy and abundance modelling with
+imperfect detection. \emph{Methods in Ecology and Evolution}, 17,
+929-946. \doi{10.1111/2041-210x.70252}
+
 Neyman, J. (1939). On a new class of "contagious" distributions,
 applicable in entomology and bacteriology. \emph{Annals of
 Mathematical Statistics}, 10, 35-57.

@@ -2600,6 +2600,11 @@ build_closure_unit_arrays <- function(data,
 #'   *Ecology*, 84, 777-790.
 #'   \doi{10.1890/0012-9658(2003)084[0777:EAFRPA]2.0.CO;2}
 #'
+#' Sassen, J. M., Amir, Z., Clark, N. and Luskin, M. S. (2026).
+#'   OccuGAMs: Non-linear occupancy and abundance modelling with
+#'   imperfect detection. *Methods in Ecology and Evolution*, 17,
+#'   929-946. \doi{10.1111/2041-210x.70252}
+#'
 #' Neyman, J. (1939). On a new class of "contagious" distributions,
 #'   applicable in entomology and bacteriology. *Annals of
 #'   Mathematical Statistics*, 10, 35-57.
@@ -2726,6 +2731,11 @@ nmix <- function(type = c("poisson_binomial", "royle_nichols",
 #'
 #' Royle, J. A. and Dorazio, R. M. (2008). *Hierarchical Modeling
 #'   and Inference in Ecology*. Academic Press.
+#'
+#' Sassen, J. M., Amir, Z., Clark, N. and Luskin, M. S. (2026).
+#'   OccuGAMs: Non-linear occupancy and abundance modelling with
+#'   imperfect detection. *Methods in Ecology and Evolution*, 17,
+#'   929-946. \doi{10.1111/2041-210x.70252}
 #'
 #' @examples
 #' \dontrun{

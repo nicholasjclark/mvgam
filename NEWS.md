@@ -4,6 +4,7 @@
 * The observation formula takes `rate()`, scaling a count's mean by an exposure
 * `negbinomial2` draws take brms's size `1 / sigma`. Its log-likelihood, residuals and truncated mean run too
 * Predictions and log-likelihoods accept a row whose response and addition term (`se()`, `trials()`, `rate()`, `weights()`) are both missing, returning `NA` draws there
+* `how_to_cite()` cites Sassen et al. (2026) for an `nmix()` or `occ()` model with smooths
 * Predictions and forecasts work for a `by = lv_axis()` trend whose loadings `trend_map` fixes (thanks to @GilmourR #131)
 * `AR()` factor models with estimated loadings fit with `backend = "rstan"` (thanks to @kletts #130)
 * mvgam requires brms 2.22.0 or later. The declared minimum of 2.21.0 could not build mvgam models
