@@ -134,7 +134,7 @@ Other trend models:
 \code{\link{ZMVN}()},
 \code{\link{list_trend_types}()},
 \code{\link{lv_axis}()},
-\code{\link{print.mvgam_trend}()}
+\code{\link{trend_constructors}}
 }
 \author{
 Nicholas J Clark

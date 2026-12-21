@@ -1323,6 +1323,7 @@ eval_trend_constructor <- function(trend_call, formula_env) {
 
 #' @param x An `mvgam_trend` object.
 #' @param ... Unused.
+#' @name trend_constructors
 #' @rdname trend_constructors
 #' @export
 print.mvgam_trend <- function(x, ...) {

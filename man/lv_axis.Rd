@@ -122,6 +122,6 @@ Other trend models:
 \code{\link{PW}()},
 \code{\link{ZMVN}()},
 \code{\link{list_trend_types}()},
-\code{\link{print.mvgam_trend}()}
+\code{\link{trend_constructors}}
 }
 \concept{trend models}

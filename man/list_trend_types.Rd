@@ -18,6 +18,6 @@ Other trend models:
 \code{\link{PW}()},
 \code{\link{ZMVN}()},
 \code{\link{lv_axis}()},
-\code{\link{print.mvgam_trend}()}
+\code{\link{trend_constructors}}
 }
 \concept{trend models}
