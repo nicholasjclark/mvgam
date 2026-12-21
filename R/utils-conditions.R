@@ -154,6 +154,27 @@ without_brms_fit_advisories <- function(expr) {
 }
 
 
+#' Evaluate a brms call on the training frame without its notice of
+#' missing rows
+#'
+#' brms leaves a row with a missing value out of the frame it models.
+#' It warns "Rows containing NAs were excluded from the model."
+#' `validate_model_columns()` refuses a missing covariate before brms
+#' sees the frame. The rows brms leaves out are those whose response
+#' is missing. A latent trend still covers them. A model without one
+#' leaves them out, as its documentation says. The notice tells the
+#' user nothing they did not write. Every other warning still shows.
+#'
+#' @param expr A call into brms on the training frame
+#' @return The value of `expr`
+#' @noRd
+without_missing_row_notice <- function(expr) {
+  without_warnings_matching(
+    expr, "Rows containing NAs were excluded from the model.", fixed = TRUE
+  )
+}
+
+
 #' The brms terms of a formula, without brms's fit-time advisories
 #'
 #' @param formula What `brms::brmsterms()` takes

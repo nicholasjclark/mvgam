@@ -125,8 +125,6 @@ wide$ya <- 0.5 + 0.6 * wide$xa + 0.3 * wide$z + latent[, 2L] +
   rnorm(n_time, 0, 0.3)
 wide$xa[sort(sample(n_time, 8L))] <- NA
 
-na_notice <- "Rows containing NAs"
-
 models <- list(
   A = list(formula = y ~ mo(dose) + mo(dose):z + mo(dose):hab +
              (mo(dose) | site),
@@ -152,18 +150,9 @@ models <- list(
 )
 frames <- list(D = wide)
 
-# C and E drop rows, those where `yc` is missing
 build <- function(name, ...) {
-  call <- function() {
-    do.call(mvgam, c(models[[name]],
-                     list(data = frames[[name]] %||% dat, silent = 2, ...)))
-  }
-  if (name %in% c("C", "E")) {
-    expect_warning(out <- call(), na_notice)
-  } else {
-    out <- call()
-  }
-  out
+  do.call(mvgam, c(models[[name]],
+                   list(data = frames[[name]] %||% dat, silent = 2, ...)))
 }
 
 prefits <- lapply(stats::setNames(nm = names(models)), build,

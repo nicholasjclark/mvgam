@@ -905,14 +905,6 @@ axis_frames <- function() {
   )
 }
 
-# The message a cell is expected to produce, named so that any other
-# warning still reaches the test rather than being swept up with it.
-# A response carrying `NA` makes brms report the rows it drops, once
-# per arm, which is what the gappy cells exercise.
-axis_expected_warnings <- function() {
-  "Rows containing NAs"
-}
-
 # The multivariate formula the wide frames are read with. Each arm
 # carries an intercept alone, for the reason `axis_prefit()` gives:
 # several cells put `env` on the trend side, and the same covariate on
@@ -1223,15 +1215,7 @@ check_axis_cells <- function(cells, validate = FALSE) {
       next
     }
 
-    sd <- withCallingHandlers(
-      axis_prefit(frame, cell$trend, cell$route, validate),
-      warning = function(w) {
-        if (any(vapply(axis_expected_warnings(), grepl,
-                       logical(1L), conditionMessage(w)))) {
-          invokeRestart("muffleWarning")
-        }
-      }
-    )
+    sd <- axis_prefit(frame, cell$trend, cell$route, validate)
     expect_axes_sound(sd, resp, cell$label, frame, cell$frame)
     expect_postfit_sound(sd, resp, cell$label, frame, cell$frame)
     expect_postfit_refuses(sd, cell$label, frame, cell$frame)
@@ -1264,15 +1248,7 @@ test_that("a model with no trend records its axes", {
   # a last observation: its series stop at 14, 15 and 12, while all
   # three have a row at 15.
   frame <- axis_frames()[["ragged"]]
-  prefit <- withCallingHandlers(
-    axis_prefit(frame, NULL, "uni"),
-    warning = function(w) {
-      if (any(vapply(axis_expected_warnings(), grepl,
-                     logical(1L), conditionMessage(w)))) {
-        invokeRestart("muffleWarning")
-      }
-    }
-  )
+  prefit <- axis_prefit(frame, NULL, "uni")
 
   axes <- prefit$trend_metadata$axes
   expect_false(is.null(axes), label = "trendless records its axes")
@@ -1485,15 +1461,7 @@ test_that("a frame the fit has never seen lands on the right cells", {
     nm <- cell$nm
     lab <- paste(nm, cell$route)
     frame <- frames[[nm]]
-    prefit <- withCallingHandlers(
-      axis_prefit(frame, cell$spec, cell$route),
-      warning = function(w) {
-        if (any(vapply(axis_expected_warnings(), grepl,
-                       logical(1L), conditionMessage(w)))) {
-          invokeRestart("muffleWarning")
-        }
-      }
-    )
+    prefit <- axis_prefit(frame, cell$spec, cell$route)
     levels_expected <- frame_axis_labels(nm) %||%
       c("zebra", "apple", "mango")
     training <- mvgam:::build_training_arms(prefit, levels_expected)

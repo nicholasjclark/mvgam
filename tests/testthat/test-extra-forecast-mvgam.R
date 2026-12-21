@@ -83,13 +83,9 @@ test_that("the step check names the grid, not an observation", {
   set.seed(12L)
   d <- data.frame(time = 1:40, series = factor("s1"),
                   y = c(rnorm(30), rep(NA, 10)))
-  # The padding rows leave the likelihood, and brms says so.
-  expect_warning(
-    prefit <- mvgam(y ~ 1, trend_formula = ~ AR(p = 1), data = d,
-                    family = gaussian(), run_model = FALSE, silent = 2,
-                    validate = FALSE),
-    "Rows containing NAs were excluded"
-  )
+  prefit <- mvgam(y ~ 1, trend_formula = ~ AR(p = 1), data = d,
+                  family = gaussian(), run_model = FALSE, silent = 2,
+                  validate = FALSE)
   err <- conditionMessage(expect_error(
     mvgam:::assert_forecast_times_steppable(list(s1 = 31), prefit)
   ))
@@ -122,13 +118,10 @@ test_that("a wide frame padded at the end is stepped from its grid", {
   set.seed(13L)
   d <- data.frame(time = 1:12,
                   y1 = c(rnorm(10), NA, NA), y2 = c(rnorm(10), NA, NA))
-  expect_warning(
-    prefit <- mvgam(
-      brms::bf(brms::mvbind(y1, y2) ~ 1) + brms::set_rescor(FALSE),
-      trend_formula = ~ AR(p = 1), data = d, family = gaussian(),
-      run_model = FALSE, silent = 2, validate = FALSE
-    ),
-    "Rows containing NAs were excluded"
+  prefit <- mvgam(
+    brms::bf(brms::mvbind(y1, y2) ~ 1) + brms::set_rescor(FALSE),
+    trend_formula = ~ AR(p = 1), data = d, family = gaussian(),
+    run_model = FALSE, silent = 2, validate = FALSE
   )
   series_levels <- mvgam:::fitted_series_levels(prefit)
   training <- mvgam:::build_training_arms(prefit, series_levels)

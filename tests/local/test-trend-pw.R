@@ -177,18 +177,11 @@ test_that("the changepoints ignore occasions carrying no response", {
 
   for (h in c(1L, 5L, 25L)) {
     padded <- rbind(dat, make_future(h))
-    # brms reports the padding rows it drops from the observation
-    # likelihood, which is the frame doing what it was built to do.
-    # Asserted rather than muffled, so the day it stops arriving is
-    # the day this block says so.
-    expect_warning(
-      grown <- mvgam(
-        formula = obs_formula,
-        trend_formula = ~ PW(n_changepoints = n_change),
-        data = padded, family = poisson(), run_model = FALSE,
-        silent = 2
-      ),
-      "Rows containing NAs"
+    grown <- mvgam(
+      formula = obs_formula,
+      trend_formula = ~ PW(n_changepoints = n_change),
+      data = padded, family = poisson(), run_model = FALSE,
+      silent = 2
     )
     sd_grown <- grown$standata
     # The grid did grow, so the two frames differ where it counts.

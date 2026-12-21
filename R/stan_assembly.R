@@ -389,12 +389,16 @@ generate_base_stancode_with_stanvars <- function(obs_setup, trend_stanvars) {
 #' an observation model it has already prepared. Through the generic
 #' they would return to those methods and recurse.
 #'
+#' Each call receives the training frame. It runs without brms's
+#' notice of the rows a missing response leaves out.
+#'
 #' @param which `"stancode"` or `"standata"`
 #' @return brms's default method of that generic
 #' @noRd
 brms_generator <- function(which) {
-  utils::getS3method(match.arg(which, c("stancode", "standata")),
-                     "default", envir = asNamespace("brms"))
+  generator <- utils::getS3method(match.arg(which, c("stancode", "standata")),
+                                  "default", envir = asNamespace("brms"))
+  function(...) without_missing_row_notice(generator(...))
 }
 
 #' Trend stanvars for one model

@@ -758,11 +758,7 @@ build_mvgam_kfold <- function(pointwise, pointwise_psis = NULL,
 #'
 #' Every cross-validation method here holds a fold out by setting its
 #' response to `NA`. Deleting the rows would move the trend grid off
-#' the parent's. brms warns whenever it drops rows whose response is
-#' missing. Those rows are the fold, which the method masked itself,
-#' and the notice names nothing the caller can act on. The handler
-#' muffles that one warning by its text. Every other warning from the
-#' refit reaches the caller.
+#' the parent's.
 #'
 #' A refit runs one verbosity level below the calling method. Its
 #' sampler prints no iteration lines (`refresh = 0`, as brms sets for
@@ -776,9 +772,6 @@ build_mvgam_kfold <- function(pointwise, pointwise_psis = NULL,
 #' @return The refitted model.
 #' @noRd
 refit_on_held_out <- function(object, train_data, silent = 1L) {
-  without_warnings_matching(
-    update(object, newdata = train_data,
-           silent = min(silent + 1L, 2L), refresh = 0),
-    "Rows containing NAs", fixed = TRUE
-  )
+  update(object, newdata = train_data,
+         silent = min(silent + 1L, 2L), refresh = 0)
 }

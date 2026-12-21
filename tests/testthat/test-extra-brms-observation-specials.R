@@ -101,7 +101,8 @@ test_that("a response named with an underscore or a dot builds a trend model", {
   wide$my_count[c(3L, 9L)] <- NA
   arms <- brms::bf(my_count ~ x, family = poisson()) +
     brms::bf(mass.kg ~ x, family = gaussian()) + brms::set_rescor(FALSE)
-  # brms notes the gaps once; that notice is the only one expected.
+  # The gaps stay on the trend's grid. brms's notice that it left them
+  # out of its frame tells the user nothing, and no other warning is due.
   seen <- character(0L)
   fit <- withCallingHandlers(
     mvgam(arms, trend_formula = ~ AR(), data = wide,
@@ -111,7 +112,7 @@ test_that("a response named with an underscore or a dot builds a trend model", {
       invokeRestart("muffleWarning")
     }
   )
-  expect_identical(seen, "Rows containing NAs were excluded from the model.")
+  expect_identical(seen, character(0L))
   # The series axis holds the keys, and each arm maps the rows its own
   # column was observed at.
   expect_identical(mvgam_axes(fit)$series$levels, c("mycount", "masskg"))

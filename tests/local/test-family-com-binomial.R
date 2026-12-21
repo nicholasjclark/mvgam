@@ -91,10 +91,7 @@ dat$y <- rbinom(nrow(dat), size = dat$n_trials, prob = plogis(eta))
 # Missing responses in both series, one of them a run of two. The fit
 # drops them from the likelihood and the trend carries their states.
 # Every post-fit method then meets rows holding a denominator and no
-# count. Each model built from this frame draws brms's notice that
-# the rows were excluded. This file asserts the notice wherever it
-# arises.
-na_notice <- "Rows containing NAs"
+# count.
 na_rows <- c(7L, 8L, 23L, 61L, 88L)
 dat$y[na_rows] <- NA_integer_
 observed <- !is.na(dat$y)
@@ -117,12 +114,9 @@ sim_truth <- list(
 
 # -- Prefit ------------------------------------------------------------
 
-expect_warning(
-  prefit <- mvgam(
-    formula = obs_formula, trend_formula = ~ AR(p = 1),
-    data = dat, family = com_binomial(), run_model = FALSE, silent = 2
-  ),
-  na_notice
+prefit <- mvgam(
+  formula = obs_formula, trend_formula = ~ AR(p = 1),
+  data = dat, family = com_binomial(), run_model = FALSE, silent = 2
 )
 
 
@@ -153,16 +147,12 @@ test_that("the custom family reaches Stan with its own code and nu", {
 fit <- cached_fit(
   "val_mvgam_com_binomial.rds",
   function() {
-    expect_warning(
-      built <- mvgam(
-        formula = obs_formula, trend_formula = ~ AR(p = 1),
-        data = dat, family = com_binomial(),
-        chains = 2L, iter = 1000L, warmup = 500L,
-        silent = 2, backend = "cmdstanr"
-      ),
-      na_notice
+    mvgam(
+      formula = obs_formula, trend_formula = ~ AR(p = 1),
+      data = dat, family = com_binomial(),
+      chains = 2L, iter = 1000L, warmup = 500L,
+      silent = 2, backend = "cmdstanr"
     )
-    built
   },
   key = sim_truth
 )
@@ -410,26 +400,20 @@ test_that("a user prior reaches the program on every class it fits", {
     list(prior(normal(0, 0.321), class = "ar1_trend"), "0.321")
   )
   for (cs in cases) {
-    expect_warning(
-      built <- SM(mvgam(
-        obs_formula, trend_formula = ~ AR(p = 1), data = dat,
-        family = com_binomial(), prior = cs[[1L]],
-        run_model = FALSE, silent = 2
-      )),
-      na_notice
-    )
+    built <- SM(mvgam(
+      obs_formula, trend_formula = ~ AR(p = 1), data = dat,
+      family = com_binomial(), prior = cs[[1L]],
+      run_model = FALSE, silent = 2
+    ))
     code <- paste(as.character(stancode(built)), collapse = "\n")
     expect_true(grepl(cs[[2L]], code, fixed = TRUE))
   }
 
   # `get_prior()` lists the trend's classes among those a user can set
-  expect_warning(
-    gp <- as.data.frame(get_prior(
-      mvgam_formula(obs_formula, trend_formula = ~ AR(p = 1)),
-      data = dat, family = com_binomial()
-    )),
-    na_notice
-  )
+  gp <- as.data.frame(get_prior(
+    mvgam_formula(obs_formula, trend_formula = ~ AR(p = 1)),
+    data = dat, family = com_binomial()
+  ))
   expect_true(all(c("sigma_trend", "ar1_trend") %in% gp$class))
   # brms gives a parameter named `nu` a positive-only default. The
   # modelled `nu` intercept takes the prior the program uses.

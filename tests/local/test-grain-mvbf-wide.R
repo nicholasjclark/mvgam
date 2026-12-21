@@ -131,14 +131,11 @@ built <- with_warnings(mvgam(
 prefit <- built$value
 
 
-test_that("the dropped occasions are reported once for the frame", {
-  # brms drops a row whose response is missing and says so once for
-  # the frame. Building a model runs the code generator more than once
-  # over the same frame. A notice per internal pass repeats it. A
-  # missing notice drops rows from the likelihood in silence.
-  na_notice <- grep("Rows containing NAs", built$warnings, value = TRUE)
-  expect_length(na_notice, 1L)
-  expect_identical(setdiff(built$warnings, na_notice), character(0))
+test_that("a build over missing occasions raises no warning", {
+  # The trend carries an occasion whose response is missing. brms's
+  # notice that it left the row out of its own frame is dropped, and
+  # nothing else is raised.
+  expect_identical(built$warnings, character(0))
 })
 
 

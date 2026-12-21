@@ -179,29 +179,14 @@ prefit_by_lv <- built_by_lv$value
 prefit_plain <- built_plain$value
 
 
-test_that("the dropped rows are reported once per build", {
+test_that("a build over padded rows raises no warning", {
   # mvgam refuses a panel whose series cover different occasions and
-  # asks for the short ones to be padded with `NA`. brms then drops
-  # those rows from the likelihood and says so. The notice is correct
-  # and a user needs it, so it is asserted rather than silenced.
-  #
-  # The count is the claim, not the presence. Assembling a model runs
-  # brms's code generator more than once over the same frame, and a
-  # notice raised once per internal pass rather than once per call is
-  # a defect this package has had before. A notice that stops being
-  # raised at all is worse: rows would leave the likelihood in
-  # silence.
-  na_notice <- function(w) grep("Rows containing NAs", w, value = TRUE)
-  expect_length(na_notice(built_by_lv$warnings), 1L)
-  expect_length(na_notice(built_plain$warnings), 1L)
-
-  # And nothing else was raised. Without this, a new and unrelated
-  # warning would sit unexamined beside the expected one.
+  # asks for the short ones to be padded with `NA`. The trend carries
+  # those rows. brms's notice that it left them out of its own frame is
+  # dropped. Nothing else is raised either: a new and unrelated warning
+  # would otherwise sit here unexamined.
   for (built in list(built_by_lv, built_plain)) {
-    expect_identical(
-      setdiff(built$warnings, na_notice(built$warnings)),
-      character(0)
-    )
+    expect_identical(built$warnings, character(0))
   }
 })
 
@@ -1080,14 +1065,8 @@ test_that("a refit rebuilds the model that was fitted", {
   # The claim is a refit that builds the same model, and it is
   # asserted on the program. A call that names `n_lv` proves nothing.
   # `run_model = FALSE` builds the program and its data without
-  # sampling. The frame's missing responses draw brms's notice, which
-  # this file asserts wherever it arises.
-  expect_warning(
-    refit <- update(
-      fit, newdata = fit$data, run_model = FALSE
-    ),
-    "Rows containing NAs"
-  )
+  # sampling.
+  refit <- update(fit, newdata = fit$data, run_model = FALSE)
   parent_sd <- standata(fit)
   refit_sd <- standata(refit)
   # Compared by value: the two paths agree on the count while

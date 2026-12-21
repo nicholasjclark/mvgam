@@ -2135,9 +2135,9 @@ get_prior.mvgam_formula <- function(object, data, family = gaussian(),
   injected <- inject_obs_zero_placeholder(formula, data, prior = NULL)
   # brms applies `family` to every response that names none, as the
   # fit does.
-  obs_priors <- brms::get_prior(formula = injected$formula,
-                                data = injected$data,
-                                family = family, ...)
+  obs_priors <- without_missing_row_notice(brms::get_prior(
+    formula = injected$formula, data = injected$data, family = family, ...
+  ))
   obs_priors <- overlay_family_default_priors(obs_priors, formula, family)
   obs_priors <- hide_obs_placeholder_prior(obs_priors)
 

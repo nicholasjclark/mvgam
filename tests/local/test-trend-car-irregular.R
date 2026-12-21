@@ -1119,15 +1119,13 @@ cor_fit <- local({
   function() {
     if (!is.null(cached)) return(cached)
     cached <<- cached_fit("val_mvgam_car_correlated.rds", function() {
-      # The frame holds two missing responses, and the fit says so
-      caught <- with_warnings(mvgam(
+      # The frame holds two missing responses
+      mvgam(
         formula = y ~ 1, trend_formula = ~ CAR(cor = TRUE),
         data = cor_sim()$data, family = poisson(),
         chains = 2L, iter = 1000L, warmup = 500L,
         silent = 2, backend = "cmdstanr"
-      ))
-      stopifnot(all(grepl("Rows containing NAs", caught$warnings)))
-      caught$value
+      )
     }, key = cor_sim()[c("times", "phi", "sigma", "cor_instant")])
     cached
   }
@@ -1319,10 +1317,7 @@ test_that("series at their own times are the NA-padded model", {
 
   car <- mvgam_formula(y ~ 1, trend_formula = ~ CAR(cor = TRUE))
   sd_own <- standata(car, data = sim$data, family = poisson())
-  caught <- with_warnings(standata(car, data = sim$padded,
-                                   family = poisson()))
-  expect_true(all(grepl("Rows containing NAs", caught$warnings)))
-  sd_pad <- caught$value
+  sd_pad <- standata(car, data = sim$padded, family = poisson())
   # One program, one trend grid and one time unit. The observations
   # are the same cells in the order each frame lists them, and the
   # observation design names its rows by that order.

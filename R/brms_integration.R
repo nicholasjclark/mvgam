@@ -229,7 +229,9 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
   # The mock backend parses the program it writes, with the stanc
   # `parse_backend` names. brms hands its compiler `stan_model_args`
   # alone, which is where the choice travels.
-  mock_setup <- eval_silent(
+  # A row with a missing response stays on the trend's grid. brms's
+  # notice of it is dropped.
+  mock_setup <- without_missing_row_notice(eval_silent(
     do.call(brms::brm, c(
       list(
         formula = formula,
@@ -248,7 +250,7 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
     )),
     type = "message",
     silent = mvgam_quiet()
-  )
+  ))
 
   # Add version metadata to prevent restructure() from calling update()
   # standata() and prepare_predictions() call restructure() which checks version

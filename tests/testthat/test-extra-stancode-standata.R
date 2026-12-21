@@ -1484,15 +1484,7 @@ test_that("standata processes missing data correctly", {
   data <- setup_stan_test_data()$with_missings
   mf <- mvgam_formula(y ~ x, trend_formula = ~ RW())
 
-  # brms reports the rows it drops
-  standata_result <- withCallingHandlers(
-    standata(mf, data = data, family = poisson()),
-    warning = function(w) {
-      if (grepl("Rows containing NAs", conditionMessage(w))) {
-        invokeRestart("muffleWarning")
-      }
-    }
-  )
+  standata_result <- standata(mf, data = data, family = poisson())
 
   # The three missing responses are dropped, and the mapping arrays
   # follow the observed rows
@@ -2610,13 +2602,10 @@ test_that("com_binomial() requires a `trials()` addition term", {
   # rather than to the raw frame, which is what makes NA responses
   # usable with a latent trend.
   dat$y[1:5] <- NA
-  # brms announces the dropped rows; the point of the test is that
-  # `trials` follows them instead of keeping the raw frame's length.
-  expect_warning(
-    sd <- standata(mvgam_formula(bf(y | trials(trials) ~ x)), data = dat,
-                   family = com_binomial()),
-    "Rows containing NAs"
-  )
+  # `trials` follows the observed rows instead of keeping the raw
+  # frame's length.
+  sd <- standata(mvgam_formula(bf(y | trials(trials) ~ x)), data = dat,
+                 family = com_binomial())
   expect_identical(length(sd$trials), sd$N)
   expect_identical(sd$N, 25L)
 })
@@ -2647,17 +2636,7 @@ test_that("multi-response fits with NA preserve per-response valid rows", {
        bf(camera  ~ 1, family = bernoulli(link = "logit"))
 
   mf <- mvgam_formula(f, trend_formula = ~ AR(p = 1))
-  # brms emits one "Rows containing NAs were excluded" warning
-  # per bf() arm; mvgam's per-arm expansion call emits more.
-  # All are expected.
-  sd <- withCallingHandlers(
-    standata(mf, data = dat),
-    warning = function(w) {
-      if (grepl("Rows containing NAs", conditionMessage(w))) {
-        invokeRestart("muffleWarning")
-      }
-    }
-  )
+  sd <- standata(mf, data = dat)
 
   # Per-response N_<resp> should equal that response's own
   # non-NA row count, NOT the listwise intersection.
@@ -2673,14 +2652,8 @@ test_that("multi-response fits with NA preserve per-response valid rows", {
   }
 
   # summary() reports each response's count after the row count
-  prefit <- withCallingHandlers(
-    mvgam(f, trend_formula = ~ AR(p = 1), data = dat, run_model = FALSE),
-    warning = function(w) {
-      if (grepl("Rows containing NAs", conditionMessage(w))) {
-        invokeRestart("muffleWarning")
-      }
-    }
-  )
+  prefit <- mvgam(f, trend_formula = ~ AR(p = 1), data = dat,
+                  run_model = FALSE)
   by_resp <- observed_by_response(prefit)
   expect_identical(by_resp, c(count = 18L, biomass = 18L, camera = 16L))
   expect_identical(
@@ -2716,14 +2689,7 @@ test_that("each response keeps its own rows whatever its column is called", {
       bf(z ~ 1),
     trend_formula = ~ AR(p = 1)
   )
-  sd <- withCallingHandlers(
-    standata(mf, data = dat, family = poisson()),
-    warning = function(w) {
-      if (grepl("Rows containing NAs", conditionMessage(w))) {
-        invokeRestart("muffleWarning")
-      }
-    }
-  )
+  sd <- standata(mf, data = dat, family = poisson())
   columns <- c(y1 = "y_1", y2 = "y.2", k = "k", z = "z")
   for (key in names(columns)) {
     expected <- sum(!is.na(dat[[columns[[key]]]]))
@@ -2863,14 +2829,7 @@ test_that("per-arm standata expansion handles smooths, ranef and dpar", {
       bf(camera  ~ x,                       family = bernoulli(link = "logit")),
     trend_formula = ~ AR(p = 1)
   )
-  sd <- withCallingHandlers(
-    standata(mf, data = dat),
-    warning = function(w) {
-      if (grepl("Rows containing NAs", conditionMessage(w))) {
-        invokeRestart("muffleWarning")
-      }
-    }
-  )
+  sd <- standata(mf, data = dat)
   # Every per-response array reaches its expected per-arm length.
   for (r in c("count", "biomass", "camera")) {
     expected <- sum(!is.na(dat[[r]]))
@@ -3009,15 +2968,7 @@ test_that("NA responses shrink the likelihood but not the trend grid", {
     d$y <- case$y
     d$y[c(3L, 17L, 28L, 41L, 55L)] <- NA
     mf <- mvgam_formula(case$formula, trend_formula = ~ AR(p = 1))
-    # brms reports the rows it dropped, once per internal pass.
-    sd <- withCallingHandlers(
-      standata(mf, data = d, family = case$family, backend = "cmdstanr"),
-      warning = function(w) {
-        if (grepl("Rows containing NAs", conditionMessage(w))) {
-          invokeRestart("muffleWarning")
-        }
-      }
-    )
+    sd <- standata(mf, data = d, family = case$family, backend = "cmdstanr")
     # The likelihood sees only observed rows ...
     expect_identical(sd$N, sum(!is.na(d$y)))
     # ... while the trend still spans every timepoint.
@@ -3042,10 +2993,7 @@ test_that("closure-unit families keep their unit arrays over observed visits", {
                                n_sites = 8L, n_visits = 4L, seed = 3L)
   dat <- sim$data_train
   dat$y[seq(2L, nrow(dat), by = 7L)] <- NA_integer_
-  sd <- expect_warning(
-    standata(mvgam_formula(y ~ 1), data = dat, family = occ()),
-    "Rows containing NAs"
-  )
+  sd <- standata(mvgam_formula(y ~ 1), data = dat, family = occ())
   expect_identical(as.integer(sd$N), sum(!is.na(dat$y)))
   expect_identical(sum(sd$n_rep), as.integer(sd$N))
   expect_true(max(sd$visit_idx) <= sd$N)
@@ -3057,10 +3005,8 @@ test_that("closure-unit families keep their unit arrays over observed visits", {
   unit <- paste(dat$series, dat$time)
   blanked <- dat
   blanked$y[unit == unique(unit)[2L]] <- NA_integer_
-  sd_dropped <- expect_warning(
-    standata(mvgam_formula(y ~ 1), data = blanked, family = occ()),
-    "Rows containing NAs"
-  )
+  sd_dropped <- standata(mvgam_formula(y ~ 1), data = blanked,
+                         family = occ())
   expect_identical(as.integer(sd_dropped$N_unit),
                    as.integer(sd$N_unit) - 1L)
   expect_identical(sum(sd_dropped$n_rep), as.integer(sd_dropped$N))

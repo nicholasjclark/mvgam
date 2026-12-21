@@ -734,17 +734,9 @@ gappy_fits <- local({
     # clustered, so no unit loses all of its visits.
     gappy$y[seq(2L, nrow(gappy), by = 6L)] <- NA_integer_
     fit <- cached_fit("val_mvgam_occ_visits_gappy.rds", function() {
-      # brms reports the rows it dropped, once per internal pass.
-      withCallingHandlers(
-        mvgam(y ~ 1, data = gappy, family = occ(), chains = 2L,
-              iter = 800L, warmup = 400L, silent = 2, seed = 11L,
-              backend = "cmdstanr"),
-        warning = function(w) {
-          if (grepl("Rows containing NAs", conditionMessage(w))) {
-            invokeRestart("muffleWarning")
-          }
-        }
-      )
+      mvgam(y ~ 1, data = gappy, family = occ(), chains = 2L,
+            iter = 800L, warmup = 400L, silent = 2, seed = 11L,
+            backend = "cmdstanr")
     })
     cached <<- list(gappy = fit, data_gappy = gappy)
     cached
