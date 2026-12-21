@@ -470,7 +470,7 @@ Predictors:
 t &\in \{1, \ldots, 68\} \\
 \mathrm{captures}_{i,t} &\sim \text{Poisson}(\mu_{i,t}) \\
 \log \mu_{i,t} &= \alpha + \mu^{(\eta)}_{i,t} + \eta_{i,t} \\
-\mu^{(\eta)}_{i,t} &= \beta^{(\eta)}_{\mathrm{smintemp\_1}} \mathrm{smintemp\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{sndvi\_ma12\_1}} \mathrm{sndvi\_ma12\_1}_{i,t} + f^{(\eta)}_{\mathrm{mintemp}}(\mathrm{mintemp}_{i,t}) + f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}_{i,t}) \\
+\mu^{(\eta)}_{i,t} &= f^{(\eta)}_{\mathrm{mintemp}}(\mathrm{mintemp}_{i,t}) + f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}_{i,t}) \\
 f^{(\eta)}_{\mathrm{mintemp}}(\mathrm{mintemp}) &= \sum_{m=1}^{K_{\mathrm{mintemp}}} \beta^{(\mathrm{mintemp}, \eta)}_m B_m(\mathrm{mintemp}) \\
 f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}) &= \sum_{m=1}^{K_{\mathrm{ndvi\_ma12}}} \beta^{(\mathrm{ndvi\_ma12}, \eta)}_m B_m(\mathrm{ndvi\_ma12}) \\
 \eta_{i,t} &= \phi_{1} \eta_{i,t-1} + \epsilon^{(\eta)}_{i,t} \\
@@ -485,10 +485,6 @@ where:
 - $`\alpha`$: population intercept
 - $`\eta_{i,t}`$: latent state of series $`i`$ at time $`t`$
 - $`\mu^{(\eta)}_{i,t}`$: trend predictor from ‘trend_formula’
-- $`\beta^{(\eta)}_{\mathrm{smintemp\_1}}`$: population effect of
-  $`\mathrm{smintemp\_1}`$
-- $`\beta^{(\eta)}_{\mathrm{sndvi\_ma12\_1}}`$: population effect of
-  $`\mathrm{sndvi\_ma12\_1}`$
 - $`f^{(\eta)}_{\mathrm{mintemp}}`$: thin plate regression spline in
   $`\mathrm{mintemp}`$, basis size $`K_{\mathrm{mintemp}} = 6`$,
   smoothing SD $`\sigma^{(s, \eta)}_{\mathrm{mintemp}}`$

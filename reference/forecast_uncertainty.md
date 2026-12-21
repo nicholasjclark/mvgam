@@ -302,7 +302,7 @@ mod <- mvgam(
   family  = poisson(),
   chains  = 2, silent = 2
 )
-#> Warning: 33 of 2000 (2.0%) transitions ended with a divergence.
+#> Warning: 33 of 2000 (1.6%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The held-out data given to mvgam() set the forecast horizon

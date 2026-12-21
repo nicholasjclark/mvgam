@@ -190,7 +190,7 @@ mod <- mvgam(
   seed = 1,
   silent = 2
 )
-#> Warning: 24 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 24 of 2000 (1.2%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Amplitude and peak month, first and last complete year

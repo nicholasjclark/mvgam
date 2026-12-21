@@ -138,7 +138,7 @@ fit <- mvgam(
   chains = 2,
   silent = 2
 )
-#> Warning: 6 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 6 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The posterior for `nu` lies above the binomial's value of 1

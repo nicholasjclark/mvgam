@@ -231,7 +231,7 @@ mod <- jsdgam(formula = bf(y ~ series * env, p ~ series + tod_c),
               factor_formula = ~ -1,
               data = simdat$data_train, family = occ(),
               n_lv = 2L, chains = 2, silent = 2)
-#> Warning: 4 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 4 of 2000 (0.2%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Species correlations after the fixed effects

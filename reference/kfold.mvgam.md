@@ -213,7 +213,7 @@ mod <- mvgam(y ~ 1,
               data    = simdat$data_train,
               family  = negbinomial(),
               chains  = 2, seed = 1, silent = 2)
-#> Warning: 14 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 14 of 2000 (0.7%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Neighbouring times share information through the trend. Folds of
@@ -224,13 +224,13 @@ k <- kfold(mod, folds = blocks)
 #> kfold: refitting 4 fold(s) ...
 #> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 171 of 2000 (9.0%) transitions ended with a divergence.
+#> Warning: 171 of 2000 (8.6%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 1 of 2 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 4 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 4 of 2000 (0.2%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 19 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 19 of 2000 (0.9%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 k
 #> mvgam k-fold cross-validation

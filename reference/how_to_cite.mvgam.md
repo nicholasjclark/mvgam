@@ -70,7 +70,7 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # A methods paragraph naming the Poisson family and the AR(1) trend,

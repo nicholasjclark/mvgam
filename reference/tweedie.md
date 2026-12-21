@@ -120,7 +120,7 @@ mod <- mvgam(
   chains        = 2,
   silent        = 2
 )
-#> Warning: 69 of 2000 (3.0%) transitions ended with a divergence.
+#> Warning: 69 of 2000 (3.5%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 1 of 2 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.

@@ -118,7 +118,7 @@ mod <- mvgam(y ~ 1,
                AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 17 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 17 of 2000 (0.8%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Each series' intercept deviation, one row per series

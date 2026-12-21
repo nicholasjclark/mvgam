@@ -99,7 +99,7 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, seed = 2, silent = 2)
-#> Warning: 30 of 2000 (2.0%) transitions ended with a divergence.
+#> Warning: 30 of 2000 (1.5%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Average change in the expected count per unit of x

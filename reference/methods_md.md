@@ -84,7 +84,7 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The equations, glossary and priors as Markdown
@@ -107,7 +107,7 @@ md
 #> t &\in \{1, \ldots, 90\} \\
 #> y_{i,t} &\sim \text{Poisson}(\mu_{i,t}) \\
 #> \log \mu_{i,t} &= \alpha + \mu^{(\eta)}_{i,t} + \eta_{i,t} \\
-#> \mu^{(\eta)}_{i,t} &= \beta^{(\eta)}_{\mathrm{sx\_1}} \mathrm{sx\_1}_{i,t} + f^{(\eta)}_{x}(x_{i,t}) \\
+#> \mu^{(\eta)}_{i,t} &= f^{(\eta)}_{x}(x_{i,t}) \\
 #> f^{(\eta)}_{x}(x) &= \sum_{m=1}^{K_{x}} \beta^{(x, \eta)}_m B_m(x) \\
 #> \eta_{i,t} &= \phi_{1} \eta_{i,t-1} + \epsilon^{(\eta)}_{i,t} \\
 #> \epsilon^{(\eta)}_{i,t} &\sim \text{Normal}(0, \sigma_\eta)
@@ -121,7 +121,6 @@ md
 #> - $\alpha$: population intercept
 #> - $\eta_{i,t}$: latent state of series $i$ at time $t$
 #> - $\mu^{(\eta)}_{i,t}$: trend predictor from 'trend_formula'
-#> - $\beta^{(\eta)}_{\mathrm{sx\_1}}$: population effect of $\mathrm{sx\_1}$
 #> - $f^{(\eta)}_{x}$: thin plate regression spline in $x$, basis size $K_{x} = 5$, smoothing SD $\sigma^{(s, \eta)}_{x}$
 #> - $\epsilon^{(\eta)}_{i,t}$: process innovation, SD $\sigma_\eta$
 #> - $\phi_{l}$: autoregressive coefficient at lag $l$

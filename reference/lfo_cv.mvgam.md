@@ -224,15 +224,15 @@ mod <- mvgam(
 # Forecasts one time step after each origin from t = 60, scored by
 # ELPD and CRPS. The model is refitted only where the Pareto k is high.
 lfo <- lfo_cv(mod, min_t = 60L, score = c("elpd", "crps"))
-#> Warning: 7 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 13 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 13 of 2000 (0.7%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 41 of 2000 (2.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 19 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 19 of 2000 (0.9%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 23 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 23 of 2000 (1.1%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 lfo
 #> Approximate leave-future-out cross-validation

@@ -574,7 +574,7 @@ mod <- mvgam(
   chains        = 2,
   silent        = 2
 )
-#> Warning: 82 of 2000 (4.0%) transitions ended with a divergence.
+#> Warning: 82 of 2000 (4.1%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 summary(mod)
 #>  Family: poisson 

@@ -2,6 +2,10 @@
 
 ## mvgam (development version)
 
+- Predictions and forecasts work for a `by = lv_axis()` trend whose
+  loadings `trend_map` fixes (thanks to
+  [@GilmourR](https://github.com/GilmourR)
+  [\#131](https://github.com/nicholasjclark/mvgam/issues/131))
 - [`AR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
   factor models with estimated loadings fit with `backend = "rstan"`
   (thanks to [@kletts](https://github.com/kletts)

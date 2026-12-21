@@ -417,7 +417,7 @@ mod <- mvgam(
   chains = 2,
   silent = 2
 )
-#> Warning: 47 of 2000 (2.0%) transitions ended with a divergence.
+#> Warning: 47 of 2000 (2.4%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The posterior for `ar1_slope_trend` covers the simulated 0.93
@@ -468,7 +468,7 @@ plot(forecast(mod, newdata = dat[46:85, ], type = "trend",
 plot(forecast(mod, newdata = dat[46:85, ], type = "link"))
 
 mod_undamped <- update(mod, trend_formula = ~ LLT())
-#> Warning: 37 of 2000 (2.0%) transitions ended with a divergence.
+#> Warning: 37 of 2000 (1.9%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 plot(forecast(mod_undamped, newdata = dat[46:85, ], type = "link"))
 
@@ -493,7 +493,7 @@ mod_s <- mvgam(
   chains = 2,
   silent = 2
 )
-#> Warning: 26 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 26 of 2000 (1.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # A small `sigma_season_trend` lets the seasonal shape drift slowly
@@ -619,7 +619,7 @@ mod_r <- mvgam(
   chains = 2,
   silent = 2
 )
-#> Warning: 13 of 2000 (1.0%) transitions ended with a divergence.
+#> Warning: 13 of 2000 (0.7%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The one correlation matrix the three kinds of shock share

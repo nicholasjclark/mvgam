@@ -452,7 +452,7 @@ mod <- jsdgam(
   chains         = 2,
   silent         = 2
 )
-#> Warning: 2 of 2000 (0.0%) transitions ended with a divergence.
+#> Warning: 2 of 2000 (0.1%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 summary(mod)
