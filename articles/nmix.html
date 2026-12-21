@@ -101,7 +101,7 @@
                         <h4 data-toc-skip class="author">Nicholas J
 Clark</h4>
             
-            <h4 data-toc-skip class="date">2026-12-04</h4>
+            <h4 data-toc-skip class="date">2026-12-22</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/nicholasjclark/mvgam/blob/master/vignettes/articles/nmix.Rmd" class="external-link"><code>vignettes/articles/nmix.Rmd</code></a></small>
       <div class="d-none name"><code>nmix.Rmd</code></div>
@@ -119,11 +119,13 @@ spread reflects detection alone.</p>
 <p>The <code><a href="../reference/nmix.html">nmix()</a></code> family places this model inside an mvgam
 state-space model. The latent abundance can then follow a temporal
 trend, respond to covariates through <code>trend_formula</code> and be
-forecast. This article simulates yearly surveys of four species whose
-abundances respond to temperature in different ways, while wind lowers
-the chance of detecting them. One model recovers each species’ abundance
-in every year, the two covariate effects and a forecast of the
-counts.</p>
+forecast. Smooths in either formula estimate non-linear responses. In
+simulations, smooths recovered curved responses of abundance and
+occupancy more accurately than polynomials did (Sassen et al. <a href="https://doi.org/10.1111/2041-210x.70252" class="external-link">2026</a>). This article
+simulates yearly surveys of four species whose abundances respond to
+temperature in different ways, while wind lowers the chance of detecting
+them. One model recovers each species’ abundance in every year, the two
+covariate effects and a forecast of the counts.</p>
 <div class="section level2">
 <h2 id="the-model">The model<a class="anchor" aria-label="anchor" href="#the-model"></a>
 </h2>
@@ -548,6 +550,9 @@ spatially replicated counts. <em>Biometrics</em> 60(1), 108-115. <a href="https:
 <p>Royle JA and Nichols JD (2003). Estimating abundance from repeated
 presence-absence data or point counts. <em>Ecology</em> 84(3), 777-790.
 <a href="https://doi.org/10.1890/0012-9658(2003)084%5B0777:EAFRPA%5D2.0.CO;2" class="external-link">doi:10.1890/0012-9658(2003)084[0777:EAFRPA]2.0.CO;2</a></p>
+<p>Sassen JM, Amir Z, Clark N and Luskin MS (2026). OccuGAMs: Non-linear
+occupancy and abundance modelling with imperfect detection. <em>Methods
+in Ecology and Evolution</em> 17(3), 929-946. <a href="https://doi.org/10.1111/2041-210x.70252" class="external-link">doi:10.1111/2041-210x.70252</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -95,6 +95,11 @@ detection probabilities are less than one. *Ecology*, 83, 2248-2255.
 Royle, J. A. and Dorazio, R. M. (2008). *Hierarchical Modeling and
 Inference in Ecology*. Academic Press.
 
+Sassen, J. M., Amir, Z., Clark, N. and Luskin, M. S. (2026). OccuGAMs:
+Non-linear occupancy and abundance modelling with imperfect detection.
+*Methods in Ecology and Evolution*, 17, 929-946.
+[doi:10.1111/2041-210x.70252](https://doi.org/10.1111/2041-210x.70252)
+
 ## See also
 
 [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) for

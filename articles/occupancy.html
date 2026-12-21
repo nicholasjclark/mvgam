@@ -101,7 +101,7 @@
                         <h4 data-toc-skip class="author">Nicholas J
 Clark</h4>
             
-            <h4 data-toc-skip class="date">2026-11-27</h4>
+            <h4 data-toc-skip class="date">2026-12-22</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/nicholasjclark/mvgam/blob/master/vignettes/articles/occupancy.Rmd" class="external-link"><code>vignettes/articles/occupancy.Rmd</code></a></small>
       <div class="d-none name"><code>occupancy.Rmd</code></div>
@@ -298,7 +298,11 @@ regional AR(1) process to logit occupancy. Setting
 <code>multi_season = TRUE</code> in <code><a href="../reference/occ.html">occ()</a></code> tells
 <code>mvgam</code> that each combination of site and season is its own
 closure unit (i.e. occupancy can change between seasons but not between
-visits within a season):</p>
+visits within a season). <code>s(forest, k = 5)</code> lets occupancy
+level off as forest cover rises rather than forcing a straight line on
+the logit scale. In simulations, smooths recovered curved responses of
+occupancy and abundance more accurately than polynomials did (Sassen et
+al. <a href="https://doi.org/10.1111/2041-210x.70252" class="external-link">2026</a>):</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mvgam.html">mvgam</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">forest</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, <span class="va">p</span> <span class="op">~</span> <span class="va">rain</span><span class="op">)</span>,</span>
@@ -649,7 +653,7 @@ support.</p>
 <div class="section level3">
 <h3 id="implementation">Implementation<a class="anchor" aria-label="anchor" href="#implementation"></a>
 </h3>
-<p>Fitted with mvgam 2.0.0 (brms 2.23.0; Stan 2.38.0 via cmdstanr).
+<p>Fitted with mvgam 2.0.0.9001 (brms 2.23.0; Stan 2.38.0 via cmdstanr).
 Hamiltonian Monte Carlo: 4 chains, 1000 warmup + 1000 sampling
 iterations per chain.</p>
 <pre><code><span><span class="fu"><a href="../reference/mvgam.html">mvgam</a></span><span class="op">(</span></span>
@@ -704,6 +708,9 @@ Environmental Statistics</em> 9(3), 300-318. <a href="https://doi.org/10.1198/10
 <p>MacKenzie DI, Nichols JD, Lachman GB, Droege S, Royle JA and Langtimm
 CA (2002). Estimating site occupancy rates when detection probabilities
 are less than one. <em>Ecology</em> 83(8), 2248-2255. <a href="https://doi.org/10.1890/0012-9658(2002)083%5B2248:ESORWD%5D2.0.CO;2" class="external-link">doi:10.1890/0012-9658(2002)083[2248:ESORWD]2.0.CO;2</a></p>
+<p>Sassen JM, Amir Z, Clark N and Luskin MS (2026). OccuGAMs: Non-linear
+occupancy and abundance modelling with imperfect detection. <em>Methods
+in Ecology and Evolution</em> 17(3), 929-946. <a href="https://doi.org/10.1111/2041-210x.70252" class="external-link">doi:10.1111/2041-210x.70252</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

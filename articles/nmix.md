@@ -11,11 +11,14 @@ reflects detection alone.
 The [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
 family places this model inside an mvgam state-space model. The latent
 abundance can then follow a temporal trend, respond to covariates
-through `trend_formula` and be forecast. This article simulates yearly
-surveys of four species whose abundances respond to temperature in
-different ways, while wind lowers the chance of detecting them. One
-model recovers each species’ abundance in every year, the two covariate
-effects and a forecast of the counts.
+through `trend_formula` and be forecast. Smooths in either formula
+estimate non-linear responses. In simulations, smooths recovered curved
+responses of abundance and occupancy more accurately than polynomials
+did (Sassen et al. [2026](https://doi.org/10.1111/2041-210x.70252)).
+This article simulates yearly surveys of four species whose abundances
+respond to temperature in different ways, while wind lowers the chance
+of detecting them. One model recovers each species’ abundance in every
+year, the two covariate effects and a forecast of the counts.
 
 ## The model
 
@@ -436,3 +439,8 @@ spatially replicated counts. *Biometrics* 60(1), 108-115.
 Royle JA and Nichols JD (2003). Estimating abundance from repeated
 presence-absence data or point counts. *Ecology* 84(3), 777-790.
 [doi:10.1890/0012-9658(2003)084\[0777:EAFRPA\]2.0.CO;2](https://doi.org/10.1890/0012-9658(2003)084%5B0777:EAFRPA%5D2.0.CO;2)
+
+Sassen JM, Amir Z, Clark N and Luskin MS (2026). OccuGAMs: Non-linear
+occupancy and abundance modelling with imperfect detection. *Methods in
+Ecology and Evolution* 17(3), 929-946.
+[doi:10.1111/2041-210x.70252](https://doi.org/10.1111/2041-210x.70252)
