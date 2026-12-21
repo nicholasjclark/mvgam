@@ -26,7 +26,7 @@ test_that("cens() and se() plumb through to the censored likelihood", {
   expect_identical(as.numeric(prog$data$se), as.numeric(d$sex))
   # Right-censored rows emit a `normal_lccdf` term in the likelihood,
   # with the known standard error as its scale.
-  expect_match(prog$code, "normal_lccdf\\(Y\\[Jrcens.*, se\\[Jrcens")
+  expect_match(prog$code, "normal_lccdf\\(Y\\[Jrcens[^;]*,\\s*se\\[Jrcens")
 })
 
 test_that("me() plumbs through measurement-error parameters and prior", {
