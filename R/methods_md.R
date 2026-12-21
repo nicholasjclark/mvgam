@@ -417,8 +417,47 @@ measured_response_specs <- function(obj) {
     tag <- escape_math_text(key)
     list(true = indexed(obj, tag),
          measured = indexed(obj, paste0(tag, "^{\\text{obs}}")),
-         sd = indexed(obj, escape_math_text(deparse1(sd))))
+         sd = data_symbol(obj, sd))
   }, names(noise), noise)
+}
+
+#' The symbol of a response's known standard error
+#'
+#' A response written `y | se(sey)` takes `sey` as its likelihood's
+#' scale, or adds it to `sigma` under `se(sey, sigma = TRUE)`.
+#'
+#' @param obj An `mvgam` object or a view of one response
+#' @return List holding the indexed symbol `se` and `sigma`, as
+#'   `form_se()` gives it, or `NULL` for a response without one
+#' @noRd
+known_se_symbol <- function(obj) {
+  se <- form_se(response_formulas(obj)[[1L]])
+  if (is.null(se)) return(NULL)
+  list(se = data_symbol(obj, se$se), sigma = se$sigma)
+}
+
+#' The symbol of a response's `rate()` denominator
+#'
+#' A response written `y | rate(n)` has its mean scaled by `n`. So is
+#' a negative binomial's size.
+#'
+#' @inheritParams known_se_symbol
+#' @return The indexed symbol, or `NULL` for a response without one
+#' @noRd
+rate_symbol <- function(obj) {
+  call <- find_aterm_call(response_formulas(obj)[[1L]], "rate")
+  if (is.null(call)) return(NULL)
+  data_symbol(obj, call[[2L]])
+}
+
+#' The indexed symbol of a data expression
+#'
+#' @inheritParams known_se_symbol
+#' @param expr The expression an addition term names
+#' @return Character LaTeX symbol
+#' @noRd
+data_symbol <- function(obj, expr) {
+  indexed(obj, escape_math_text(deparse1(expr)))
 }
 
 #' The measurement rows of the responses observed with known noise
@@ -707,11 +746,18 @@ family_glossary <- function(obj) {
   dpars <- intersect(names(what), obj$family$dpars %||% character(0L))
   # brms fixes `disc` at 1 unless a formula predicts it
   if (!has_dpar_formula(obj, "disc")) dpars <- setdiff(dpars, "disc")
+  # A known standard error alone is the scale, with no `sigma`
+  se <- known_se_symbol(obj)
+  if (isFALSE(se$sigma)) dpars <- setdiff(dpars, "sigma")
   # `bf(y ~ x, quantile = 0.25)` fixes a parameter at a value
   fixed <- obj$formula$pfix %||% list()
   c(
     if (fam %in% binomial_family_names()) {
       gloss(indexed(obj, "n"), "number of trials")
+    },
+    if (!is.null(se)) gloss(se$se, "known standard error"),
+    if (!is.null(rate <- rate_symbol(obj))) {
+      gloss(rate, "rate denominator, scaling the mean")
     },
     vapply(dpars, function(dp) {
       value <- if (!is.null(fixed[[dp]])) paste0(" = ", fixed[[dp]])
@@ -871,7 +917,8 @@ threshold_glossary <- function(obj) {
 #' The glossary entry of a response's mean
 #'
 #' A binomial family's mean is the success probability of each trial.
-#' An asymmetric Laplace family's is a quantile. An ordinal family's
+#' An asymmetric Laplace family's is a quantile. A `rate()` term's
+#' denominator scales the mean. An ordinal family's
 #' predictor is a latent score. Its link `F` maps each threshold
 #' against the score to a probability (Burkner and Vuorre 2019).
 #'
@@ -897,6 +944,12 @@ mean_glossary <- function(mu, y, obj) {
     "conditional $q$-quantile of"
   } else {
     "conditional mean of"
+  }
+  # A `rate()` term's denominator scales the mean
+  rate <- rate_symbol(obj)
+  if (!is.null(rate)) {
+    return(gloss(mu, "conditional mean of $", y, "$ per unit of $", rate,
+                 "$"))
   }
   gloss(mu, what, " $", y, "$")
 }
@@ -1598,10 +1651,26 @@ has_dpar_formula <- function(obj, name) {
 #' @noRd
 family_distribution_text <- function(fam_name, mu, obj) {
   par <- function(name) dpar_aware_param(name, obj)
-  sigma <- par("sigma")
+  se <- known_se_symbol(obj)
+  sigma <- if (is.null(se)) {
+    par("sigma")
+  } else if (se$sigma) {
+    # A response's `\sigma^{(y)}` is already superscripted. Braces let
+    # it take the square.
+    paste0("\\sqrt{{", par("sigma"), "}^2 + {", se$se, "}^2}")
+  } else {
+    se$se
+  }
   phi <- par("phi")
   nu <- par("nu")
   shape <- par("shape")
+  # brms scales the mean and a negative binomial's size by the
+  # denominator
+  rate <- rate_symbol(obj)
+  if (!is.null(rate)) {
+    mu <- paste0(rate, " ", mu)
+    shape <- paste0(rate, " ", shape)
+  }
   hu <- par("hu")
   zi <- par("zi")
   trials <- indexed(obj, "n")

@@ -11,7 +11,17 @@ mvgam_multiple(formula, trend_formula = NULL, data_list, combine = TRUE, ...)
 smooths \code{s()} and \code{t2()}, \code{gp()}, varying intercepts and slopes,
 \code{mm()}, \code{mo()}, \code{me()}, \code{mi()}, distributional and non-linear
 sub-formulas and \code{offset()}. A response leaves rows out by holding
-\code{NA} there. \code{\link[=mvgam_formula]{mvgam_formula()}} lists the terms each formula refuses.
+\code{NA} there. \code{y | se(sey)} takes \code{sey} as each observation's known
+standard error, for the gaussian, Student t and skew-normal
+families. \code{se(sey)} alone fixes the residual SD at zero.
+\code{se(sey, sigma = TRUE)} also estimates a residual SD, whose square
+adds to \code{sey^2}. Predictions, residuals and log-likelihoods use
+\code{sey} in the scale. A \code{newdata} frame needs the column.
+\code{y | rate(n)} scales the mean of a Poisson, negative binomial or
+geometric count by an exposure \code{n}, as brms does. A row with a
+missing response may also lack its addition terms, such as
+\code{se()}, \code{trials()} or \code{rate()}. Its predictive draws are \code{NA}.
+\code{\link[=mvgam_formula]{mvgam_formula()}} lists the terms each formula refuses.
 \code{gp()} takes the approximate Hilbert-space form (\code{gp(x, k = 20)})
 or the exact form (\code{gp(x)}, no \code{k}), under any brms kernel. An
 exact term predicts at new covariate values by conditioning on its

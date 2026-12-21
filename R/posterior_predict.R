@@ -469,12 +469,13 @@ sample_from_family <- function(family_name, ndraws, epred,
 
     "negbinomial2" = {
       checkmate::assert_matrix(sigma, nrows = ndraws, ncols = ncol(epred))
-      # `sigma` is `1 / sqrt(shape)`
-      stats::rnbinom(length(epred), mu = epred, size = 1 / sigma^2)
+      # brms's Stan code takes the size as `inv(sigma)`
+      stats::rnbinom(length(epred), mu = epred, size = 1 / sigma)
     },
 
+    # A `rate()` term gives a geometric count the size `shape`
     "geometric" = {
-      stats::rnbinom(length(epred), mu = epred, size = 1)
+      stats::rnbinom(length(epred), mu = epred, size = shape %||% 1)
     },
 
     "discrete_weibull" = {
@@ -688,6 +689,10 @@ get_family_dpars <- function(family_name) {
 #' `response_suffix()` adds the key on the way in. The result is keyed
 #' by the bare name.
 #'
+#' A response's `se()` and `rate()` terms change the parameters the
+#' likelihood takes, as `add_known_terms()` sets out. Every caller that
+#' evaluates or samples the likelihood takes the changed parameters.
+#'
 #' @param object An `mvgam` model object
 #' @param dpar_names Bare names of the parameters the family declares
 #' @param ndraws Number of draws the prediction covers
@@ -695,6 +700,10 @@ get_family_dpars <- function(family_name) {
 #' @param draw_ids Draw indices to keep, or `NULL` for all
 #' @param newdata Data the prediction covers; `object$data` if `NULL`
 #' @param resp The response's key, or `NULL`
+#' @param re_formula,allow_new_levels,sample_new_levels As in
+#'   `posterior_linpred.mvgam()`
+#' @param add_terms Logical. `TRUE` applies the response's `se()` and
+#'   `rate()` terms. `FALSE` gives the parameters alone.
 #' @return Named list of `[ndraws x nobs]` matrices, keyed by bare
 #'   name. A parameter the posterior does not carry is left out.
 #'
@@ -704,12 +713,33 @@ resolve_family_pars <- function(object, dpar_names, ndraws, nobs,
                                 resp = NULL,
                                 re_formula = NULL,
                                 allow_new_levels = FALSE,
-                                sample_new_levels = "uncertainty") {
+                                sample_new_levels = "uncertainty",
+                                add_terms = TRUE) {
   checkmate::assert_class(object, "mvgam")
   checkmate::assert_character(dpar_names, min.len = 0)
-  if (length(dpar_names) == 0) {
-    return(list())
+  checkmate::assert_string(resp, null.ok = TRUE)
+  checkmate::assert_flag(add_terms)
+  out <- if (length(dpar_names)) {
+    sampled_family_pars(
+      object, dpar_names, ndraws, nobs, draw_ids, newdata, resp,
+      re_formula, allow_new_levels, sample_new_levels
+    )
+  } else {
+    list()
   }
+  if (!add_terms) return(out)
+  add_known_terms(out, object, newdata, resp, c(ndraws, nobs))
+}
+
+
+#' The parameter draws `resolve_family_pars()` starts from
+#'
+#' @inheritParams resolve_family_pars
+#' @return As `resolve_family_pars()`, before any addition term applies
+#' @noRd
+sampled_family_pars <- function(object, dpar_names, ndraws, nobs, draw_ids,
+                                newdata, resp, re_formula, allow_new_levels,
+                                sample_new_levels) {
 
   # The two branches below call separate extractors. A bare count would
   # let each choose its own draws. Resolving it again is idempotent.
@@ -744,6 +774,49 @@ resolve_family_pars <- function(object, dpar_names, ndraws, nobs,
   }
 
   out[intersect(dpar_names, names(out))]
+}
+
+
+#' The parameters a response's known terms change
+#'
+#' A response written `y | se(sey)` has the likelihood scale
+#' `sqrt(sigma^2 + sey^2)`, as brms's `add_sigma_se()` gives it. Its
+#' `sigma` draws are zero unless `se(sey, sigma = TRUE)` estimates
+#' them.
+#'
+#' A response written `y | rate(n)` has its mean scaled by `n`, which
+#' `rate_scaler()` applies. brms scales a negative binomial's size by
+#' `n` as well. The size is `shape` for `negbinomial()`, `1 / sigma` for
+#' `negbinomial2` and 1 for `geometric()`, which then takes a `shape`.
+#'
+#' @param pars Named list of `[ndraws x nobs]` parameter draws
+#' @inheritParams resolve_family_pars
+#' @param dims `c(ndraws, nobs)`
+#' @return `pars` with the terms applied
+#' @noRd
+add_known_terms <- function(pars, object, newdata, resp, dims) {
+  form <- response_formulas(object)[[resp %||% 1L]]
+  has_se <- !is.null(pars$sigma) && !is.null(form_se(form))
+  has_rate <- !is.null(find_aterm_call(form, "rate"))
+  if (!has_se && !has_rate) return(pars)
+  terms <- response_addition_terms(
+    object, prediction_frame(object, newdata), resp
+  )
+  if (has_se) {
+    checkmate::assert_numeric(terms$se, len = dims[2L])
+    pars$sigma <- sqrt(pars$sigma^2 + data2draws(terms$se^2, dims))
+  }
+  if (has_rate) {
+    checkmate::assert_numeric(terms$denom, len = dims[2L])
+    denom <- data2draws(terms$denom, dims)
+    if (identical(resolve_family_name(model_families(object, resp)),
+                  "geometric")) {
+      pars$shape <- 1
+    }
+    if (!is.null(pars$shape)) pars$shape <- pars$shape * denom
+    if (!is.null(pars$sigma)) pars$sigma <- pars$sigma / denom
+  }
+  pars
 }
 
 
@@ -1154,22 +1227,41 @@ draw_observations <- function(object, linpred, newdata, draw_ids,
     allow_new_levels = allow_new_levels,
     sample_new_levels = sample_new_levels
   )
-  bounds <- response_addition_terms(object, newdata, resp)
+  terms <- response_addition_terms(object, newdata, resp)
+  terms$trials <- extract_trials_for_family(object, family, newdata, resp)
+  # A row whose response is missing may lack a term the draws need. Its
+  # draws are `NA`. The sampler sees only the rows it can draw.
+  shaping <- terms[intersect(names(terms),
+                             c("trials", "lb", "ub", "se", "denom"))]
+  rows <- which(!Reduce(`|`, lapply(shaping, is.na), logical(nobs)))
+  cols <- function(x) {
+    if (is.matrix(x)) return(x[, rows, drop = FALSE])
+    if (length(x) == nobs) x[rows] else x
+  }
 
   # Every resolved parameter with a matching sampler argument is
   # forwarded. A family added later then keeps all of its parameters.
   dpar_args <- dpars[intersect(names(dpars),
                                names(formals(sample_from_family)))]
-  samples <- do.call(sample_from_family, c(
-    list(
-      family_name = family_name,
-      ndraws = ndraws,
-      epred = family$linkinv(linpred),
-      trials = extract_trials_for_family(object, family, newdata, resp),
-      lb = bounds$lb,
-      ub = bounds$ub
-    ),
-    dpar_args
-  ))
-  matrix(samples, nrow = ndraws, ncol = nobs)
+  # A `rate()` denominator scales the mean, as `rate_scaler()` does on
+  # the link scale
+  epred <- family$linkinv(linpred)
+  if (!is.null(terms$denom)) {
+    epred <- epred * data2draws(terms$denom, dim(epred))
+  }
+  out <- matrix(NA_real_, nrow = ndraws, ncol = nobs)
+  if (length(rows)) {
+    out[, rows] <- do.call(sample_from_family, c(
+      list(
+        family_name = family_name,
+        ndraws = ndraws,
+        epred = cols(epred),
+        trials = cols(terms$trials),
+        lb = cols(terms$lb),
+        ub = cols(terms$ub)
+      ),
+      lapply(dpar_args, cols)
+    ))
+  }
+  out
 }

@@ -403,7 +403,7 @@ analytic_pit_bounds <- function(object, y, pp_args, d,
   spec <- family_dist_spec(
     family_name,
     family_obj$link,
-    linpred,
+    rate_scaler(object, family_obj, d, resp)(linpred),
     family_pars,
     extract_trials_for_family(object, family_obj, d, resp)
   )

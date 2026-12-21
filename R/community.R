@@ -436,14 +436,16 @@ presence_map <- function(object, frame, draw_ids, resp, threshold, dims) {
   pars <- resolve_family_pars(object, get_family_dpars(name), dims[1L],
                               dims[2L], draw_ids, frame, resp)
   trials <- extract_trials_for_family(object, family, frame, resp)
+  rate <- rate_scaler(object, family, frame, resp)
   if (is.null(threshold)) {
     # One less the probability of a zero, from the family's own density
     return(function(eta) {
-      -expm1(dispatch_log_lik(name, family$link, eta, numeric(ncol(eta)),
-                              pars, trials))
+      -expm1(dispatch_log_lik(name, family$link, rate(eta),
+                              numeric(ncol(eta)), pars, trials))
     })
   }
   function(eta) {
+    eta <- rate(eta)
     spec <- family_dist_spec(name, family$link, eta, pars, trials)
     if (is.null(spec)) {
       refuse_missing_family_dispatch(name, "a distribution function")

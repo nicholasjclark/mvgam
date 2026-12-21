@@ -46,10 +46,10 @@ test_that("a frame is held to the axis columns the fit needs", {
   # row unmapped. The column is exempt where a grouping names the
   # series; on a fit whose axis is the column itself it is the only
   # route.
-  d <- data.frame(y = rpois(40, 3), x = rnorm(40),
+  d <- data.frame(y = rpois(40, 3), x = rnorm(40), w = 1,
                   time = rep(1:20, 2),
                   series = factor(rep(c("a", "b"), each = 20)))
-  fit <- mvgam(y ~ x, trend_formula = ~ AR(p = 1), data = d,
+  fit <- mvgam(y | weights(w) ~ x, trend_formula = ~ AR(p = 1), data = d,
                family = poisson(), run_model = FALSE, silent = 2,
                validate = FALSE)
   no_series <- d
@@ -57,6 +57,18 @@ test_that("a frame is held to the axis columns the fit needs", {
   expect_error(
     mvgam:::validate_newdata_complete(no_series, fit),
     "Absent: 'series'"
+  )
+
+  # An addition term may be missing where the response is, as at fit
+  # time, and nowhere else
+  gap <- d
+  gap$y[3] <- NA
+  gap$w[3] <- NA
+  expect_silent(mvgam:::validate_newdata_complete(gap, fit))
+  gap$y[3] <- 1L
+  expect_error(
+    mvgam:::validate_newdata_complete(gap, fit),
+    "'w': 1 NA, first at row 3"
   )
 
   # One series needs no column of its own: every row belongs to it.
@@ -121,4 +133,12 @@ test_that("sampled draws average to the mean the same predictor implies", {
     # defects this guards against were off by a factor.
     expect_equal(colMeans(drawn), expected[1L, ], tolerance = 0.05)
   }
+
+  # brms's negbinomial2 takes the size 1 / sigma, which sets the spread:
+  # Var = mu + mu^2 sigma
+  drawn <- sample_from_family(
+    "negbinomial2", ndraws, matrix(5, ndraws, 1L),
+    sigma = matrix(0.5, ndraws, 1L)
+  )
+  expect_equal(stats::var(drawn), 5 + 25 * 0.5, tolerance = 0.05)
 })

@@ -315,7 +315,7 @@ log_lik_single_response <- function(object, newdata, linpred, resp,
     ll <- dispatch_log_lik(
       family_name = family_name,
       link = family_link,
-      linpred = linpred,
+      linpred = rate_scaler(object, family_obj, newdata, resp)(linpred),
       y = y,
       family_pars = family_pars,
       trials = trials

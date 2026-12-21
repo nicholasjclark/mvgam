@@ -81,6 +81,23 @@ form_noise <- function(form) {
   if (length(call) > 1L) call[[2L]]
 }
 
+#' The known standard error of a response written `y | se(sey)`
+#'
+#' The likelihood's scale is `sey` alone, or `sqrt(sigma^2 + sey^2)`
+#' when `se(sey, sigma = TRUE)` also estimates a residual SD.
+#'
+#' @inheritParams form_response_column
+#' @return List holding the standard error's expression `se` and
+#'   `sigma`, `TRUE` when the residual SD is estimated. `NULL` for a
+#'   response without one.
+#' @noRd
+form_se <- function(form) {
+  call <- find_aterm_call(form, "se")
+  if (is.null(call)) return(NULL)
+  call <- match.call(brms::resp_se, call)
+  list(se = call$x, sigma = isTRUE(eval(call$sigma, baseenv())))
+}
+
 #' Each response's own formula, keyed as brms keys it
 #'
 #' A multivariate formula holds one `bf()` per response in `$forms`,

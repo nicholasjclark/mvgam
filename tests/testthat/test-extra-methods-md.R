@@ -727,15 +727,31 @@ test_that("each response of a multivariate model is described by its family", {
   expect_no_match(out, "family        =", fixed = TRUE)
   # Without one in a `bf()`, the `family` argument covers the response.
   # One response's varying slopes have their own correlation matrix.
-  # Its prior carries that response.
+  # Its prior carries that response. A known standard error is the
+  # first response's scale and joins the second's `sigma`.
   d$g <- factor(rep(c("a", "b", "c"), 10))
-  mv <- mvgam(bf(n_seen ~ x) + bf(size_g ~ (1 + x | g)) + set_rescor(FALSE),
+  d$sn <- runif(30, 0.5, 1)
+  d$sg <- runif(30, 0.1, 0.3)
+  mv <- mvgam(bf(n_seen | se(sn) ~ x) +
+                bf(size_g | se(sg, sigma = TRUE) ~ (1 + x | g)) +
+                set_rescor(FALSE),
               data = d, family = gaussian(), run_model = FALSE,
               validate = FALSE)
   out <- methods_md(mv)
   expect_match(out, "family        = gaussian()", fixed = TRUE)
   expect_match(out, paste0("\\boldsymbol{\\Omega}^{(\\mathrm{sizeg})}_{g} ",
                            "&\\sim \\text{LKJCorr}(1)"), fixed = TRUE)
+  expect_contains(md_rows(out), c(
+    paste0("\\mathrm{nseen}_{i,t} &\\sim \\text{Normal}",
+           "(\\mu^{(\\mathrm{nseen})}_{i,t}, \\mathrm{sn}_{i,t})"),
+    paste0("\\mathrm{sizeg}_{i,t} &\\sim \\text{Normal}",
+           "(\\mu^{(\\mathrm{sizeg})}_{i,t}, ",
+           "\\sqrt{{\\sigma^{(\\mathrm{sizeg})}}^2 + ",
+           "{\\mathrm{sg}_{i,t}}^2})"),
+    "- $\\mathrm{sn}_{i,t}$: known standard error"
+  ))
+  # The first response has no `sigma` to describe
+  expect_no_match(out, "\\sigma^{(\\mathrm{nseen})}", fixed = TRUE)
 })
 
 

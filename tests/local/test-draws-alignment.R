@@ -47,12 +47,13 @@ suppressMessages({
 
 # Every assertion here concerns which draws came back. The cache is
 # named for this file, and the models asserted on are the ones built
-# here.
-fit_cached <- function(name, ...) {
+# here. A fit given a `key` is refitted when its data or formula
+# change.
+fit_cached <- function(name, ..., key = NULL) {
   cached_fit(paste0("val_align_", name, ".rds"), function() {
     mvgam(..., chains = 2L, iter = 1000L, warmup = 500L,
           silent = 2, backend = "cmdstanr")
-  })
+  }, key = key)
 }
 
 sim_ar1 <- function(n, ar, sd) {
@@ -95,9 +96,18 @@ fit_plain <- fit_cached(
   "ar1_fx", formula = y ~ 1 + x, trend_formula = ~ AR(p = 1),
   data = dat, family = poisson()
 )
+# Each occasion of the trend fit is observed with its own exposure,
+# which `rate()` multiplies into the mean. A reader that left it out
+# would predict counts per unit exposure.
+set.seed(43L)
+dat_rate <- dat
+dat_rate$expo <- sample(1:5, n_time, replace = TRUE)
+dat_rate$y <- rpois(n_time, dat_rate$expo * exp(1 + latent + z_effect))
+rate_formula <- y | rate(expo) ~ 1
 fit_trend <- fit_cached(
-  "ar1_fx_trend", formula = y ~ 1, trend_formula = ~ x + AR(p = 1),
-  data = dat, family = poisson()
+  "ar1_fx_trend", formula = rate_formula, trend_formula = ~ x + AR(p = 1),
+  data = dat_rate, family = poisson(),
+  key = list(dat_rate, deparse(rate_formula))
 )
 fit_re_smooth <- fit_cached(
   "ar1_re_smooth_trend", formula = y ~ 1,
@@ -115,32 +125,48 @@ fit_ord <- fit_cached(
 # a distributional parameter is computed per observation rather than
 # sampled under its own name, and a truncated response has to be
 # drawn from the truncated law rather than merely inside it.
+#
+# Each response also carries a known standard error `sey`, which
+# varies by row. The scale fit estimates `sigma` beside it and the
+# truncated fit takes `sey` alone as its scale. A reader that left
+# `sey` out would score the first against `sigma` and the second
+# against zero.
 set.seed(202L)
 dat_dpar <- data.frame(
   x = rnorm(n_time), z = seq(-2, 2, length.out = n_time),
-  time = seq_len(n_time), series = factor("s1")
+  time = seq_len(n_time), series = factor("s1"),
+  sey = runif(n_time, 0.1, 0.5)
 )
 # sigma spans an order of magnitude across the frame, so a prediction
 # that ignored the sub-formula cannot land on the right answer by
 # accident.
 dat_dpar$y <- rnorm(n_time, 1 + 0.5 * dat_dpar$x,
-                    exp(-0.5 + 0.9 * dat_dpar$z))
+                    sqrt(exp(-0.5 + 0.9 * dat_dpar$z)^2 + dat_dpar$sey^2))
 
 set.seed(303L)
 dat_trunc <- data.frame(
-  x = rnorm(n_time), time = seq_len(n_time), series = factor("s1")
+  x = rnorm(n_time), time = seq_len(n_time), series = factor("s1"),
+  sey = runif(n_time, 1, 2)
 )
 # The untruncated predictive puts real mass below zero, so the bound
 # does work rather than sitting decoratively outside the data.
-dat_trunc$y <- pmax(rnorm(n_time, 2 + 0.6 * dat_trunc$x, 1.5), 0.01)
+dat_trunc$y <- pmax(rnorm(n_time, 2 + 0.6 * dat_trunc$x, dat_trunc$sey),
+                    0.01)
+# An occasion with no estimate also has no standard error. The fit
+# accepts the pair. Every reader of the training frame has to as well.
+dat_trunc[5L, c("y", "sey")] <- NA
 
+dpar_formula <- brms::bf(y | se(sey, sigma = TRUE) ~ x, sigma ~ z)
 fit_dpar <- fit_cached(
-  "gaussian_sigma_dpar", formula = brms::bf(y ~ x, sigma ~ z),
-  trend_formula = ~ AR(p = 1), data = dat_dpar, family = gaussian()
+  "gaussian_sigma_dpar", formula = dpar_formula,
+  trend_formula = ~ AR(p = 1), data = dat_dpar, family = gaussian(),
+  key = list(dat_dpar, utils::capture.output(print(dpar_formula)))
 )
+trunc_formula <- y | se(sey) + trunc(lb = 0) ~ x
 fit_trunc <- fit_cached(
-  "gaussian_trunc", formula = y | trunc(lb = 0) ~ x,
-  trend_formula = ~ AR(p = 1), data = dat_trunc, family = gaussian()
+  "gaussian_trunc", formula = trunc_formula,
+  trend_formula = ~ AR(p = 1), data = dat_trunc, family = gaussian(),
+  key = list(dat_trunc, deparse(trunc_formula))
 )
 
 # A group-level term on the mean and on the scale. `re_formula = NA`
@@ -288,6 +314,17 @@ test_that("the trend's innovations are composed once", {
   expect_equal(unname(as.matrix(ep)),
                 unname(as.matrix(fit$family$linkinv(lp))),
                 tolerance = 1e-10)
+
+  # A `rate()` exposure multiplies the mean the predictor implies. The
+  # likelihood scores the count against that scaled mean.
+  ids <- 1:50
+  expo <- matrix(dat_rate$expo, length(ids), n_time, byrow = TRUE)
+  ep <- posterior_epred(fit_trend, draw_ids = ids, incl_autocor = TRUE)
+  lp <- posterior_linpred(fit_trend, draw_ids = ids, incl_autocor = TRUE)
+  expect_equal(unname(ep), unname(exp(lp) * expo), tolerance = 1e-10)
+  y <- matrix(dat_rate$y, length(ids), n_time, byrow = TRUE)
+  expect_equal(unname(log_lik(fit_trend, draw_ids = ids)),
+               unname(stats::dpois(y, ep, log = TRUE)), tolerance = 1e-10)
 })
 
 
@@ -408,6 +445,11 @@ test_that("find_predictors reaches a covariate on either side", {
   # predictors.
   expect_false("time" %in% insight::find_predictors(fit_trend)$conditional)
   expect_true("time" %in%
+                insight::find_variables(fit_trend, flatten = TRUE))
+  # A `rate()` exposure is the same: the grid holds it, no slope is
+  # taken over it
+  expect_false("expo" %in% insight::find_predictors(fit_trend)$conditional)
+  expect_true("expo" %in%
                 insight::find_variables(fit_trend, flatten = TRUE))
   # Both fits carry one series, so `series` supports neither a slope
   # nor a contrast and must not be offered.
@@ -729,7 +771,8 @@ test_that("a scale written with its own formula reaches each reader", {
   ids <- 1:100
   sigma <- mvgam:::resolve_family_pars(
     fit_dpar, dpar_names = "sigma", ndraws = length(ids),
-    nobs = nrow(d), draw_ids = ids, newdata = d, resp = NULL
+    nobs = nrow(d), draw_ids = ids, newdata = d, resp = NULL,
+    add_terms = FALSE
   )$sigma
 
   # The scale has to vary across the frame for the claim below to
@@ -739,11 +782,20 @@ test_that("a scale written with its own formula reaches each reader", {
   v <- predict(fit_dpar, type = "variance", incl_autocor = TRUE,
                summary = FALSE, draw_ids = ids)
   expect_identical(dim(v), dim(sigma))
-  # A gaussian variance is that draw's own sigma squared, cell for
-  # cell, so this is an identity rather than a tolerance.
-  expect_equal(v, sigma^2, tolerance = 1e-12)
+  # A gaussian variance is that draw's own sigma squared plus the
+  # row's known standard error squared, cell for cell, so this is an
+  # identity rather than a tolerance.
+  scale <- sqrt(sweep(sigma^2, 2L, d$sey^2, `+`))
+  expect_equal(v, scale^2, tolerance = 1e-12)
+  # The likelihood takes the same scale
+  mu <- posterior_epred(fit_dpar, incl_autocor = TRUE, draw_ids = ids)
+  y <- matrix(d$y, nrow(mu), ncol(mu), byrow = TRUE)
+  expect_equal(unname(log_lik(fit_dpar, draw_ids = ids)),
+               unname(stats::dnorm(y, mu, scale, log = TRUE)),
+               tolerance = 1e-10)
 
-  # `fitted(dpar = )` returns the same draws on either scale
+  # `fitted(dpar = )` returns the parameter's own draws on either
+  # scale, without the known standard error
   expect_equal(unname(fitted(fit_dpar, dpar = "sigma", summary = FALSE,
                              draw_ids = ids)),
                unname(sigma), tolerance = 1e-12)
@@ -857,27 +909,46 @@ test_that("a truncated prediction follows the truncated law", {
   # made against the truncated distribution itself.
   d <- fit_trunc$data
   yrep <- posterior_predict(fit_trunc, incl_autocor = TRUE)
-  expect_true(all(yrep >= 0))
+  # The row without a standard error alone has no draws
+  expect_identical(which(colSums(is.na(yrep)) > 0L), 5L)
+  expect_true(all(yrep >= 0, na.rm = TRUE))
 
   # Clamping is the tell: it puts a spike of mass on the bound.
-  expect_lt(mean(yrep == 0), 1e-8)
+  expect_lt(mean(yrep == 0, na.rm = TRUE), 1e-8)
 
   mu <- posterior_linpred(fit_trunc, transform = TRUE,
                           incl_autocor = TRUE)
-  sigma <- mvgam:::resolve_family_pars(
-    fit_trunc, dpar_names = "sigma", ndraws = nrow(mu),
-    nobs = ncol(mu), draw_ids = NULL, newdata = d, resp = NULL
-  )$sigma
+  # `se(sey)` alone makes each row's known standard error its scale
+  scale <- matrix(d$sey, nrow(mu), ncol(mu), byrow = TRUE)
 
   # The probability-integral transform of a draw against the law it
   # is supposed to follow is uniform. A replacement drawn from a
   # standard normal, where this predictive sits near 2, would pile
   # this statistic against zero.
-  p_lb <- stats::pnorm(0, mu, sigma)
-  u <- (stats::pnorm(yrep, mu, sigma) - p_lb) / (1 - p_lb)
+  p_lb <- stats::pnorm(0, mu, scale)
+  u <- (stats::pnorm(yrep, mu, scale) - p_lb) / (1 - p_lb)
+  u <- u[!is.na(u)]
   expect_true(all(u >= -1e-8 & u <= 1 + 1e-8))
   expect_equal(mean(u), 0.5, tolerance = 0.02)
   expect_equal(stats::sd(u), 1 / sqrt(12), tolerance = 0.02)
+
+  # The likelihood and the mean renormalise the same law
+  ids <- 1:50
+  mu <- mu[ids, ]
+  scale <- scale[ids, ]
+  y <- matrix(d$y, nrow(mu), ncol(mu), byrow = TRUE)
+  expect_equal(
+    unname(log_lik(fit_trunc, draw_ids = ids)),
+    unname(stats::dnorm(y, mu, scale, log = TRUE) -
+             stats::pnorm(0, mu, scale, lower.tail = FALSE, log.p = TRUE)),
+    tolerance = 1e-10
+  )
+  a <- -mu / scale
+  expect_equal(
+    unname(posterior_epred(fit_trunc, incl_autocor = TRUE, draw_ids = ids)),
+    unname(mu + scale * stats::dnorm(a) / stats::pnorm(a, lower.tail = FALSE)),
+    tolerance = 1e-10
+  )
 })
 
 

@@ -179,12 +179,22 @@ prepare_linpred_data <- function(draws, brmsfit, newdata,
   # a numeric value would land outside the levels and stay `NA`. It
   # takes its first level instead. A response written `y | mi()` keeps
   # its missing values, which the model imputes.
+  # An addition term such as `se()` may also be missing on a row whose
+  # response is. It takes the fitted data's first value, as brms fills a
+  # column the frame leaves out. The R-side readers take the term from
+  # `newdata`, where it stays `NA`.
   filled <- newdata
   forms <- response_formulas(brmsfit$formula)
   families <- formula_families(brmsfit$formula, brmsfit$family)
   for (key in names(forms)) {
     column <- form_response_column(forms[[key]])
     existing <- filled[[column]]
+    unseen <- if (is.null(existing)) TRUE else is.na(existing)
+    for (v in intersect(setdiff(lhs_columns(forms[[key]]), column),
+                        names(filled))) {
+      gap <- unseen & is.na(filled[[v]])
+      if (any(gap)) filled[[v]][gap] <- brmsfit$data[[v]][1L]
+    }
     if (form_imputes(forms[[key]])) {
       if (is.null(existing)) filled[[column]] <- NA_real_
       next

@@ -526,7 +526,9 @@ epred_map <- function(object, newdata, draw_ids, resp, dims,
     sample_new_levels = sample_new_levels
   )
   trials <- extract_trials_for_family(object, family, newdata, resp)
+  rate <- rate_scaler(object, family, newdata, resp)
   checked(function(linpred) {
+    linpred <- rate(linpred)
     if (truncated) {
       return(truncated_family_mean(family, linpred, family_pars, trials,
                                    bounds$lb, bounds$ub))
@@ -940,9 +942,9 @@ extract_trials_for_family <- function(object, family, newdata,
   # run. The response is necessarily zero. The expected value is zero too.
   # brms accepts a zero denominator, since `data_response()` rejects only
   # negatives. Zero is also the natural padding for a cell the likelihood
-  # never saw. The bound here matches that padding.
-  checkmate::assert_numeric(trials, lower = 0, finite = TRUE,
-                            any.missing = FALSE, min.len = 1,
+  # never saw. The bound here matches that padding. A row whose response
+  # is missing may lack its count. Its mean and draws are then `NA`.
+  checkmate::assert_numeric(trials, lower = 0, finite = TRUE, min.len = 1,
                             .var.name = "trials")
 
   trials

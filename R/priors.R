@@ -1732,14 +1732,12 @@ validate_model_formulas <- function(formula, trend_formula) {
 #'     `trend_formula`.
 #'   \item `.`, which would enter the time and series columns as
 #'     predictors
-#'   \item `rate()` and `se()`. Predictions leave them out. Write an
-#'     exposure as `offset(log(area))`.
 #'   \item `subset()` and `index()`. A response leaves rows out by
 #'     holding `NA` there.
 #'   \item the brms autocorrelation terms `ar()`, `ma()`, `arma()`,
-#'     `cosy()`, `unstr()` and `autocor()`. Predictions, forecasts and
-#'     `loo()` leave them out. The trend constructor models dependence
-#'     over time.
+#'     `cosy()`, `unstr()`, `car()`, `sar()`, `fcor()` and `autocor()`.
+#'     Predictions, forecasts and `loo()` leave them out. The trend
+#'     constructor models dependence over time.
 #' }
 #'
 #' A trend formula holds one trend constructor ([trend_constructors]),

@@ -2,31 +2,31 @@
 # 0.2 s or more. CRAN skips this file. CI and local runs take it.
 skip_on_cran()
 
-# Adjacency for the `car()` test: a chain over the 10 location levels
-make_loc_adjacency <- function(d) {
-  M <- matrix(0L, 10L, 10L)
-  diag(M[-1L, ]) <- 1L
-  M <- M + t(M)
-  rownames(M) <- colnames(M) <- levels(d$loc)
-  M
-}
-
-test_that("trials() plumbs through to mvgam stancode and standata", {
+test_that("trials() and rate() plumb through to stancode and standata", {
   d <- make_specials_data()
   prog <- specials_program(ybin | trials(ntrials) ~ x, binomial(), d)
   # The column the user named is what arrives. A length check passed
   # on a constant, and on any other column of the frame.
   expect_identical(as.integer(prog$data$trials), as.integer(d$ntrials))
   expect_match(prog$code, "binomial.*\\|.*trials")
+
+  # The denominator scales the mean the trend has already entered
+  prog <- specials_program(ybin | rate(ntrials) ~ x, poisson(), d)
+  expect_identical(as.integer(prog$data$denom), as.integer(d$ntrials))
+  expect_match(prog$code,
+               "mu \\+= to_vector\\(trend\\).*poisson_log_lpmf\\(Y \\| mu \\+ log_denom\\)")
 })
 
-test_that("cens() plumbs through and produces censored-likelihood blocks", {
+test_that("cens() and se() plumb through to the censored likelihood", {
   d <- make_specials_data()
-  prog <- specials_program(y | cens(cens_ind) ~ x, gaussian(), d)
+  prog <- specials_program(y | cens(cens_ind) + se(sex) ~ x, gaussian(), d)
   expect_identical(as.integer(prog$data$cens),
                    as.integer(d$cens_ind == "right"))
-  # Right-censored rows emit a `normal_lccdf` term in the likelihood.
-  expect_match(prog$code, "normal_lccdf")
+  # Each row keeps its own known standard error
+  expect_identical(as.numeric(prog$data$se), as.numeric(d$sex))
+  # Right-censored rows emit a `normal_lccdf` term in the likelihood,
+  # with the known standard error as its scale.
+  expect_match(prog$code, "normal_lccdf\\(Y\\[Jrcens.*, se\\[Jrcens")
 })
 
 test_that("me() plumbs through measurement-error parameters and prior", {
@@ -71,20 +71,16 @@ test_that("one mvgam() call shows a brms warning once", {
   expect_identical(sum(grepl("Category specific", w)), 1L)
 })
 
-test_that("car() resolves its data2 adjacency and emits spatial CAR code", {
-  # A special that looks up an object outside `data` once failed with
+test_that("gr(cov = ) resolves its data2 covariance", {
+  # A term that looks up an object outside `data` once failed with
   # "Object 'M' was not found in 'data2'."
   d <- make_specials_data()
-  M <- make_loc_adjacency(d)
-  prog <- specials_program(y ~ x + car(M, gr = loc, type = "icar"),
-                           gaussian(), d, data2 = list(M = M))
-  # ICAR graph keys derived from the adjacency.
-  expect_true(all(c("Jloc", "Nedges", "edges1", "edges2") %in%
-                    names(prog$data)))
-  expect_identical(as.integer(prog$data$Nloc), 10L)
-  # Spatial-CAR pairwise-difference penalty appears in the model.
-  expect_match(prog$code,
-               "dot_self\\(zcar\\[edges1\\] - zcar\\[edges2\\]\\)")
+  M <- 0.5^abs(outer(1:10, 1:10, "-"))
+  rownames(M) <- colnames(M) <- levels(d$loc)
+  prog <- specials_program(y ~ x + (1 | gr(loc, cov = M)), gaussian(), d,
+                           data2 = list(M = M))
+  # The Cholesky factor of the matrix the user named arrives
+  expect_equal(unname(prog$data$Lcov_1), unname(t(chol(M))))
 })
 
 test_that("a response named with an underscore or a dot builds a trend model", {

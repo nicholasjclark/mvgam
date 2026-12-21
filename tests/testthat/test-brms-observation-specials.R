@@ -1,17 +1,14 @@
 
-# mvgam computes predictions and log-likelihoods in R without either
-# term. A fit would report predictions that leave them out.
-test_that("addition terms outside the row model are refused", {
+# mvgam computes predictions and log-likelihoods in R without brms's
+# residual structures. A fit would report predictions that leave them
+# out.
+test_that("terms outside the row model are refused", {
+  d <- make_specials_data()
   expect_error(
-    specials_program(y | se(sex, sigma = TRUE) ~ x, gaussian()),
-    "'se\\(\\)' is not supported"
-  )
-  expect_error(
-    specials_program(ybin | rate(ntrials) ~ x, poisson()),
-    "offset\\(log"
+    specials_program(y ~ x + car(M, gr = loc), gaussian(), d),
+    "Found: 'car\\(M, gr = loc\\)'"
   )
   # A `subset()` response leaves the time and series axes
-  d <- make_specials_data()
   d$keep <- TRUE
   d$unit <- seq_len(nrow(d))
   expect_error(specials_program(y | subset(keep) ~ x, gaussian(), d),

@@ -1,6 +1,9 @@
 # Post-fit handling for the brms addition terms that change what a
 # per-observation likelihood contribution means: `weights()`, `cens()`
-# and `trunc()`.
+# and `trunc()`. An `se()` term changes the family's scale instead,
+# which `resolve_family_pars()` applies. A `rate()` term scales the
+# mean through `rate_scaler()`. `resolve_family_pars()` scales a
+# negative binomial's size by the same denominator.
 #
 # Each is applied to the `[ndraws x nobs]` matrix that
 # `dispatch_log_lik()` returns, so `loo()`, `waic()`, `lfo_cv()` and
@@ -110,8 +113,13 @@ family_dist_spec <- function(family_name, link, linpred, family_pars,
     negbinomial = spec("nbinom", function(j) {
       list(mu = mu[, j], size = shape[, j])
     }),
+    # brms's Stan code takes the size as `inv(sigma)`
+    negbinomial2 = spec("nbinom", function(j) {
+      list(mu = mu[, j], size = 1 / sigma[, j])
+    }),
+    # A `rate()` term gives a geometric count the size `shape`
     geometric = spec("nbinom", function(j) {
-      list(mu = mu[, j], size = 1)
+      list(mu = mu[, j], size = if (is.null(shape)) 1 else shape[, j])
     }),
     com_binomial = spec("cmb", function(j) {
       list(mu = mu[, j], nu = nu[, j], size = trials[j])
@@ -419,9 +427,9 @@ dist_log_density <- function(spec, linpred, y,
 #' @param family That response's family
 #' @param frame Data frame of the rows
 #' @return Named list holding any of `trials`, `weights`, `cens`,
-#'   `rcens`, `lb` and `ub`, one value per row. A term the formula
-#'   lacks is left out. So is a term naming a variable that neither
-#'   `frame` nor the formula's environment holds.
+#'   `rcens`, `lb`, `ub`, `se` and `denom`, one value per row. A term
+#'   the formula lacks is left out. So is a term naming a variable that
+#'   neither `frame` nor the formula's environment holds.
 #' @noRd
 addition_term_values <- function(form, family, frame) {
   checkmate::assert_class(form, "brmsformula")
@@ -468,6 +476,14 @@ addition_term_values <- function(form, family, frame) {
     out$lb <- as.numeric(term_value(spec, "lb"))
     out$ub <- as.numeric(term_value(spec, "ub"))
   }
+  # brms refuses a negative standard error or denominator in the
+  # training and the new rows alike
+  if (!is.null(spec <- term_spec("se"))) {
+    out$se <- term_value(spec, "se")
+  }
+  if (!is.null(spec <- term_spec("rate"))) {
+    out$denom <- term_value(spec, "denom")
+  }
   Filter(length, out)
 }
 
@@ -487,6 +503,32 @@ response_addition_terms <- function(object, frame, resp = NULL,
   addition_term_values(
     response_formulas(object)[[resp %||% 1L]], family, frame
   )
+}
+
+
+#' The predictor of a mean scaled by its `rate()` denominator
+#'
+#' brms multiplies the mean of a response written `y | rate(n)` by `n`.
+#' The map takes the link-scale predictor to the predictor of that
+#' scaled mean under the family's own link. Every reader of the
+#' predictor then sees the scaled mean. A missing denominator, allowed
+#' where the response is missing, gives `NA` there.
+#'
+#' @param object Fitted `mvgam` object
+#' @param family That response's family
+#' @param newdata Data frame of the rows, `NULL` for the training data
+#' @param resp Response key, or `NULL` on a model with one
+#' @return A function of one `[ndraws x nobs]` predictor
+#' @noRd
+rate_scaler <- function(object, family, newdata, resp = NULL) {
+  checkmate::assert_class(object, "mvgam")
+  denom <- response_addition_terms(
+    object, prediction_frame(object, newdata), resp, family
+  )$denom
+  if (is.null(denom)) return(identity)
+  function(linpred) {
+    family$linkfun(family$linkinv(linpred) * data2draws(denom, dim(linpred)))
+  }
 }
 
 

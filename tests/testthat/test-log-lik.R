@@ -29,6 +29,22 @@ test_that("the dispatcher returns each family's stats density", {
       stats::dnbinom(y_count[j], mu = mu[, j], size = 2, log = TRUE)
     })
   )
+  # brms's negbinomial2 takes the size 1 / sigma. A `rate()` term gives
+  # a geometric count the size `shape`.
+  expect_equal(
+    dispatch_log_lik("negbinomial2", "log", linpred, y_count,
+                     list(sigma = sigma), NULL),
+    cols(function(j) {
+      stats::dnbinom(y_count[j], mu = mu[, j], size = 2, log = TRUE)
+    })
+  )
+  expect_equal(
+    dispatch_log_lik("geometric", "log", linpred, y_count,
+                     list(shape = shape), NULL),
+    cols(function(j) {
+      stats::dnbinom(y_count[j], mu = mu[, j], size = 2, log = TRUE)
+    })
+  )
   p <- stats::plogis(linpred)
   expect_equal(
     dispatch_log_lik("beta", "logit", linpred, y_unit, list(phi = phi),
@@ -406,10 +422,13 @@ test_that("addition terms are evaluated against the frame being scored", {
     up = c(NA, NA, 6), lo = c(0, 1, 0)
   )
   terms <- mvgam:::addition_term_values(
-    brms::bf(y | weights(w) + cens(cc, up) + trunc(lb = lo, ub = 10) ~ 1),
+    brms::bf(y | weights(w) + cens(cc, up) + trunc(lb = lo, ub = 10) +
+               se(2 * w) ~ 1),
     gaussian(), frame
   )
   expect_equal(terms$weights, c(1, 2, 3))
+  # An expression is evaluated in the frame, as brms evaluates it
+  expect_equal(terms$se, c(2, 4, 6))
   # A label matches by prefix, as in brms
   expect_equal(terms$cens, c(0, 1, 2))
   expect_equal(terms$rcens, c(NA, NA, 6))
@@ -421,6 +440,14 @@ test_that("addition terms are evaluated against the frame being scored", {
     brms::bf(y | weights(w, scale = TRUE) ~ 1), gaussian(), frame
   )
   expect_equal(scaled$weights, c(1, 2, 3) / 2)
+
+  # A `rate()` denominator is evaluated in the frame too
+  expect_equal(
+    mvgam:::addition_term_values(
+      brms::bf(y | rate(2 * w) ~ 1), poisson(), frame
+    )$denom,
+    c(2, 4, 6)
+  )
 
   expect_error(
     mvgam:::addition_term_values(

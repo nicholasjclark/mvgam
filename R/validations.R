@@ -538,7 +538,8 @@ refuse_column_gaps <- function(absent, gaps, context) {
     }, character(1L))
   )
   hint <- if (identical(context, "newdata")) {
-    "A missing response is allowed and marks a row to predict."
+    paste0("A row with a missing response may also lack its addition ",
+           "terms, such as se() or trials().")
   } else {
     "Impute the missing values before fitting."
   }
@@ -2143,18 +2144,15 @@ validate_obs_formula_brms <- function(formula) {
     refuse_autocor_terms(
       rhs, "the observation 'formula'",
       "Predictions, forecasts and 'loo()' leave these terms out.",
-      paste0("Write the dynamics in 'trend_formula', as in ",
-             "'trend_formula = ~ AR(p = 1)'.")
+      paste0("Model the dependence with a latent trend, as in ",
+             "'trend_formula = ~ AR(p = 1)', or a smooth such as 'gp()'.")
     )
   }
 
-  # The Stan likelihood includes a `rate()` denominator and an `se()`
-  # standard error. Predictions, residuals and log-likelihoods are
-  # computed in R from the predictor and the family's parameters. Those
-  # computations would leave both terms out. `subset()` gives a response
-  # rows of its own. `index()` looks those rows up by unit. Neither has
-  # a place on the time and series axes every trend runs over.
-  for (aterm in c("rate", "se", "subset", "index")) {
+  # `subset()` gives a response rows of its own. `index()` looks those
+  # rows up by unit. Neither has a place on the time and series axes
+  # every trend runs over.
+  for (aterm in c("subset", "index")) {
     if (any(vapply(forms, function(f) {
       !is.null(find_aterm_call(f, aterm))
     }, logical(1L)))) {
@@ -2163,14 +2161,10 @@ validate_obs_formula_brms <- function(formula) {
                "'formula'."),
         x = switch(
           aterm,
-          rate = ,
-          se = "Predictions and log-likelihoods leave it out.",
           index = "A trend orders rows by its time and series columns."
         ),
         i = switch(
           aterm,
-          rate = paste0("Write the exposure as an offset, as in ",
-                        "'+ offset(log(area))'."),
           subset = "Set the response to NA on the rows it leaves out."
         )
       )), call. = FALSE)
@@ -2370,10 +2364,13 @@ refuse_autocor_terms <- function(rhs, where, reason, hint) {
 
 #' brms autocorrelation terms
 #'
-#' They model temporal dependence the trend already models.
+#' They model dependence among a response's residuals, over time,
+#' space (`car()`, `sar()`) or a fixed covariance (`fcor()`). The
+#' predictions mvgam computes in R leave each of them out.
 #'
 #' @noRd
-brms_autocor_terms <- c("ar", "ma", "arma", "cosy", "unstr", "autocor")
+brms_autocor_terms <- c("ar", "ma", "arma", "cosy", "unstr", "car", "sar",
+                        "fcor", "autocor")
 
 #' brms addition terms
 #'
@@ -3107,7 +3104,9 @@ assert_axis_column <- function(data, column, axis = c("time", "series"),
 #' linear predictor unchanged. A numeric column contributes `NA` cells.
 #' A factor column takes its reference level with nothing to mark it.
 #' The check excludes the response. A missing response marks the
-#' occasions a forecast frame asks mvgam to predict.
+#' occasions a forecast frame asks mvgam to predict. An addition term
+#' such as `se()` or `trials()` may be missing on such a row, as at
+#' fit time. Draws that need it are `NA` there.
 #'
 #' @param newdata Prediction data frame
 #' @param object A fitted `mvgam` object
@@ -3154,9 +3153,14 @@ validate_newdata_complete <- function(newdata, object) {
   }
   absent <- setdiff(setdiff(read, exempt), names(newdata))
   present <- user_axis_names(object, intersect(read, names(newdata)))
+  # The fit's rule for addition terms applies here too. They may be
+  # missing only where the response is.
+  adds <- setdiff(lhs_columns(object$formula), terms$response)
   refuse_column_gaps(
     user_axis_names(object, absent),
-    na_rows(newdata, intersect(present, names(newdata))), "newdata"
+    c(na_rows(newdata, setdiff(intersect(present, names(newdata)), adds)),
+      addition_term_na_rows(newdata, object$formula)),
+    "newdata"
   )
 }
 

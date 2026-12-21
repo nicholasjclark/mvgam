@@ -450,14 +450,19 @@ test_that("a single-series ZMVN is flagged only when it is confounded", {
   # is a dispersion rather than an additive scale.
   # The build hands the check a validated family, which carries its
   # distributional parameters, and the length of the series axis.
-  flagged <- function(tf, n, fam) {
+  flagged <- function(tf, n, fam, formula = y ~ 1) {
     zmvn_scale_confounded(
-      parse_multivariate_trends(y ~ 1, tf), validate_family(fam), n
+      parse_multivariate_trends(formula, tf), validate_family(fam), n
     )
   }
 
   expect_true(flagged(~ ZMVN(), 1L, gaussian()))
   expect_true(flagged(~ ZMVN(), 1L, brms::student()))
+  # A known standard error alone fixes the observation scale. Beside an
+  # estimated `sigma` it leaves the two SDs to trade.
+  expect_false(flagged(~ ZMVN(), 1L, gaussian(), y | se(sey) ~ 1))
+  expect_true(flagged(~ ZMVN(), 1L, gaussian(),
+                      y | se(sey, sigma = TRUE) ~ 1))
 
   # More than one series identifies the split.
   expect_false(flagged(~ ZMVN(), 3L, gaussian()))

@@ -509,11 +509,12 @@ dpar_posterior_linpred <- function(object, dpar, transform = FALSE,
   if (length(predicted_dpar_names(object, dpar, resp = resp)) == 0) {
     draw_ids <- resolve_draw_indices(posterior::ndraws(object), NULL,
                                      draw_ids)
+    # The parameter itself, without a row's known standard error
     out <- resolve_family_pars(
       object, dpar_names = dpar,
       ndraws = length(draw_ids),
       nobs = nrow(newdata), draw_ids = draw_ids, newdata = newdata,
-      resp = resp
+      resp = resp, add_terms = FALSE
     )
     return(out[[dpar]])
   }

@@ -1,5 +1,9 @@
 # mvgam (development version)
 
+* The observation formula takes `se()`, giving each observation a known standard error, as in a Fay-Herriot model of survey estimates
+* The observation formula takes `rate()`, scaling a count's mean by an exposure
+* `negbinomial2` draws take brms's size `1 / sigma`. Its log-likelihood, residuals and truncated mean run too
+* Predictions and log-likelihoods accept a row whose response and addition term (`se()`, `trials()`, `rate()`, `weights()`) are both missing, returning `NA` draws there
 * Predictions and forecasts work for a `by = lv_axis()` trend whose loadings `trend_map` fixes (thanks to @GilmourR #131)
 * `AR()` factor models with estimated loadings fit with `backend = "rstan"` (thanks to @kletts #130)
 * mvgam requires brms 2.22.0 or later. The declared minimum of 2.21.0 could not build mvgam models
@@ -88,7 +92,7 @@ mvgam now builds its models through 'brms'. The observation model takes the full
 * Bug fix to ensure variance of continuous time autoregressive processes (using `CAR()`) scales appropriately with time lags (#107)
 
 ## Deprecations
-* Altered the structure of objects of class `mvgam_forecast` so that the `train_times` and `test_times` slots now contain lists of length `n_series`. This allows for continuous time data to be better handled, where some series may have been sampled at different timepoints
+* The `train_times` and `test_times` slots of an `mvgam_forecast` object are lists of length `n_series`. This allows for continuous time data to be better handled, where some series may have been sampled at different timepoints
 
 # mvgam 1.1.51
 

@@ -352,9 +352,11 @@ generate_stan_components_mvgam_formula <- function(...) {
 #' cross-series covariance the observation noise cannot produce.
 #'
 #' A family with no residual scale is unaffected: a Poisson has no
-#' `sigma` for the trend to trade against.
+#' `sigma` for the trend to trade against. Nor is a response written
+#' `y | se(sey)`, whose scale is known.
 #'
-#' @param mv_spec The multivariate trend spec.
+#' @param mv_spec The multivariate trend spec, holding the observation
+#'   formula.
 #' @param family The observation family.
 #' @param n_series Length of the resolved series axis.
 #' @return `TRUE` when the two scales are confounded.
@@ -362,7 +364,10 @@ generate_stan_components_mvgam_formula <- function(...) {
 zmvn_scale_confounded <- function(mv_spec, family, n_series) {
   checkmate::assert_int(n_series, lower = 1L)
   identical(trend_spec_head(mv_spec$trend_specs)$trend, "ZMVN") &&
-    n_series == 1L && "sigma" %in% family$dpars
+    n_series == 1L && "sigma" %in% family$dpars &&
+    !all(vapply(response_formulas(mv_spec$obs_formula), function(f) {
+      isFALSE(form_se(f)$sigma)
+    }, logical(1L)))
 }
 
 

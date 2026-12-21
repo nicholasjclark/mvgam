@@ -24,7 +24,17 @@ mvgam(
 smooths \code{s()} and \code{t2()}, \code{gp()}, varying intercepts and slopes,
 \code{mm()}, \code{mo()}, \code{me()}, \code{mi()}, distributional and non-linear
 sub-formulas and \code{offset()}. A response leaves rows out by holding
-\code{NA} there. \code{\link[=mvgam_formula]{mvgam_formula()}} lists the terms each formula refuses.
+\code{NA} there. \code{y | se(sey)} takes \code{sey} as each observation's known
+standard error, for the gaussian, Student t and skew-normal
+families. \code{se(sey)} alone fixes the residual SD at zero.
+\code{se(sey, sigma = TRUE)} also estimates a residual SD, whose square
+adds to \code{sey^2}. Predictions, residuals and log-likelihoods use
+\code{sey} in the scale. A \code{newdata} frame needs the column.
+\code{y | rate(n)} scales the mean of a Poisson, negative binomial or
+geometric count by an exposure \code{n}, as brms does. A row with a
+missing response may also lack its addition terms, such as
+\code{se()}, \code{trials()} or \code{rate()}. Its predictive draws are \code{NA}.
+\code{\link[=mvgam_formula]{mvgam_formula()}} lists the terms each formula refuses.
 \code{gp()} takes the approximate Hilbert-space form (\code{gp(x, k = 20)})
 or the exact form (\code{gp(x)}, no \code{k}), under any brms kernel. An
 exact term predicts at new covariate values by conditioning on its
@@ -356,6 +366,35 @@ plot(forecast(mod))
 
 # A methods paragraph with its references
 how_to_cite(mod)
+
+# Survey estimates of three areas, each with a known standard error
+# se_y. Area 2 went unsurveyed in years 12 to 14, which leaves its
+# estimates and standard errors missing. se() takes se_y as the
+# observation error. The AR(1) trend carries each area's mean through
+# the gap
+set.seed(3)
+survey <- expand.grid(time = 1:30,
+                      series = factor(paste0("area_", 1:3)))
+state <- unlist(lapply(1:3, function(i) {
+  as.numeric(arima.sim(list(ar = 0.8), n = 30, sd = 0.3))
+}))
+survey$se_y <- runif(nrow(survey), 0.2, 0.6)
+survey$y <- 5 + state + rnorm(nrow(survey), sd = survey$se_y)
+gap <- survey$series == "area_2" & survey$time \%in\% 12:14
+survey[gap, c("y", "se_y")] <- NA
+mod_se <- mvgam(
+  y | se(se_y) ~ 1,
+  trend_formula = ~ AR(p = 1),
+  data   = survey,
+  family = gaussian(),
+  chains = 2,
+  silent = 2
+)
+
+# The estimated mean of area 2. Its interval widens through the
+# unsurveyed years. A noisy estimate pulls the mean only as far as
+# its standard error allows
+plot(hindcast(mod_se, type = "expected"), series = 2)
 
 # Next: a slope that drifts over time takes `s(time, by = x)` in
 # `trend_formula`. loo() and lfo_cv() compare models. The articles under

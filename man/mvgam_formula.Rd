@@ -40,14 +40,12 @@ and non-linear sub-formulas through \code{bf()}. It refuses:
 \code{trend_formula}.
 \item \code{.}, which would enter the time and series columns as
 predictors
-\item \code{rate()} and \code{se()}. Predictions leave them out. Write an
-exposure as \code{offset(log(area))}.
 \item \code{subset()} and \code{index()}. A response leaves rows out by
 holding \code{NA} there.
 \item the brms autocorrelation terms \code{ar()}, \code{ma()}, \code{arma()},
-\code{cosy()}, \code{unstr()} and \code{autocor()}. Predictions, forecasts and
-\code{loo()} leave them out. The trend constructor models dependence
-over time.
+\code{cosy()}, \code{unstr()}, \code{car()}, \code{sar()}, \code{fcor()} and \code{autocor()}.
+Predictions, forecasts and \code{loo()} leave them out. The trend
+constructor models dependence over time.
 }
 
 A trend formula holds one trend constructor (\link{trend_constructors}),
