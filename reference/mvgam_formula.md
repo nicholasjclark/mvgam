@@ -57,17 +57,14 @@ refuses:
 
 - `.`, which would enter the time and series columns as predictors
 
-- `rate()` and `se()`. Predictions leave them out. Write an exposure as
-  `offset(log(area))`.
-
 - [`subset()`](https://rdrr.io/r/base/subset.html) and `index()`. A
   response leaves rows out by holding `NA` there.
 
 - the brms autocorrelation terms
   [`ar()`](https://rdrr.io/r/stats/ar.html), `ma()`, `arma()`, `cosy()`,
-  `unstr()` and `autocor()`. Predictions, forecasts and
-  [`loo()`](https://mc-stan.org/loo/reference/loo.html) leave them out.
-  The trend constructor models dependence over time.
+  `unstr()`, `car()`, `sar()`, `fcor()` and `autocor()`. Predictions,
+  forecasts and [`loo()`](https://mc-stan.org/loo/reference/loo.html)
+  leave them out. The trend constructor models dependence over time.
 
 A trend formula holds one trend constructor
 ([trend_constructors](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)),

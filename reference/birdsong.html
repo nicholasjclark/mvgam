@@ -157,7 +157,7 @@ correlations between species, <code><a href="mvgam_data.html">mvgam_data()</a></
 <span class="r-in"><span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  chains <span class="op">=</span> <span class="fl">2</span>, silent <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 130 of 2000 (6.5%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 10 of 2000 (0.5%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Family: poisson </span>
@@ -172,36 +172,36 @@ correlations between species, <code><a href="mvgam_data.html">mvgam_data()</a></
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     1.33      0.39     0.33     1.97 1.09       29       23</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     1.43      0.28     0.81     1.98 1.00      515      541</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Smoothing Spline Hyperparameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sweek_in_year_1)     0.55      0.23     0.26     1.13 1.00      298</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sspecies_1)          0.66      0.55     0.18     2.30 1.06       47</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sweek_in_year_1)     0.50      0.19     0.25     0.97 1.01      309</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sspecies_1)          0.52      0.33     0.18     1.50 1.00      674</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                      Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sweek_in_year_1)      583</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sspecies_1)            21</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sweek_in_year_1)      639</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sspecies_1)           747</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Trend Specific Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[warbler]     0.32      0.06     0.22     0.44 1.01      728</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[thrush]      0.42      0.09     0.26     0.61 1.02      195</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[wren]        0.37      0.06     0.27     0.51 1.00      456</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[finch]       0.33      0.06     0.21     0.45 1.01      439</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[warbler]       0.59      0.12     0.34     0.80 1.01      464</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[thrush]        0.38      0.25    -0.13     0.81 1.04       90</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[wren]          0.50      0.15     0.19     0.76 1.01      389</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[finch]         0.46      0.21    -0.02     0.81 1.01      663</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[warbler]     0.33      0.06     0.22     0.45 1.01     1085</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[thrush]      0.43      0.09     0.26     0.62 1.00      570</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[wren]        0.38      0.06     0.26     0.51 1.00      882</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[finch]       0.32      0.07     0.20     0.47 1.00      698</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[warbler]       0.60      0.12     0.34     0.79 1.00      702</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[thrush]        0.39      0.24    -0.13     0.78 1.00      579</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[wren]          0.50      0.15     0.18     0.75 1.00      820</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[finch]         0.46      0.21    -0.02     0.81 1.00      780</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                      Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[warbler]     1257</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[thrush]       445</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[wren]        1253</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[finch]       1011</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[warbler]        958</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[thrush]         565</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[wren]           867</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[finch]          794</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[warbler]     1397</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[thrush]       715</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[wren]         818</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[finch]       1124</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[warbler]        989</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[thrush]         960</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[wren]          1156</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[finch]         1064</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>

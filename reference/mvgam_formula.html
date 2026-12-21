@@ -123,14 +123,12 @@ and non-linear sub-formulas through <code><a href="https://paulbuerkner.com/brms
 <code>trend_formula</code>.</p></li>
 <li><p><code>.</code>, which would enter the time and series columns as
 predictors</p></li>
-<li><p><code>rate()</code> and <code>se()</code>. Predictions leave them out. Write an
-exposure as <code>offset(log(area))</code>.</p></li>
 <li><p><code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code> and <code>index()</code>. A response leaves rows out by
 holding <code>NA</code> there.</p></li>
 <li><p>the brms autocorrelation terms <code><a href="https://rdrr.io/r/stats/ar.html" class="external-link">ar()</a></code>, <code>ma()</code>, <code>arma()</code>,
-<code>cosy()</code>, <code>unstr()</code> and <code>autocor()</code>. Predictions, forecasts and
-<code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo()</a></code> leave them out. The trend constructor models dependence
-over time.</p></li>
+<code>cosy()</code>, <code>unstr()</code>, <code>car()</code>, <code>sar()</code>, <code>fcor()</code> and <code>autocor()</code>.
+Predictions, forecasts and <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo()</a></code> leave them out. The trend
+constructor models dependence over time.</p></li>
 </ul><p>A trend formula holds one trend constructor (<a href="trend_constructors.html">trend_constructors</a>),
 added as a term of its own, as in <code>~ x + AR()</code> or
 <code>~ x + mvgam::AR()</code>. It also holds covariates of the latent state:

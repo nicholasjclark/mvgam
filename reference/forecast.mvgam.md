@@ -208,7 +208,7 @@ mod <- mvgam(
   family  = poisson(),
   chains  = 2, silent = 2
 )
-#> Warning: 33 of 2000 (1.6%) transitions ended with a divergence.
+#> Warning: 15 of 2000 (0.8%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The held-out data given to mvgam() set the forecast horizon
@@ -227,12 +227,12 @@ plot(forecast(mod, type = "expected"))
 # Next, score the forecast against the held-out counts
 head(score(fc, score = "crps")[[1]])
 #>       score in_interval interval_width eval_horizon score_type
-#> 1 1.8055938           1            0.9            1       crps
-#> 2 2.1574753           1            0.9            2       crps
-#> 3 2.3045582           1            0.9            3       crps
-#> 4 1.3311648           1            0.9            4       crps
-#> 5 0.6450148           1            0.9            5       crps
-#> 6 4.5421885           1            0.9            6       crps
+#> 1 1.7265530           1            0.9            1       crps
+#> 2 2.1858088           1            0.9            2       crps
+#> 3 2.2249868           1            0.9            3       crps
+#> 4 1.3251790           1            0.9            4       crps
+#> 5 0.5843098           1            0.9            5       crps
+#> 6 4.4434985           1            0.9            6       crps
 
 # The sources of the forecast's variance at each horizon
 plot(forecast_uncertainty(mod, ndraws = 200))

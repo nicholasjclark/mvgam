@@ -295,29 +295,29 @@ data. <code><a href="hindcast.mvgam.html">hindcast.mvgam()</a></code> returns th
 <span class="r-in"><span>              data    <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>,</span></span>
 <span class="r-in"><span>              family  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>              chains  <span class="op">=</span> <span class="fl">2</span>, silent <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 12 of 2000 (0.6%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Expected counts at the training observations: the posterior mean,</span></span></span>
 <span class="r-in"><span><span class="co"># error and 95% interval of each</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Estimate Est.Error      Q2.5     Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  2.238019 0.9814676 0.8550572  4.510756</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 12.844663 3.0939220 7.5032028 19.772757</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  6.068427 1.8777807 3.0894633 10.174154</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  4.286862 1.5221428 1.8831740  7.871543</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  3.781713 1.4508213 1.5988784  7.279755</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  5.125473 1.7300375 2.3908706  9.081940</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  2.259678 0.9647565 0.9096474  4.626767</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 12.797162 3.1442430 7.4752301 19.713398</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  6.158386 1.9447302 3.1758086 10.505049</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  4.285780 1.5036943 1.8909513  7.743911</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  3.766850 1.4142111 1.6588439  7.139907</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  5.172899 1.7529675 2.4056977  9.254717</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The covariate effects alone, without the inferred trend state</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">mod</span>, incl_autocor <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Estimate Est.Error     Q2.5     Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  2.173972 0.5124374 1.341268  3.272648</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 12.466531 2.3987295 8.572060 17.655988</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  8.305809 1.4162344 5.984829 11.317043</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  8.881933 1.6988169 6.204131 12.616229</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  4.632803 1.1051930 2.870368  7.168307</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  6.469381 1.7533541 3.679617 10.348007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  2.165382 0.4862171 1.374161  3.275048</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 12.290051 2.3363525 8.286919 17.469924</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  8.256570 1.3689349 5.845319 11.229431</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  8.861353 1.7300666 6.109944 12.689971</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  4.568227 1.0814329 2.729113  6.987624</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  6.546920 1.8665144 3.701852 10.886407</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># One row per posterior draw and one column per observation</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">mod</span>, summary <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>

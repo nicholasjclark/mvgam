@@ -107,7 +107,7 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = gaussian(),
               chains  = 2, silent = 2)
-#> Warning: 11 of 2000 (0.6%) transitions ended with a divergence.
+#> Warning: 13 of 2000 (0.7%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 1 of 2 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.

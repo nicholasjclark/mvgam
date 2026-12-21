@@ -20,7 +20,16 @@ mvgam_multiple(formula, trend_formula = NULL, data_list, combine = TRUE, ...)
   `t2()`, `gp()`, varying intercepts and slopes, `mm()`, `mo()`, `me()`,
   `mi()`, distributional and non-linear sub-formulas and
   [`offset()`](https://rdrr.io/r/stats/offset.html). A response leaves
-  rows out by holding `NA` there.
+  rows out by holding `NA` there. `y | se(sey)` takes `sey` as each
+  observation's known standard error, for the gaussian, Student t and
+  skew-normal families. `se(sey)` alone fixes the residual SD at zero.
+  `se(sey, sigma = TRUE)` also estimates a residual SD, whose square
+  adds to `sey^2`. Predictions, residuals and log-likelihoods use `sey`
+  in the scale. A `newdata` frame needs the column. `y | rate(n)` scales
+  the mean of a Poisson, negative binomial or geometric count by an
+  exposure `n`, as brms does. A row with a missing response may also
+  lack its addition terms, such as `se()`, `trials()` or `rate()`. Its
+  predictive draws are `NA`.
   [`mvgam_formula()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_formula.md)
   lists the terms each formula refuses. `gp()` takes the approximate
   Hilbert-space form (`gp(x, k = 20)`) or the exact form (`gp(x)`, no
@@ -126,8 +135,6 @@ fit_pooled <- mvgam_multiple(
   chains = 2,
   silent = 2
 )
-#> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
 
 # The summary adds the convergence of each imputation fit
 summary(fit_pooled)
@@ -142,20 +149,20 @@ summary(fit_pooled)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     1.69      0.19     1.29     2.06 1.00     1889     2431
+#> Intercept     1.67      0.15     1.36     1.95 1.00     2535     3366
 #> 
 #> == Trend Model ==
 #> Regression Coefficients:
 #>   Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> x     0.31      0.13     0.06     0.56 1.00     2006     2924
+#> x     0.36      0.14     0.09     0.63 1.00     2465     3305
 #> 
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[series_1]     0.71      0.12     0.50     0.98 1.01     2180
-#> ar1_trend[series_1]       0.32      0.19    -0.06     0.68 1.00     1563
+#> sigma_trend[series_1]     0.64      0.12     0.44     0.90 1.01     2524
+#> ar1_trend[series_1]       0.15      0.21    -0.27     0.56 1.01     1737
 #>                       Tail_ESS
-#> sigma_trend[series_1]     2977
-#> ar1_trend[series_1]       2302
+#> sigma_trend[series_1]     3433
+#> ar1_trend[series_1]       2777
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -171,9 +178,9 @@ summary(fit_pooled)
 #> Multiple imputation: 3 fits of 2000 draws each, pooled.
 #> Rhat is each parameter's largest and each ESS its sum over the fits.
 #>    Imputation Max_Rhat Min_Bulk_ESS Min_Tail_ESS
-#>             1    1.008          486          777
-#>             2    1.007          518          758
-#>             3    1.005          520          641
+#>             1    1.008          574          902
+#>             2    1.006          565          734
+#>             3    1.008          598         1076
 
 # Next, `combine = FALSE` returns the three fits as a list
 # }

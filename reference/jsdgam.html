@@ -130,7 +130,17 @@ effect of a covariate, a constrained ordination.</p>
 smooths <code>s()</code> and <code>t2()</code>, <code>gp()</code>, varying intercepts and slopes,
 <code>mm()</code>, <code>mo()</code>, <code>me()</code>, <code>mi()</code>, distributional and non-linear
 sub-formulas and <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code>. A response leaves rows out by holding
-<code>NA</code> there. <code><a href="mvgam_formula.html">mvgam_formula()</a></code> lists the terms each formula refuses.
+<code>NA</code> there. <code>y | se(sey)</code> takes <code>sey</code> as each observation's known
+standard error, for the gaussian, Student t and skew-normal
+families. <code>se(sey)</code> alone fixes the residual SD at zero.
+<code>se(sey, sigma = TRUE)</code> also estimates a residual SD, whose square
+adds to <code>sey^2</code>. Predictions, residuals and log-likelihoods use
+<code>sey</code> in the scale. A <code>newdata</code> frame needs the column.
+<code>y | rate(n)</code> scales the mean of a Poisson, negative binomial or
+geometric count by an exposure <code>n</code>, as brms does. A row with a
+missing response may also lack its addition terms, such as
+<code>se()</code>, <code>trials()</code> or <code>rate()</code>. Its predictive draws are <code>NA</code>.
+<code><a href="mvgam_formula.html">mvgam_formula()</a></code> lists the terms each formula refuses.
 <code>gp()</code> takes the approximate Hilbert-space form (<code>gp(x, k = 20)</code>)
 or the exact form (<code>gp(x)</code>, no <code>k</code>), under any brms kernel. An
 exact term predicts at new covariate values by conditioning on its

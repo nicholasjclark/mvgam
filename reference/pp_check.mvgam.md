@@ -239,7 +239,7 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
+#> Warning: 12 of 2000 (0.6%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # A hanging rootogram, on the square-root scale. Each bar shows how

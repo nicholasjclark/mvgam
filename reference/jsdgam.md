@@ -45,7 +45,16 @@ jsdgam(
   `t2()`, `gp()`, varying intercepts and slopes, `mm()`, `mo()`, `me()`,
   `mi()`, distributional and non-linear sub-formulas and
   [`offset()`](https://rdrr.io/r/stats/offset.html). A response leaves
-  rows out by holding `NA` there.
+  rows out by holding `NA` there. `y | se(sey)` takes `sey` as each
+  observation's known standard error, for the gaussian, Student t and
+  skew-normal families. `se(sey)` alone fixes the residual SD at zero.
+  `se(sey, sigma = TRUE)` also estimates a residual SD, whose square
+  adds to `sey^2`. Predictions, residuals and log-likelihoods use `sey`
+  in the scale. A `newdata` frame needs the column. `y | rate(n)` scales
+  the mean of a Poisson, negative binomial or geometric count by an
+  exposure `n`, as brms does. A row with a missing response may also
+  lack its addition terms, such as `se()`, `trials()` or `rate()`. Its
+  predictive draws are `NA`.
   [`mvgam_formula()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_formula.md)
   lists the terms each formula refuses. `gp()` takes the approximate
   Hilbert-space form (`gp(x, k = 20)`) or the exact form (`gp(x)`, no

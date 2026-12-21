@@ -67,7 +67,12 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="mvgam-development-version">mvgam (development version)<a class="anchor" aria-label="anchor" href="#mvgam-development-version"></a></h2>
-<ul><li>Predictions and forecasts work for a <code>by = lv_axis()</code> trend whose loadings <code>trend_map</code> fixes (thanks to <a href="https://github.com/GilmourR" class="external-link">@GilmourR</a> <a href="https://github.com/nicholasjclark/mvgam/issues/131" class="external-link">#131</a>)</li>
+<ul><li>The observation formula takes <code>se()</code>, giving each observation a known standard error, as in a Fay-Herriot model of survey estimates</li>
+<li>The observation formula takes <code>rate()</code>, scaling a count’s mean by an exposure</li>
+<li>
+<code>negbinomial2</code> draws take brms’s size <code>1 / sigma</code>. Its log-likelihood, residuals and truncated mean run too</li>
+<li>Predictions and log-likelihoods accept a row whose response and addition term (<code>se()</code>, <code>trials()</code>, <code>rate()</code>, <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code>) are both missing, returning <code>NA</code> draws there</li>
+<li>Predictions and forecasts work for a <code>by = lv_axis()</code> trend whose loadings <code>trend_map</code> fixes (thanks to <a href="https://github.com/GilmourR" class="external-link">@GilmourR</a> <a href="https://github.com/nicholasjclark/mvgam/issues/131" class="external-link">#131</a>)</li>
 <li>
 <code><a href="../reference/trend_constructors.html">AR()</a></code> factor models with estimated loadings fit with <code>backend = "rstan"</code> (thanks to <a href="https://github.com/kletts" class="external-link">@kletts</a> <a href="https://github.com/nicholasjclark/mvgam/issues/130" class="external-link">#130</a>)</li>
 <li>mvgam requires brms 2.22.0 or later. The declared minimum of 2.21.0 could not build mvgam models</li>
@@ -199,7 +204,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="deprecations-1-1-594">Deprecations<a class="anchor" aria-label="anchor" href="#deprecations-1-1-594"></a></h3>
-<ul><li>Altered the structure of objects of class <code>mvgam_forecast</code> so that the <code>train_times</code> and <code>test_times</code> slots now contain lists of length <code>n_series</code>. This allows for continuous time data to be better handled, where some series may have been sampled at different timepoints</li>
+<ul><li>The <code>train_times</code> and <code>test_times</code> slots of an <code>mvgam_forecast</code> object are lists of length <code>n_series</code>. This allows for continuous time data to be better handled, where some series may have been sampled at different timepoints</li>
 </ul></div>
 </div>
     <div class="section level2">

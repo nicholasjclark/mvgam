@@ -43,7 +43,16 @@ mvgam(
   `t2()`, `gp()`, varying intercepts and slopes, `mm()`, `mo()`, `me()`,
   `mi()`, distributional and non-linear sub-formulas and
   [`offset()`](https://rdrr.io/r/stats/offset.html). A response leaves
-  rows out by holding `NA` there.
+  rows out by holding `NA` there. `y | se(sey)` takes `sey` as each
+  observation's known standard error, for the gaussian, Student t and
+  skew-normal families. `se(sey)` alone fixes the residual SD at zero.
+  `se(sey, sigma = TRUE)` also estimates a residual SD, whose square
+  adds to `sey^2`. Predictions, residuals and log-likelihoods use `sey`
+  in the scale. A `newdata` frame needs the column. `y | rate(n)` scales
+  the mean of a Poisson, negative binomial or geometric count by an
+  exposure `n`, as brms does. A row with a missing response may also
+  lack its addition terms, such as `se()`, `trials()` or `rate()`. Its
+  predictive draws are `NA`.
   [`mvgam_formula()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_formula.md)
   lists the terms each formula refuses. `gp()` takes the approximate
   Hilbert-space form (`gp(x, k = 20)`) or the exact form (`gp(x)`, no
@@ -574,7 +583,7 @@ mod <- mvgam(
   chains        = 2,
   silent        = 2
 )
-#> Warning: 82 of 2000 (4.1%) transitions ended with a divergence.
+#> Warning: 130 of 2000 (6.5%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 summary(mod)
 #>  Family: poisson 
@@ -588,24 +597,24 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     1.54      0.14     1.26     1.82 1.01      550      909
+#> Intercept     1.56      0.16     1.27     1.86 1.00      687      629
 #> 
 #> == Trend Model ==
 #> Smoothing Spline Hyperparameters:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sds(sx_1)     4.64      2.70     1.73    13.96 1.01      193       53
+#> sds(sx_1)     4.22      1.84     1.70     8.55 1.01      416      398
 #> 
 #> Regression Coefficients:
 #>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sx_1     7.38      2.91     1.74    13.03 1.01      238       76
+#> sx_1     7.29      2.77     1.89    12.66 1.00      698      584
 #> 
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[series_1]     0.54      0.10     0.38     0.81 1.01      163
-#> ar1_trend[series_1]       0.47      0.17     0.10     0.76 1.01      301
+#> sigma_trend[series_1]     0.52      0.08     0.38     0.70 1.00      760
+#> ar1_trend[series_1]       0.49      0.17     0.13     0.79 1.01      441
 #>                       Tail_ESS
-#> sigma_trend[series_1]       48
-#> ar1_trend[series_1]        605
+#> sigma_trend[series_1]     1203
+#> ar1_trend[series_1]        575
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -683,6 +692,39 @@ how_to_cite(mod)
 #>   Computing, 27(5), 1413-1432. https://doi.org/10.1007/s11222-016-9696-4
 #> 
 #> Use `bibtex(x)` for a BibTeX block ready for your .bib file.
+
+# Survey estimates of three areas, each with a known standard error
+# se_y. Area 2 went unsurveyed in years 12 to 14, which leaves its
+# estimates and standard errors missing. se() takes se_y as the
+# observation error. The AR(1) trend carries each area's mean through
+# the gap
+set.seed(3)
+survey <- expand.grid(time = 1:30,
+                      series = factor(paste0("area_", 1:3)))
+state <- unlist(lapply(1:3, function(i) {
+  as.numeric(arima.sim(list(ar = 0.8), n = 30, sd = 0.3))
+}))
+survey$se_y <- runif(nrow(survey), 0.2, 0.6)
+survey$y <- 5 + state + rnorm(nrow(survey), sd = survey$se_y)
+gap <- survey$series == "area_2" & survey$time %in% 12:14
+survey[gap, c("y", "se_y")] <- NA
+mod_se <- mvgam(
+  y | se(se_y) ~ 1,
+  trend_formula = ~ AR(p = 1),
+  data   = survey,
+  family = gaussian(),
+  chains = 2,
+  silent = 2
+)
+#> Warning: Rows containing NAs were excluded from the model.
+#> Warning: 11 of 2000 (0.6%) transitions ended with a divergence.
+#> See https://mc-stan.org/misc/warnings for details.
+
+# The estimated mean of area 2. Its interval widens through the
+# unsurveyed years. A noisy estimate pulls the mean only as far as
+# its standard error allows
+plot(hindcast(mod_se, type = "expected"), series = 2)
+
 
 # Next: a slope that drifts over time takes `s(time, by = x)` in
 # `trend_formula`. loo() and lfo_cv() compare models. The articles under

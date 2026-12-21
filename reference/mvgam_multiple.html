@@ -93,7 +93,17 @@ same list and fits the same models.</p>
 smooths <code>s()</code> and <code>t2()</code>, <code>gp()</code>, varying intercepts and slopes,
 <code>mm()</code>, <code>mo()</code>, <code>me()</code>, <code>mi()</code>, distributional and non-linear
 sub-formulas and <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code>. A response leaves rows out by holding
-<code>NA</code> there. <code><a href="mvgam_formula.html">mvgam_formula()</a></code> lists the terms each formula refuses.
+<code>NA</code> there. <code>y | se(sey)</code> takes <code>sey</code> as each observation's known
+standard error, for the gaussian, Student t and skew-normal
+families. <code>se(sey)</code> alone fixes the residual SD at zero.
+<code>se(sey, sigma = TRUE)</code> also estimates a residual SD, whose square
+adds to <code>sey^2</code>. Predictions, residuals and log-likelihoods use
+<code>sey</code> in the scale. A <code>newdata</code> frame needs the column.
+<code>y | rate(n)</code> scales the mean of a Poisson, negative binomial or
+geometric count by an exposure <code>n</code>, as brms does. A row with a
+missing response may also lack its addition terms, such as
+<code>se()</code>, <code>trials()</code> or <code>rate()</code>. Its predictive draws are <code>NA</code>.
+<code><a href="mvgam_formula.html">mvgam_formula()</a></code> lists the terms each formula refuses.
 <code>gp()</code> takes the approximate Hilbert-space form (<code>gp(x, k = 20)</code>)
 or the exact form (<code>gp(x)</code>, no <code>k</code>), under any brms kernel. An
 exact term predicts at new covariate values by conditioning on its
@@ -192,8 +202,6 @@ imputation fits. It also tabulates the convergence of each fit.</p>
 <span class="r-in"><span>  chains <span class="op">=</span> <span class="fl">2</span>,</span></span>
 <span class="r-in"><span>  silent <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The summary adds the convergence of each imputation fit</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_pooled</span><span class="op">)</span></span></span>
@@ -208,20 +216,20 @@ imputation fits. It also tabulates the convergence of each fit.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     1.69      0.19     1.29     2.06 1.00     1889     2431</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     1.67      0.15     1.36     1.95 1.00     2535     3366</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x     0.31      0.13     0.06     0.56 1.00     2006     2924</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x     0.36      0.14     0.09     0.63 1.00     2465     3305</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Trend Specific Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     0.71      0.12     0.50     0.98 1.01     2180</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]       0.32      0.19    -0.06     0.68 1.00     1563</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     0.64      0.12     0.44     0.90 1.01     2524</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]       0.15      0.21    -0.27     0.56 1.01     1737</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     2977</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]       2302</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     3433</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]       2777</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>
@@ -237,9 +245,9 @@ imputation fits. It also tabulates the convergence of each fit.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Multiple imputation: 3 fits of 2000 draws each, pooled.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rhat is each parameter's largest and each ESS its sum over the fits.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Imputation Max_Rhat Min_Bulk_ESS Min_Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             1    1.008          486          777</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             2    1.007          518          758</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             3    1.005          520          641</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             1    1.008          574          902</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             2    1.006          565          734</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             3    1.008          598         1076</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Next, `combine = FALSE` returns the three fits as a list</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
