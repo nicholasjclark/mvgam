@@ -218,21 +218,21 @@ mod <- mvgam(
   family  = poisson(),
   chains  = 2, seed = 1, silent = 2
 )
-#> Warning: 22 of 2000 (1.1%) transitions ended with a divergence.
+#> Warning: 60 of 2000 (3.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Forecasts one time step after each origin from t = 60, scored by
 # ELPD and CRPS. The model is refitted only where the Pareto k is high.
 lfo <- lfo_cv(mod, min_t = 60L, score = c("elpd", "crps"))
-#> Warning: 69 of 2000 (3.5%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 30 of 2000 (1.5%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 68 of 2000 (3.4%) transitions ended with a divergence.
+#> Warning: 13 of 2000 (0.7%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
+#> Warning: 41 of 2000 (2.0%) transitions ended with a divergence.
+#> See https://mc-stan.org/misc/warnings for details.
+#> Warning: 19 of 2000 (0.9%) transitions ended with a divergence.
+#> See https://mc-stan.org/misc/warnings for details.
+#> Warning: 23 of 2000 (1.1%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 lfo
 #> Approximate leave-future-out cross-validation
@@ -240,8 +240,8 @@ lfo
 #>   pareto_k_threshold : 0.697 (adaptive)
 #>   evaluation points  : 30
 #>   refits             : 5
-#>   ELPD               : sum = -78.08, mean = -2.6
-#>   crps               : sum = 58.71, mean = 1.96
+#>   ELPD               : sum = -77.55, mean = -2.59
+#>   crps               : sum = 58.04, mean = 1.93
 
 # Pareto k, ELPD and CRPS at each origin. Points past the dashed
 # line are highlighted
@@ -253,16 +253,16 @@ summary(lfo)
 #> # A tibble: 30 × 6
 #>    eval_time refit_here pareto_k n_obs  elpd  crps
 #>        <int> <lgl>         <dbl> <int> <dbl> <dbl>
-#>  1        61 TRUE        NA          1 -2.48 1.48 
-#>  2        62 FALSE       -1.70       1 -1.67 0.564
-#>  3        63 FALSE       -0.857      1 -2.42 1.27 
-#>  4        64 FALSE       -0.544      1 -2.47 1.03 
-#>  5        65 FALSE       -0.331      1 -1.73 1.04 
-#>  6        66 FALSE       -0.0108     1 -2.46 1.85 
-#>  7        67 FALSE        0.102      1 -2.69 2.95 
-#>  8        68 FALSE        0.558      1 -2.89 1.75 
-#>  9        69 TRUE         0.897      1 -2.47 2.22 
-#> 10        70 FALSE       -1.58       1 -2.85 2.81 
+#>  1        61 TRUE        NA          1 -2.51 1.45 
+#>  2        62 FALSE       -1.47       1 -1.68 0.558
+#>  3        63 FALSE       -0.806      1 -2.45 1.36 
+#>  4        64 FALSE       -0.524      1 -2.42 1.02 
+#>  5        65 FALSE       -0.363      1 -1.68 0.997
+#>  6        66 FALSE       -0.153      1 -2.36 1.49 
+#>  7        67 FALSE       -0.0133     1 -2.59 2.40 
+#>  8        68 FALSE        0.646      1 -3.12 2.25 
+#>  9        69 FALSE        0.492      1 -2.62 2.67 
+#> 10        70 TRUE         0.726      1 -2.93 2.86 
 #> # ℹ 20 more rows
 
 # Next, rank models by their forecasts with loo_compare()

@@ -583,7 +583,7 @@ mod <- mvgam(
   chains        = 2,
   silent        = 2
 )
-#> Warning: 130 of 2000 (6.5%) transitions ended with a divergence.
+#> Warning: 82 of 2000 (4.1%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 summary(mod)
 #>  Family: poisson 
@@ -597,24 +597,24 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     1.56      0.16     1.27     1.86 1.00      687      629
+#> Intercept     1.54      0.14     1.26     1.82 1.01      550      909
 #> 
 #> == Trend Model ==
 #> Smoothing Spline Hyperparameters:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sds(sx_1)     4.22      1.84     1.70     8.55 1.01      416      398
+#> sds(sx_1)     4.64      2.70     1.73    13.96 1.01      193       53
 #> 
 #> Regression Coefficients:
 #>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sx_1     7.29      2.77     1.89    12.66 1.00      698      584
+#> sx_1     7.38      2.91     1.74    13.03 1.01      238       76
 #> 
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[series_1]     0.52      0.08     0.38     0.70 1.00      760
-#> ar1_trend[series_1]       0.49      0.17     0.13     0.79 1.01      441
+#> sigma_trend[series_1]     0.54      0.10     0.38     0.81 1.01      163
+#> ar1_trend[series_1]       0.47      0.17     0.10     0.76 1.01      301
 #>                       Tail_ESS
-#> sigma_trend[series_1]     1203
-#> ar1_trend[series_1]        575
+#> sigma_trend[series_1]       48
+#> ar1_trend[series_1]        605
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -716,7 +716,6 @@ mod_se <- mvgam(
   chains = 2,
   silent = 2
 )
-#> Warning: Rows containing NAs were excluded from the model.
 #> Warning: 11 of 2000 (0.6%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 

@@ -66,19 +66,19 @@ simdat <- sim_mvgam(family = poisson(), n_series = 1L,
 mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 12 of 2000 (0.6%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # 90 percent intervals, one row per observation
 intervals <- predictive_interval(mod)
 head(intervals)
-#>      5%   95%
-#> [1,]  0  5.00
-#> [2,]  6 20.00
-#> [3,]  4 14.00
-#> [4,]  4 15.00
-#> [5,]  1  9.00
-#> [6,]  2 12.05
+#>      5% 95%
+#> [1,]  0   5
+#> [2,]  6  20
+#> [3,]  4  14
+#> [4,]  4  15
+#> [5,]  1   9
+#> [6,]  2  12
 
 # The share of observed counts the intervals cover
 y <- simdat$data_train$y

@@ -115,13 +115,13 @@ mod <- mvgam(y ~ 1,
                AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 23 of 2000 (1.1%) transitions ended with a divergence.
+#> Warning: 17 of 2000 (0.8%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The standard deviation of the series intercepts
 VarCorr(mod, trend_effects = TRUE)$series$sd
 #>            Estimate Est.Error       Q2.5     Q97.5
-#> Intercept 0.2012463 0.2144882 0.00569597 0.8164346
+#> Intercept 0.2120461  0.214939 0.00797202 0.8360707
 
 # Next: ranef() gives each series' own deviation
 # }

@@ -162,18 +162,18 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 12 of 2000 (0.6%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Trend-dynamics parameters as a data frame of draws
 head(as.data.frame(mod, variable = "trend_params"))
 #>   sigma_trend[series_1] ar1_trend[series_1] .chain .iteration .draw
-#> 1             0.4551698           0.5107712      1          1     1
-#> 2             0.4531882           0.4755439      1          2     2
-#> 3             0.5052822           0.3044224      1          3     3
-#> 4             0.4217472           0.5391963      1          4     4
-#> 5             0.3652865           0.7040114      1          5     5
-#> 6             0.3990315           0.7013713      1          6     6
+#> 1             0.4773971           0.6379993      1          1     1
+#> 2             0.4917093           0.6562931      1          2     2
+#> 3             0.4629390           0.6557022      1          3     3
+#> 4             0.4719272           0.4747839      1          4     4
+#> 5             0.5363155           0.5669113      1          5     5
+#> 6             0.4516343           0.8231110      1          6     6
 
 # Regular expressions select by pattern, here the smooth's basis
 # coefficients and its smoothing SD
@@ -184,8 +184,8 @@ colnames(as.matrix(mod, variable = c("^s_", "^sds_"), regex = TRUE))
 as_draws_rvars(mod, variable = "trend_params")
 #> # A draws_rvars: 1000 iterations, 2 chains, and 2 variables
 #> $sigma_trend: rvar<1000,2>[1] mean ± sd:
-#>      series_1 
-#> 0.47 ± 0.073  
+#>     series_1 
+#> 0.46 ± 0.07  
 #> 
 #> $ar1_trend: rvar<1000,2>[1] mean ± sd:
 #>     series_1 

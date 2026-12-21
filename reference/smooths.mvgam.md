@@ -62,7 +62,7 @@ mod <- mvgam(y ~ 1,
                AR(p = 1),
              data = simdat$data_train, family = poisson(),
              chains = 2, silent = 2)
-#> Warning: 14 of 2000 (0.7%) transitions ended with a divergence.
+#> Warning: 22 of 2000 (1.1%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The labels posterior_smooths() takes

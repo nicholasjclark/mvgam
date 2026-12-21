@@ -123,7 +123,7 @@ mod_ar <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
                 data = simdat$data_train, family = poisson(),
                 save_pars = save_pars(all = TRUE), backend = "rstan",
                 chains = 2, iter = 3000, silent = 2)
-#> Warning: There were 12 divergent transitions after warmup. See
+#> Warning: There were 6 divergent transitions after warmup. See
 #> https://mc-stan.org/misc/warnings.html#divergent-transitions-after-warmup
 #> to find out why this is a problem and how to eliminate them.
 #> Warning: Examine the pairs() plot to diagnose sampling problems
@@ -133,13 +133,13 @@ mod_rw <- update(mod_ar, trend_formula = ~ RW())
 bs_ar <- bridge_sampler(mod_ar, silent = TRUE)
 bs_rw <- bridge_sampler(mod_rw, silent = TRUE)
 bs_ar
-#> Bridge sampling estimate of the log marginal likelihood: -165.5128
-#> Estimate obtained in 7 iteration(s) via method "normal".
+#> Bridge sampling estimate of the log marginal likelihood: -165.647
+#> Estimate obtained in 8 iteration(s) via method "normal".
 
 # A Bayes factor above 1 favours the AR(1) trend. Passing the
 # bridge objects reuses their estimates.
 bayes_factor(bs_ar, bs_rw)
-#> Estimated Bayes factor in favor of x1 over x2: 247543938.77044
+#> Estimated Bayes factor in favor of x1 over x2: 216457738.85138
 
 # Next, compare their forecasts with loo() or lfo_cv()
 # }

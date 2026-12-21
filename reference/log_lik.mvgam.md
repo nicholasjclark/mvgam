@@ -152,7 +152,7 @@ mod <- mvgam(y ~ 1,
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 12 of 2000 (0.6%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # One row per draw, one column per observation
@@ -165,7 +165,7 @@ dim(ll)
 ll_fixed <- log_lik(mod, incl_autocor = FALSE)
 c(with_trend = mean(rowSums(ll)), without = mean(rowSums(ll_fixed)))
 #> with_trend    without 
-#>  -197.3775  -302.0004 
+#>  -197.3459  -301.1051 
 
 # Next, loo() estimates the ELPD from these densities
 # }

@@ -317,40 +317,40 @@ against a covariate.</p>
 <span class="r-in"><span>              data    <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>,</span></span>
 <span class="r-in"><span>              family  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>              chains  <span class="op">=</span> <span class="fl">2</span>, silent <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 12 of 2000 (0.6%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Predicted counts with their 95% intervals</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      Estimate Est.Error Q2.5 Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   2.1700  1.524225    0     6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  12.3215  4.291310    5    22</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]   8.3190  3.206615    3    15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]   8.8965  3.503416    3    16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]   4.6010  2.307913    1    10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]   6.5495  3.211184    2    14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   2.2015  1.581818    0     6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  12.5145  4.401645    5    22</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]   8.3395  3.203650    3    15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]   8.8695  3.412080    3    16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]   4.7040  2.396926    1    10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]   6.4740  3.078484    2    13</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The same fit on the link scale, as an expected count and as the</span></span></span>
 <span class="r-in"><span><span class="co"># variance of a count. A Poisson's variance equals its mean.</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">mod</span>, type <span class="op">=</span> <span class="st">"link"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Estimate Est.Error     Q2.5    Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.748406 0.2195374 0.317843 1.186333</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 2.490985 0.1891855 2.114678 2.860481</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 2.097308 0.1663470 1.765641 2.418538</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,] 2.163588 0.1890718 1.809918 2.540812</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,] 1.491088 0.2386686 1.003977 1.944141</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,] 1.840476 0.2766517 1.308833 2.387515</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Estimate Est.Error      Q2.5    Q97.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.7501656 0.2294577 0.2936153 1.185599</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 2.5057140 0.1846932 2.1485081 2.871075</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 2.1030144 0.1662572 1.7892277 2.426310</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,] 2.1668184 0.1841560 1.8252153 2.534984</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,] 1.5059877 0.2323226 1.0544402 1.969670</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,] 1.8317371 0.2662894 1.3028088 2.336794</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  expected <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">mod</span>, type <span class="op">=</span> <span class="st">"expected"</span><span class="op">)</span><span class="op">[</span>, <span class="st">"Estimate"</span><span class="op">]</span>,</span></span>
 <span class="r-in"><span>  variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">mod</span>, type <span class="op">=</span> <span class="st">"variance"</span><span class="op">)</span><span class="op">[</span>, <span class="st">"Estimate"</span><span class="op">]</span></span></span>
 <span class="r-in"><span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       expected  variance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  2.165382  2.165382</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 12.290051 12.290051</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  8.256570  8.256570</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  8.861353  8.861353</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  4.568227  4.568227</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  6.546920  6.546920</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  2.173972  2.173972</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 12.466531 12.466531</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  8.305809  8.305809</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  8.881933  8.881933</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  4.632803  4.632803</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  6.469381  6.469381</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># `summary = FALSE` returns the draws, one row per draw</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">mod</span>, summary <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></span>

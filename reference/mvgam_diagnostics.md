@@ -285,27 +285,27 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
               data    = simdat$data_train,
               family  = poisson(),
               chains  = 2, silent = 2)
-#> Warning: 12 of 2000 (0.6%) transitions ended with a divergence.
+#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The population coefficients with 95% intervals
 fixef(mod)
 #>           Estimate Est.Error     Q2.5    Q97.5
-#> Intercept 1.628455 0.1451137 1.346324 1.923712
+#> Intercept 1.632717 0.1414519 1.358554 1.920707
 
 # Rhat below 1.01 and effective sample ratios above 0.1 suggest the
 # chains mixed
 rhat(mod, pars = c("ar1_trend", "sigma_trend"))
 #>   ar1_trend[series_1] sigma_trend[series_1] 
-#>              1.003145              1.004916 
+#>              1.001361              1.001063 
 neff_ratio(mod, pars = c("ar1_trend", "sigma_trend"))
 #>   ar1_trend[series_1] sigma_trend[series_1] 
-#>             0.2631382             0.3767958 
+#>             0.3365120             0.4451672 
 
 # The share of variance in the counts the model explains
 bayes_R2(mod)
 #>     Estimate  Est.Error      Q2.5     Q97.5
-#> R2 0.8312081 0.03935968 0.7424567 0.8944572
+#> R2 0.8312475 0.03882758 0.7445643 0.8930608
 
 # Next, mcmc_plot() draws the posterior of these parameters
 # }
