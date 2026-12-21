@@ -91,7 +91,7 @@ Other trend models:
 [`PW()`](https://nicholasjclark.github.io/mvgam/reference/piecewise_trends.md),
 [`ZMVN()`](https://nicholasjclark.github.io/mvgam/reference/ZMVN.md),
 [`list_trend_types()`](https://nicholasjclark.github.io/mvgam/reference/list_trend_types.md),
-[`print.mvgam_trend()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
+[`trend_constructors`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
 
 ## Examples
 

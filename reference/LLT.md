@@ -391,7 +391,7 @@ Other trend models:
 [`ZMVN()`](https://nicholasjclark.github.io/mvgam/reference/ZMVN.md),
 [`list_trend_types()`](https://nicholasjclark.github.io/mvgam/reference/list_trend_types.md),
 [`lv_axis()`](https://nicholasjclark.github.io/mvgam/reference/lv_axis.md),
-[`print.mvgam_trend()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
+[`trend_constructors`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
 
 ## Examples
 
