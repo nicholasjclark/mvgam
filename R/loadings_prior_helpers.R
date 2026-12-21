@@ -298,17 +298,11 @@ validate_pairwise_distance <- function(mat, n_series, name,
 }
 
 
-#' Whether a fit used a structured `loadings_prior`
+#' The structure of a fit's loadings prior
 #'
-#' The structured prior writes `N_features_trend` for trait features and
-#' a `dist_<name>` matrix for each pairwise distance into the Stan data.
-#' Either marks it.
-#'
-#' @param object A fitted `mvgam` object
-#' @return Logical scalar
+#' @param object A fitted `mvgam` object or prefit
+#' @return As `loadings_spec_traits()`
 #' @noRd
-uses_loadings_prior <- function(object) {
-  sd <- object$standata
-  if (is.null(sd)) return(FALSE)
-  isTRUE(sd$N_features_trend > 0L) || any(grepl("^dist_", names(sd)))
+fit_loadings_traits <- function(object) {
+  loadings_spec_traits(first_trend_spec(object)$loadings_prior_spec)
 }

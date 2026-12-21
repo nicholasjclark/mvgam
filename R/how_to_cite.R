@@ -1149,9 +1149,7 @@ model_structure_text <- function(object) {
 #'   without a loadings kernel
 #' @noRd
 loadings_prior_text <- function(object) {
-  traits <- loadings_spec_traits(
-    first_trend_spec(object)$loadings_prior_spec
-  )
+  traits <- fit_loadings_traits(object)
   if (!traits$kernel) return("")
   series <- axis_nouns(object)$series
   sources <- c(
@@ -1369,7 +1367,7 @@ how_to_cite.mvgam <- function(object, ...) {
     ),
     list(
       detect = !is.null(detect_factor_n_lv(object)) &&
-               !is.null(object$standata$mgp_a1),
+               fit_loadings_traits(object)$mgp,
       text = paste0(
         " Column shrinkage on the factor variances used the multiplicative ",
         "gamma process of Bhattacharya and Dunson (2011)."

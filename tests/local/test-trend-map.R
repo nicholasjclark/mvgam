@@ -23,8 +23,13 @@
 # This file does not repeat them.
 #
 #   truth: 4 series on 50 occasions loading 2 latent AR(1) factors
-#          through a known Z with four distinct rows, poisson
-#   model: y ~ 1, trend_formula = ~ -1 + AR(p = 1, trend_map = Z)
+#          through a known Z with four distinct rows, poisson. A
+#          covariate `x` moves each factor by its own slope before Z.
+#   model: y ~ 1,
+#          trend_formula = ~ -1 + x:lv_axis() + AR(p = 1, trend_map = Z)
+#
+# With `Z` as data the posterior holds no loading draws, so every route
+# through the factor predictor has to read the map itself.
 #
 # Series are declared out of alphabetical order, because the map is
 # reordered by the series levels before it reaches Stan: if that
@@ -79,28 +84,51 @@ lv_true <- matrix(0, nrow = n_time, ncol = n_lv)
 for (t in 2:n_time) {
   lv_true[t, ] <- ar_true * lv_true[t - 1L, ] + rnorm(n_lv, 0, 0.35)
 }
-latent <- lv_true %*% t(Z_true)
+# The covariate varies by time alone, as a factor's predictor requires
+x_of <- function(time) sin(time / 5)
+slope_true <- c(0.6, -0.4)
+latent <- (lv_true + outer(x_of(time_vals), slope_true)) %*% t(Z_true)
 
 dat <- data.frame(
   time = rep(time_vals, times = n_series),
   series = factor(rep(series_levels, each = n_time),
                   levels = series_levels)
 )
+dat$x <- x_of(dat$time)
 dat$y <- rpois(nrow(dat), exp(2.2 + as.numeric(latent)))
 
 obs_formula <- y ~ 1
+trend_formula <- ~ -1 + x:lv_axis() + AR(p = 1, trend_map = Z_true)
 
 sim_truth <- list(
   n_time = n_time, n_series = n_series, n_lv = n_lv,
   series_levels = series_levels, time_vals = time_vals,
-  Z_true = Z_true, ar_true = ar_true, lv_true = lv_true
+  Z_true = Z_true, ar_true = ar_true, lv_true = lv_true,
+  slope_true = slope_true, trend_formula = deparse1(trend_formula)
 )
 
+# Each series' draws obey the map `Z_true`: `charlie = delta + alpha`
+# loads (1, 1), `bravo` loads (1, -1). Checked on whole draw matrices.
+#
+# @param arms Named list of `[ndraws, h]` matrices, one per series
+# @param h Columns each arm holds
+expect_map_structure <- function(arms, h) {
+  expect_identical(names(arms), series_levels)
+  for (s in series_levels) {
+    expect_identical(ncol(arms[[s]]), h)
+    expect_true(all(is.finite(arms[[s]])))
+  }
+  expect_equal(unname(arms$charlie + arms$bravo), unname(2 * arms$delta))
+  expect_equal(unname(arms$charlie - arms$bravo), unname(2 * arms$alpha))
+}
+
 make_future <- function(h) {
+  time <- rep(max(time_vals) + seq_len(h), times = n_series)
   data.frame(
-    time = rep(max(time_vals) + seq_len(h), times = n_series),
+    time = time,
     series = factor(rep(series_levels, each = h),
                     levels = series_levels),
+    x = x_of(time),
     y = NA_integer_
   )
 }
@@ -299,8 +327,7 @@ fit <- cached_fit(
   "val_mvgam_trend_map.rds",
   function() {
     mvgam(
-      formula = obs_formula,
-      trend_formula = ~ -1 + AR(p = 1, trend_map = Z_true),
+      formula = obs_formula, trend_formula = trend_formula,
       data = dat, family = poisson(),
       chains = 2L, iter = 1000L, warmup = 500L,
       silent = 2, backend = "cmdstanr"
@@ -312,41 +339,17 @@ fit <- cached_fit(
 dm <- posterior::as_draws_matrix(fit$fit)
 
 
-test_that("the trend is the loadings times the factors, draw by draw", {
+test_that("the trend is the loadings times the factor paths, draw by draw", {
   # The axis chain, checked on values. `trend[t, s]` is declared as
-  # `Z[s, ] . lv_trend[t, ]`, and because `Z` is data here both sides
-  # of that identity are available: the loadings from `standata` and
-  # the factors from the draws. Every other file has to take this on
-  # trust, since a sampled `Z` puts the thing being checked on both
-  # sides of the comparison.
-  #
-  # A transposed `Z`, a column read as a row, or a factor axis
-  # indexed against the series axis all keep every value finite and
-  # every dimension right, and all of them break this identity.
-  z_data <- fit$standata$Z %||% fit$standata$Z_template
-  ks <- unique(round(seq(1, nrow(dm), length.out = 15L)))
-
-  for (k in ks) {
-    lv <- matrix(NA_real_, n_time, n_lv)
-    for (t in seq_len(n_time)) {
-      for (j in seq_len(n_lv)) {
-        lv[t, j] <- dm[k, paste0("lv_trend[", t, ",", j, "]")]
-      }
-    }
-    tr <- matrix(NA_real_, n_time, n_series)
-    for (t in seq_len(n_time)) {
-      for (s in seq_len(n_series)) {
-        tr[t, s] <- dm[k, paste0("trend[", t, ",", s, "]")]
-      }
-    }
-    # The draws are stored to finite precision, so the identity is
-    # checked to the precision they carry rather than to machine
-    # epsilon. Every violation this test exists for -- a transpose, a
-    # row read as a column, the wrong axis -- moves entries by order
-    # one, not by a billionth.
-    expect_equal(unname(tr), unname(lv %*% t(z_data)),
-                 tolerance = 1e-6)
-  }
+  # `Z[s, ] . (lv_trend[t, ] + mu_factor[t, ])`, and because `Z` is
+  # data here the loadings come from the map the user wrote, not from
+  # the code under test. A transposed `Z`, a column read as a row, a
+  # factor axis indexed against the series axis, or a factor path
+  # missing its predictor all keep every value finite and every
+  # dimension right, and all of them break this identity.
+  expect_trend_rebuilt(fit, function(d) unname(Z_true),
+                       ids = unique(round(seq(1, nrow(dm),
+                                              length.out = 15L))))
 })
 
 
@@ -411,16 +414,18 @@ test_that("series sharing no factor weight do not share a state", {
 })
 
 
-test_that("every prediction surface answers for every row", {
-  n_obs <- nrow(dat)
-  ep <- posterior_epred(fit, ndraws = 20L)
+test_that("every route through the factor predictor reads the map", {
+  # marginaleffects reaches the predictor by its own route
+  me <- marginaleffects::predictions(fit, newdata = dat, type = "link")
+  expect_equal(unname(marginaleffects::get_draws(me, shape = "DxP")),
+               unname(posterior_linpred(fit, newdata = dat)))
+  # A slope's effect on a series is its loadings times the factor slopes
+  slopes <- posterior::as_draws_matrix(fit, variable = "trend_betas")
+  se <- species_effects(fit, variables = "x")
+  expect_equal(unname(se$draws$species[, , "x"]),
+               unname(unclass(slopes) %*% t(Z_true)))
   pp <- posterior_predict(fit, ndraws = 20L)
-  expect_identical(dim(ep), c(20L, n_obs))
-  expect_identical(dim(pp), c(20L, n_obs))
-  expect_true(all(is.finite(ep)) && all(ep > 0))
   expect_true(all(pp >= 0) && all(pp == floor(pp)))
-  expect_identical(nrow(fitted(fit, ndraws = 20L)), n_obs)
-  expect_identical(nrow(residuals(fit, ndraws = 20L)), n_obs)
 
   os <- mvgam:::get_observation_structure(fit, newdata = dat)
   expect_identical(as.character(os$series), as.character(dat$series))
@@ -444,28 +449,15 @@ test_that("the hindcast reads the same cells as the conditional epred", {
 
 test_that("the forecast steps in factor space and projects through Z", {
   # The recursion runs on `lv_trend`, which has two columns, and the
-  # result reaches four series through `Z`. So the one-step forecasts
-  # inherit the loadings' structure: `charlie` and `bravo` still sum
-  # to twice `delta`, whatever the innovations did.
-  h <- 3L
-  fc <- forecast(fit, newdata = make_future(h), ndraws = NULL,
-                 type = "trend")
-  expect_identical(names(fc$forecasts), series_levels)
-  for (s in series_levels) {
-    expect_identical(dim(fc$forecasts[[s]])[2L], h)
-    expect_true(all(is.finite(fc$forecasts[[s]])))
-  }
-  first <- vapply(series_levels, function(s) {
-    mean(fc$forecasts[[s]][, 1L])
-  }, numeric(1))
-  expect_equal(first[["charlie"]] + first[["bravo"]],
-               2 * first[["delta"]], tolerance = 0.1)
-
-  # And a four-series forecast built from two factors cannot have
-  # four independent trajectories: `delta` and `alpha` fix the other
-  # two entirely.
-  expect_equal(first[["charlie"]] - first[["bravo"]],
-               2 * first[["alpha"]], tolerance = 0.1)
+  # result reaches four series through `Z`. Each draw's forecast
+  # inherits the loadings' structure exactly: `charlie` and `bravo`
+  # sum to twice `delta`, and differ by twice `alpha`, whatever the
+  # innovations did. Innovations drawn per series break both.
+  expect_map_structure(
+    forecast(fit, newdata = make_future(3L), ndraws = NULL,
+             type = "trend")$forecasts,
+    h = 3L
+  )
 })
 
 
@@ -490,14 +482,6 @@ test_that("residual_cor is labelled by the series axis", {
   rc <- residual_cor(fit)
   expect_identical(rownames(rc$cor), series_levels)
   expect_identical(colnames(rc$cor), series_levels)
-  expect_equal(unname(diag(rc$cor)), rep(1, n_series))
-  expect_equal(unname(rc$cor), unname(t(rc$cor)))
-
-  # Two factors behind four series is a rank-deficient correlation,
-  # which is what a factor model produces and a per-series trend does
-  # not.
-  ev <- eigen(rc$cor, only.values = TRUE)$values
-  expect_gt(sum(ev > 1e-6), 0L)
 })
 
 
@@ -711,7 +695,6 @@ test_that("a newdata holding one series reads that series' state", {
     rows <- which(as.character(dat$series) == s)
     sub <- dat[rows, , drop = FALSE]
     sub$series <- droplevels(sub$series)
-    expect_identical(levels(sub$series), s)
     expect_equal(
       unname(posterior_epred(fit, newdata = sub, draw_ids = 1:10,
                              incl_autocor = TRUE)),

@@ -1,5 +1,6 @@
 # mvgam (development version)
 
+* Predictions and forecasts work for a `by = lv_axis()` trend whose loadings `trend_map` fixes (thanks to @GilmourR #131)
 * `AR()` factor models with estimated loadings fit with `backend = "rstan"` (thanks to @kletts #130)
 * mvgam requires brms 2.22.0 or later. The declared minimum of 2.21.0 could not build mvgam models
 * mvgam installs with a brms that lacks `inits()`. Its `inits()` method is registered whenever brms provides the generic

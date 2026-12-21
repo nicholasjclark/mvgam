@@ -212,7 +212,7 @@ series_path_draws <- function(object, path, draw_idx, factor = NULL) {
     return(subset_draws_rows(fit_draws(object$fit, path),
                              draw_ids = draw_idx))
   }
-  draws <- subset_draws_rows(fit_draws(object$fit, c(path, "Z", "Z_tilde")),
+  draws <- subset_draws_rows(fit_draws(object$fit, c(path, "Z")),
                              draw_ids = draw_idx)
   n_time <- as.integer(object$standata$N_time_trend)
   Z <- resolve_factor_loadings(object, draws_mat = draws, n_lv = n_lv,

@@ -326,6 +326,52 @@ neumann_omega <- function(Sigma, phi, theta = NULL) {
 }
 
 
+# The trend Stan stored, rebuilt draw by draw from the parts the program
+# built it from. A factor fit projects each factor path through the
+# loadings, so `trend = paths Z'`. Under `by = lv_axis()` a path is the
+# state plus the factor's predictor. The prediction route computes that
+# predictor projected through `Z` by its own code, and it must equal
+# `trend - lv_trend Z'`. A path missing its predictor, or a predictor
+# projected through other loadings, keeps every shape and moves the
+# trend by order one.
+#
+# @param fit A factor model whose loadings were not rotated
+# @param loadings Function of a draw index returning that draw's
+#   `[n_series, n_lv]` loadings, read without the package's resolver
+# @param ids Draw indices
+expect_trend_rebuilt <- function(fit, loadings, ids = 1:20) {
+  stopifnot(fit_factor_identification(fit) != "rotation")
+  dm <- posterior::as_draws_matrix(fit$fit)
+  sd <- fit$standata
+  cells <- function(name, d, n_col) {
+    matrix(dm[d, stan_matrix_names(name, sd$N_time_trend, n_col)],
+           sd$N_time_trend, n_col)
+  }
+  paths <- extract_lv_trend_matrices(fit, sd$N_lv_trend)
+  by_lv <- isTRUE(fit$trend_metadata$has_by_lv)
+  if (by_lv) {
+    lp <- extract_component_linpred(fit, newdata = fit$data,
+                                    component = "trend", draw_ids = ids)
+    ax <- mvgam_axes(fit)
+    cell <- cbind(
+      match(fit$data[[ax$vars$time_var]], ax$time$values),
+      match(as.character(fit$data[[ax$vars$series_var]]), ax$series$levels)
+    )
+  }
+  for (i in seq_along(ids)) {
+    Z <- loadings(ids[i])
+    trend <- cells("trend", ids[i], sd$N_series_trend)
+    # cmdstanr stores each draw to 6 significant digits
+    expect_equal(unname(sapply(paths, function(p) p[ids[i], ]) %*% t(Z)),
+                 unname(trend), tolerance = 1e-6)
+    if (by_lv) {
+      projected <- trend - cells("lv_trend", ids[i], sd$N_lv_trend) %*% t(Z)
+      expect_equal(unname(lp[i, ]), projected[cell], tolerance = 1e-6)
+    }
+  }
+}
+
+
 # The parts of the conditional linear predictor sum to it in every draw,
 # and the latent parts carry the names given. A model with several
 # responses is checked response by response.

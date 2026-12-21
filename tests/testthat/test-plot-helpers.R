@@ -191,6 +191,12 @@ test_that("resolve_factor_loadings errors on incomplete inputs", {
     mvgam:::resolve_factor_loadings(n_series = 3L),
     "Must be of type 'single integerish value'"
   )
+  # Object style sizes the loadings by the series axis record
+  expect_error(
+    mvgam:::resolve_factor_loadings(structure(list(), class = "mvgam"),
+                                    n_lv = 2L),
+    "A factor model is missing its series axis record"
+  )
 })
 
 

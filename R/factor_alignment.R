@@ -46,11 +46,11 @@ factor_identification <- function(trend_spec, has_by_lv = FALSE,
     return("none")
   }
   if (isTRUE(has_by_lv)) {
-    rotatable <- !is.null(by_lv_groups) && is.null(spec$fixed_Z) &&
+    rotatable <- !is.null(by_lv_groups) && samples_factor_loadings(spec) &&
       !has_factor_coefficients(spec)
     return(if (rotatable) "rotation" else "none")
   }
-  partial <- !is.null(spec$fixed_Z)
+  partial <- !samples_factor_loadings(spec)
   if (has_factor_coefficients(spec)) {
     # A sampled correlation matrix is stored as a Cholesky factor,
     # which has no closed form under a reordering of its rows.
@@ -180,7 +180,7 @@ relabel_factors <- function(object) {
   }
   spec <- first_trend_spec(object)
   n_lv <- spec_n_lv(spec)
-  n_series <- mvgam_axes(object)$series$n
+  n_series <- loading_series_count(object)
   samples <- object$fit@sim$samples
   checkmate::assert_list(samples, types = "data.frame", min.len = 1L)
   loading_cols <- sprintf("Z[%d,%d]", rep(seq_len(n_series), n_lv),

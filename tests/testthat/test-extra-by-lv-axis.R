@@ -41,8 +41,7 @@ test_that("lv_axis() in a model with no factors is the series column", {
 })
 
 test_that("with factors only per-factor slopes rotate with the loadings", {
-  # n_lv = n_series is accepted. A post-fit advisor warns of the
-  # full-rank funnel.
+  # n_lv = n_series is accepted
   smooth <- lv_prefit(~ s(elev, k = 5, by = lv_axis()) - 1, n_lv = 3L)
   expect_true(isTRUE(smooth$trend_metadata$has_by_lv))
   expect_equal(smooth$trend_metadata$n_lv_for_grain, 3L)

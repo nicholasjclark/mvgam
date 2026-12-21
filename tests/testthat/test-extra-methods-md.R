@@ -177,6 +177,11 @@ test_that("Smooth term renders f_{x}(x) inline + basis decomposition", {
     "f_{x}(x) &= \\sum_{m=1}^{K_{x}} \\beta^{(x)}_m B_m(x)"
   ))
   expect_true(any(startsWith(rows, "\\sigma^{(s)}_{x} &\\sim")))
+  # A trend smooth's unpenalised columns belong to its function, not
+  # to the population effects
+  trend <- make_methods_md_prefit(y ~ 1, trend_formula = ~ s(x, k = 5) + AR())
+  expect_contains(md_rows(methods_md(trend)),
+                  "\\mu^{(\\eta)}_{i,t} &= f^{(\\eta)}_{x}(x_{i,t})")
   # A random effect basis is one normal coefficient per level
   re <- md_rows(methods_md(make_methods_md_prefit(y ~ s(grp, bs = "re"))))
   expect_contains(re, c(
@@ -575,6 +580,15 @@ test_that("Factor model (n_lv > 0) emits factor dynamics and loadings", {
   expect_contains(md_rows(methods_md(slope)), c(
     "\\mu^{(\\eta)}_{k,t} &= \\beta^{(\\eta)}_{x, k} x_{t}",
     "- $\\beta^{(\\eta)}_{x, k}$: population effect of $x$ on factor $k$"
+  ))
+  # A partial `trend_map` samples the loadings it leaves NA
+  partial <- make_methods_md_prefit(
+    y ~ 1,
+    trend_formula = ~ AR(trend_map = cbind(c(1, NA, 0, NA), c(0, 1, NA, 1)))
+  )
+  expect_contains(md_rows(methods_md(partial)), paste0(
+    "Z_{i,k} &= \\text{fixed by \\texttt{trend\\_map}, or an entry of } ",
+    "\\mathbf{Z}_{\\text{free}} \\text{ where the map holds NA}"
   ))
 })
 

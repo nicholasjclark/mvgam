@@ -191,10 +191,9 @@ collect_lv_trend_column_names <- function(par_names, n_lv) {
 
 #' The posterior draws of each latent factor path
 #'
-#' Slopes of `x:lv_axis()` terms move each factor before the loadings
-#' apply. A factor's path is then its state plus its predictor, which
-#' the identified slopes `b_trend_tilde` give in the basis of
-#' `Z_tilde`.
+#' A `by = lv_axis()` term moves each factor before the loadings apply.
+#' A factor's path is then its state plus its predictor, the sum the
+#' program projects through `Z`.
 #'
 #' @param object Fitted `mvgam` factor model
 #' @param n_lv Integer number of latent factors
@@ -205,11 +204,15 @@ extract_lv_trend_matrices <- function(object, n_lv) {
   checkmate::assert_class(object, "mvgam")
   checkmate::assert_int(n_lv, lower = 1L)
   meta <- collect_lv_trend_column_names(fit_variables(object$fit), n_lv)
-  draws_mat <- fit_draws(object$fit, c(meta$param_name, "b_trend_tilde"))
-  X <- object$standata$X_trend
-  b_cols <- paste0("b_trend_tilde[", seq_len(NCOL(X)), "]")
-  mu <- if (all(b_cols %in% colnames(draws_mat))) {
-    unclass(draws_mat[, b_cols, drop = FALSE]) %*% t(X)
+  by_lv <- isTRUE(object$trend_metadata$has_by_lv)
+  draws_mat <- fit_draws(
+    object$fit,
+    c(meta$param_name, if (by_lv) c("b_trend_tilde", "mu_trend"))
+  )
+  # The predictor joins the states in their own basis
+  mu <- if (by_lv) {
+    by_lv_factor_predictor(object, draws_mat,
+                           rotated = meta$param_name == "lv_trend_tilde")
   }
   setNames(
     lapply(seq_len(n_lv), function(k) {
@@ -220,4 +223,31 @@ extract_lv_trend_matrices <- function(object, n_lv) {
     }),
     paste0("Factor ", seq_len(n_lv))
   )
+}
+
+
+#' Each factor's predictor in a `by = lv_axis()` fit, per draw
+#'
+#' A rotated fit gives the predictor through its identified slopes
+#' `b_trend_tilde`, in the basis of `Z_tilde`. Every other fit stores
+#' it as `mu_trend`.
+#'
+#' @param object Fitted `mvgam` factor model whose trend has
+#'   `by = lv_axis()`
+#' @param draws_mat Draws holding `b_trend_tilde` or `mu_trend`
+#' @param rotated Whether the fit stores QR-rotated factor states
+#' @return Matrix `[ndraws, N_trend]`, one column per row of the trend
+#'   design, which `times_trend` indexes by time and factor
+#' @noRd
+by_lv_factor_predictor <- function(object, draws_mat, rotated) {
+  checkmate::assert_flag(rotated)
+  X <- object$standata$X_trend
+  par <- if (rotated) "b_trend_tilde" else "mu_trend"
+  n <- if (rotated) NCOL(X) else object$standata$N_trend
+  cols <- paste0(par, "[", seq_len(n), "]")
+  if (!all(cols %in% colnames(draws_mat))) {
+    stop_missing_draws(par, cols)
+  }
+  out <- unclass(draws_mat[, cols, drop = FALSE])
+  if (rotated) out %*% t(X) else out
 }

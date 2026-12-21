@@ -3087,10 +3087,10 @@ has_latent_trend <- function(obj) {
 #'
 #' The trend formula's terms enter the trend after its dynamics, as
 #' `trend = Z lv + mu_trend`. The view carries the trend's brms
-#' formula and its brms prior rows under brms's own class names. The
-#' observation-side extractors and renderers then describe `mu_trend`
-#' with no argument of their own for it. The rows mvgam writes keep
-#' their `_trend` names.
+#' formula, its frame, and its Stan data and brms prior rows under
+#' brms's own names. The observation-side extractors and renderers
+#' then describe `mu_trend` with no argument of their own for it. The
+#' prior rows mvgam writes keep their `_trend` names.
 #'
 #' @param obj An `mvgam` object.
 #' @return The view, with no latent trend of its own.
@@ -3099,6 +3099,14 @@ trend_side_view <- function(obj) {
   out <- obj
   out$formula <- obj$trend_model$formula
   out$obs_model <- obj$trend_model
+  out$data <- obj$trend_model$data
+  # The trend's design `Xs_trend` names a smooth's unpenalised columns.
+  # Under the observation name `Xs`, `obs_term_coef_kinds()` separates
+  # them from population effects.
+  on_trend <- grepl("_trend$", names(obj$standata))
+  out$standata <- stats::setNames(
+    obj$standata[on_trend], sub("_trend$", "", names(obj$standata)[on_trend])
+  )
   out$methods_md_tag <- "\\eta"
   out$methods_md_index <- if (trend_mu_on_factors(obj)) "t" else c("i", "t")
   out$trend_metadata <- NULL
@@ -3996,17 +4004,25 @@ factor_model_rows <- function(obj) {
 
 #' The rows building the loadings' prior
 #'
-#' `trend_map` fixes the loadings. Free loadings with no kernel and no
-#' shrinkage take the stored prior, which the Priors section states.
+#' `trend_map` fixes the loadings it gives a value. The model samples
+#' each entry holding `NA`. The Priors section names those entries
+#' `Z_free` and states their prior. Free loadings with no kernel and
+#' no shrinkage take the stored prior.
 #'
 #' @param spec The trend's loadings prior spec, or `NULL`
-#' @param fixed_Z The loadings `trend_map` fixes, or `NULL`
+#' @param fixed_Z The loadings `trend_map` fixes, with `NA` for each
+#'   sampled entry, or `NULL`
 #' @return List of statements
 #' @noRd
 loadings_prior_rows <- function(spec, fixed_Z) {
   if (!is.null(fixed_Z)) {
-    return(list(list(lhs = "Z_{i,k}", op = "=",
-                     rhs = "\\text{fixed by \\texttt{trend\\_map}}")))
+    rhs <- "\\text{fixed by \\texttt{trend\\_map}}"
+    if (anyNA(fixed_Z)) {
+      rhs <- paste0("\\text{fixed by \\texttt{trend\\_map}, or an entry ",
+                    "of } \\mathbf{Z}_{\\text{free}} \\text{ where the map ",
+                    "holds NA}")
+    }
+    return(list(list(lhs = "Z_{i,k}", op = "=", rhs = rhs)))
   }
   if (is.null(spec)) return(list())
   traits <- loadings_spec_traits(spec)

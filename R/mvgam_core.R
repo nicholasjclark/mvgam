@@ -795,18 +795,6 @@ mvgam_from_data <- function(formula, trend_formula, data, newdata,
     mvgam_object$call <- user_call
   }
 
-  # Post-fit advisor: a by_lv factor model at the full-rank boundary
-  # with the default iid Z prior is rotationally unidentified. When
-  # Rhat on init_trend / lv_trend / sigma_trend / Sigma_trend /
-  # L_Sigma_trend exceeds 1.1, the advisor points users at the MGP
-  # prior or a pinned trend_map. The helper returns early for fits
-  # without factors, MGP-prior fits, n_lv != n_series fits and clean
-  # Rhats.
-  if (isTRUE(run_model) && inherits(mvgam_object, "mvgam") &&
-      !is.null(mvgam_object$fit)) {
-    warn_by_lv_full_rank_funnel(mvgam_object)
-  }
-
   return(mvgam_object)
 }
 

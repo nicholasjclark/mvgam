@@ -3,12 +3,9 @@
 skip_on_cran()
 
 test_that("jsdgam accepts n_lv = n_species under iid prior (user owns ID)", {
-  # Reason: n_lv = n_species is a full-rank factor model; the iid
-  # loadings prior leaves Z rotationally unidentified, but the user
-  # owns that decision. A post-fit advisor warns the user when
-  # convergence diagnostics confirm a funnel (see
-  # flag_by_lv_full_rank_funnel). validate_n_lv_ceiling() only
-  # rejects n_lv > n_species.
+  # n_lv = n_species is a full-rank factor model. The iid loadings
+  # prior leaves Z rotationally unidentified, and the user owns that
+  # decision. validate_n_lv_ceiling() only rejects n_lv > n_species.
   dat <- build_jsdgam_toy()
   expect_no_error(
     jsdgam(

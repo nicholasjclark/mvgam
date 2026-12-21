@@ -152,9 +152,9 @@ test_that("detect_factor_n_lv skips the ceiling test with no count", {
   # fit time, so the comparison is a second line rather than the
   # only one, and guessing a count would withdraw factor handling
   # from a fit that has it.
-  obj <- mk_factor_stub(4L, 4L)
-  obj$standata$N_series_trend <- NULL
-  expect_identical(detect_factor_n_lv(obj), 4L)
+  obj <- mk_factor_stub(6L, 3L)
+  obj$trend_metadata$axes <- NULL
+  expect_identical(detect_factor_n_lv(obj), 6L)
 })
 
 

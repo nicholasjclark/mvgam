@@ -532,12 +532,12 @@ prepare_component <- function(mvgam_fit, newdata, component, resp, draw_ids,
   # Draws arrive already chosen. The user-facing boundary converts their
   # count into indices. This extraction uses the same rows as every
   # extraction it is combined with.
-  # The side's own parameters, plus the loadings a `by = lv_axis()`
-  # trend projects its factor predictor through
+  # The side's own parameters, plus the sampled loadings a
+  # `by = lv_axis()` trend projects its factor predictor through
   by_lv <- is_trend && isTRUE(mvgam_fit$trend_metadata$has_by_lv)
   pars <- side_parameters(mvgam_fit, side)
   full_draws <- subset_draws_rows(
-    fit_draws(mvgam_fit$fit, c(pars, if (by_lv) c("Z", "Z_tilde"))),
+    fit_draws(mvgam_fit$fit, c(pars, if (by_lv) "Z")),
     draw_ids = draw_ids
   )
   component_draws <- side_draws(full_draws, pars, side)
@@ -764,13 +764,13 @@ prepare_by_lv_trend <- function(mvgam_fit, newdata, full_draws,
   checkmate::assert_true(nrow(full_draws) == nrow(trend_draws))
 
   n_lv <- as.integer(mvgam_fit$trend_metadata$n_lv_for_grain)
-  n_series <- mvgam_axes(mvgam_fit)$series$n
-  if (length(n_lv) != 1L || length(n_series) != 1L) {
+  if (length(n_lv) != 1L) {
     stop_mvgam_fault(
-      "A 'by = lv_axis()' fit does not record its factor and series counts.",
-      "The trend prediction needs both counts."
+      "The factor count of a 'by = lv_axis()' fit is missing.",
+      "The trend prediction needs the count."
     )
   }
+  n_series <- loading_series_count(mvgam_fit)
   trend_model <- side_model(mvgam_fit, "trend")
 
   obs_struct <- get_observation_structure(mvgam_fit, newdata = newdata,
@@ -811,9 +811,11 @@ prepare_by_lv_trend <- function(mvgam_fit, newdata, full_draws,
   # `mu_factor` is the per-factor predictor over the latent axis. It
   # belongs to the `Z` the model sampled. Stan folds it inside the
   # projection for these fits. The basis is named explicitly. The two
-  # halves cannot drift apart.
-  Z <- extract_Z_loadings(full_draws, n_obs_series = n_series, n_lv = n_lv,
-                          basis = "model")
+  # halves cannot drift apart. A `trend_map` that fixes every loading
+  # stores `Z` as data. The resolver repeats it for every draw.
+  Z <- resolve_factor_loadings(mvgam_fit, draws_mat = full_draws,
+                               n_lv = n_lv, n_series = n_series,
+                               basis = "model")
   list(prep = prep, resp = NULL, dpar = NULL,
        projection = list(Z = Z, series = s_idx, n_lv = n_lv))
 }

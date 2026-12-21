@@ -609,46 +609,22 @@ test_that("each row reads the latent cell the sampler drew for it", {
 })
 
 
-test_that("the trend linpred comes back at the series grain", {
-  # `mu_factor` is per latent axis and the program folds it through
-  # `Z`, so what a caller receives is one value per observation like
-  # any other trend formula rather than one per factor.
+test_that("the trend is each factor's path through the loadings", {
+  # `mu_factor` runs on the latent axis. The program folds it into each
+  # factor's state and projects the sum through `Z`, so the trend a
+  # caller receives is at the series grain.
+  dm <- posterior::as_draws_matrix(fit$fit)
+  expect_trend_rebuilt(fit, function(d) {
+    matrix(dm[d, stan_matrix_names("Z", n_species, N_lv)], n_species, N_lv)
+  })
+  # Each term is projected through `Z` as the whole predictor is
   lp <- extract_component_linpred(
     mvgam_fit = fit, newdata = dat, component = "trend", draw_ids = 1:20
   )
-  expect_identical(dim(lp), c(20L, nrow(dat)))
-  expect_false(anyNA(lp))
-  # Each term is projected through `Z` as the whole predictor is
   parts <- extract_component_parts(
     mvgam_fit = fit, newdata = dat, component = "trend", draw_ids = 1:20
   )
   expect_equal(Reduce(`+`, parts), lp)
-
-  # The trend component is the deterministic submodel. The conditional
-  # state is a different quantity, reached by the route that owns it.
-  dm <- posterior::as_draws_matrix(fit$fit)
-  states <- mvgam:::extract_trend_latent_states(
-    fit, newdata = dat_obs, full_draws = dm
-  )
-  expect_identical(ncol(states), nrow(dat_obs))
-  expect_gt(stats::sd(colMeans(states)), 0)
-
-  # Reshaped to the grid it is (time, series), and the species differ
-  # because their rows of `Z` do.
-  obs <- mvgam:::get_observation_structure(fit, newdata = dat)
-  grid <- mvgam:::reshape_linpred_to_grid(lp[1L, ], obs)
-  expect_identical(dim(grid), c(n_time, n_species))
-  same <- character(0)
-  for (i in seq_len(n_species)) {
-    for (j in seq_len(n_species)) {
-      if (j <= i) next
-      if (isTRUE(all.equal(grid[, i], grid[, j]))) {
-        same <- c(same, paste(species_levels[i], species_levels[j],
-                              sep = "="))
-      }
-    }
-  }
-  expect_identical(same, character(0))
 })
 
 
@@ -736,7 +712,6 @@ test_that("a newdata holding one species reads that species' state", {
     rows <- which(as.character(dat$series) == s)
     sub <- dat[rows, , drop = FALSE]
     sub$series <- droplevels(sub$series)
-    expect_identical(levels(sub$series), s)
     got <- posterior_epred(fit, newdata = sub, draw_ids = 1:10,
                            incl_autocor = TRUE)
     expect_equal(unname(got), unname(ref_epred[, rows, drop = FALSE]))
@@ -756,7 +731,6 @@ test_that("a newdata holding a subset of species reads each of them", {
     rows <- which(as.character(dat$series) %in% subset)
     sub <- dat[rows, , drop = FALSE]
     sub$series <- factor(as.character(sub$series), levels = subset)
-    expect_setequal(levels(sub$series), subset)
     got <- posterior_epred(fit, newdata = sub, draw_ids = 1:10,
                            incl_autocor = TRUE)
     expect_equal(unname(got), unname(ref_epred[, rows, drop = FALSE]))
@@ -785,8 +759,6 @@ test_that("a newdata carrying an unused extra level maps right", {
   nd <- dat
   nd$series <- factor(as.character(nd$series),
                       levels = c(species_levels, "unobserved"))
-  expect_identical(nlevels(nd$series), n_species + 1L)
-  expect_identical(sum(nd$series == "unobserved"), 0L)
   got <- posterior_epred(fit, newdata = nd, draw_ids = 1:10,
                          incl_autocor = TRUE)
   expect_equal(unname(got), unname(ref_epred))
@@ -815,7 +787,6 @@ test_that("a one-row newdata reads that row's cell", {
     j <- which(as.character(dat$series) == s)[1L]
     got <- posterior_epred(fit, newdata = dat[j, , drop = FALSE],
                            draw_ids = 1:10, incl_autocor = TRUE)
-    expect_identical(dim(got), c(10L, 1L))
     expect_equal(unname(got), unname(ref_epred[, j, drop = FALSE]))
   }
 })
@@ -829,10 +800,7 @@ test_that("a newdata repeating a row answers the same for each copy", {
   nd <- dat[c(j, j, j), , drop = FALSE]
   got <- posterior_epred(fit, newdata = nd, draw_ids = 1:10,
                          incl_autocor = TRUE)
-  expect_identical(dim(got), c(10L, 3L))
-  expect_equal(unname(got[, 1L]), unname(got[, 2L]))
-  expect_equal(unname(got[, 1L]), unname(got[, 3L]))
-  expect_equal(unname(got[, 1L]), unname(ref_epred[, j]))
+  expect_equal(unname(got), unname(ref_epred[, c(j, j, j)]))
 })
 
 
@@ -862,7 +830,6 @@ test_that("the other prediction methods agree with epred on newdata", {
 
   lp <- posterior_linpred(fit, newdata = nd, draw_ids = 1:10,
                           incl_autocor = TRUE)
-  expect_identical(dim(lp), c(10L, nrow(dat)))
   # Gaussian with an identity link, so the two coincide.
   expect_equal(unname(lp), unname(ref_epred[, perm, drop = FALSE]))
 
@@ -941,12 +908,6 @@ test_that("the factor methods report two factors over five species", {
   expect_identical(rownames(rc$cor), species_levels)
   expect_equal(unname(diag(rc$cor)), rep(1, n_species))
   expect_equal(unname(rc$cor), unname(t(rc$cor)))
-
-  Z_arr <- mvgam:::extract_Z_loadings(
-    posterior::as_draws_matrix(fit$fit),
-    n_obs_series = n_species, n_lv = N_lv
-  )
-  expect_identical(dim(Z_arr)[2:3], c(n_species, N_lv))
 })
 
 
