@@ -229,7 +229,10 @@ test_that("print() of compare_scores ranks the models by mean score", {
   worse <- fcs[[which.max(totals)]]
   better <- fcs[[which.min(totals)]]
   out <- compare_scores(Worse = worse, Better = better, score = "crps")
-  rows <- grep("^ *(Worse|Better) ", capture.output(print(out)),
-               value = TRUE)
+  printed <- capture.output(print(out))
+  rows <- grep("^ *(Worse|Better) ", printed, value = TRUE)
   expect_match(rows[1], "^ *Better ")
+  # A univariate score's total sums the series, which the notes state
+  expect_true(any(grepl("'all_series' sums the series at each time.",
+                        printed, fixed = TRUE)))
 })

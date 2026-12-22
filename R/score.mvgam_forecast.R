@@ -36,6 +36,20 @@ univariate_forecast_scores <- c("crps", "drps", "sis", "brier", "logs",
 joint_forecast_scores <- c("energy", "variogram", "twenergy")
 
 
+#' What the `all_series` rows of a score hold
+#'
+#' @param score Character name of a score
+#' @return Character scalar, a sentence for a printed table's notes
+#' @noRd
+all_series_note <- function(score) {
+  checkmate::assert_string(score)
+  if (score %in% joint_forecast_scores) {
+    "'all_series' scores the series jointly at each time."
+  } else {
+    "'all_series' sums the series at each time."
+  }
+}
+
 #' The axis label of each score
 #'
 #' @param score Character name of a score
@@ -264,11 +278,7 @@ print.mvgam_score <- function(x, digits = 2L, ...) {
     }, numeric(1L)),
     times = vapply(x, nrow, integer(1L))
   )
-  notes <- if (score %in% joint_forecast_scores) {
-    "'all_series' scores the series jointly at each time."
-  } else {
-    "'all_series' sums the series at each time."
-  }
+  notes <- all_series_note(score)
   if (any(!is.na(tab$coverage))) {
     notes <- c(notes, paste0("'coverage' is the share inside the ",
                              round(100 * attr(x, "interval_width")),

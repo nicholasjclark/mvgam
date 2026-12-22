@@ -400,7 +400,9 @@ print.mvgam_compare_scores <- function(x, digits = 2L, ...) {
     paste(score_label(attr(x, "score")), "of", nrow(tab),
           "models, lower is better"),
     tab[order(tab$mean_score), ], digits,
-    "'difference' is the gap to the best. plot() shows each horizon."
+    c(paste0("'mean_score' is the mean over times of the 'all_series' ",
+             "score. ", all_series_note(attr(x, "score"))),
+      "'difference' is the gap to the best. plot() shows each horizon.")
   )
   invisible(x)
 }
