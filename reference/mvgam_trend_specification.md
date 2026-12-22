@@ -64,11 +64,9 @@ data.
   and
   [`VAR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md).
 
-- coef_sharing:
+- pooling:
 
-  How
-  [`AR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
-  shares its coefficients across series.
+  How each pooled parameter varies across series, as given to `pooling`.
 
 - df:
 

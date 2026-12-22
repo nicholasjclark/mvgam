@@ -184,8 +184,6 @@ plot(mod, type = "trend")
 
 # The slope of a local linear trend
 mod_llt <- update(mod, trend_formula = ~ LLT())
-#> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
 plot(mod_llt, type = "trend", component = "slope")
 
 

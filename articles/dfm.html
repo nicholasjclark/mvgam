@@ -620,6 +620,7 @@ averaged over the 15 horizons:</p>
 <span><span class="co">#&gt;  free   2.6        0.029     </span></span>
 <span><span class="co">#&gt;  pooled 2.8        0.200     </span></span>
 <span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 'mean_score' is the mean over times of the 'all_series' score. 'all_series' sums the series at each time.</span></span>
 <span><span class="co">#&gt; 'difference' is the gap to the best. plot() shows each horizon.</span></span>
 <span><span class="va">logs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare_scores.html">compare_scores</a></span><span class="op">(</span>known <span class="op">=</span> <span class="va">fc_known</span>, free <span class="op">=</span> <span class="va">fc_free</span>,</span>
 <span>                       pooled <span class="op">=</span> <span class="va">fc_pooled</span>, score <span class="op">=</span> <span class="st">"logs"</span><span class="op">)</span></span>
@@ -631,6 +632,7 @@ averaged over the 15 horizons:</p>
 <span><span class="co">#&gt;  free   6.3        0.048     </span></span>
 <span><span class="co">#&gt;  pooled 7.4        1.200     </span></span>
 <span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; 'mean_score' is the mean over times of the 'all_series' score. 'all_series' sums the series at each time.</span></span>
 <span><span class="co">#&gt; 'difference' is the gap to the best. plot() shows each horizon.</span></span></code></pre></div>
 <p>The pooled model ranks last on both scores. Its mean log score of
 7.41 compares with 6.25 for the model given the true loadings. The model

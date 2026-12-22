@@ -326,8 +326,6 @@ section.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   vector&lt;lower=0&gt;[nb_1_trend] sds_1_trend; // SDs of penalized spline coefficients</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   vector&lt;lower=0&gt;[N_lv_trend] sigma_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   matrix[N_time_trend, N_lv_trend] innovations_trend;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // AR coefficient parameters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   vector&lt;lower=-1, upper=1&gt;[N_lv_trend] ar1_trend;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> transformed parameters {</span>
@@ -377,10 +375,9 @@ section.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   // priors including constants</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target += lprior;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target += std_normal_lpdf(zs_1_1_trend);</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // Shared innovation priors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target += inv_gamma_lpdf(sigma_trend | 3, 1.07);</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   // Shared innovation priors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target += std_normal_lpdf(to_vector(innovations_trend));</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   // AR coefficient priors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target += normal_lpdf(ar1_trend | 0, 0.5);</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> generated quantities {</span>

@@ -18,7 +18,8 @@ PW(
   changepoint_scale = 0.3,
   growth = "linear",
   n_lv = NULL,
-  trend_map = NULL
+  trend_map = NULL,
+  pooling = NULL
 )
 ```
 
@@ -79,6 +80,16 @@ PW(
 
   Factor models are not supported for `PW()`. Supplying either is
   refused.
+
+- pooling:
+
+  How each per-series parameter varies across the latent series:
+  `"none"` (the default), `"shared"` or `"hierarchical"`. One string
+  sets every parameter the trend holds, as in
+  `AR(pooling = "hierarchical")`. A named list sets each component, as
+  in `AR(pooling = list(sigma = "hierarchical", ar = "shared"))`. The
+  section on pooling across series lists the components of each
+  constructor.
 
 ## Value
 

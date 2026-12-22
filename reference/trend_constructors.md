@@ -56,7 +56,8 @@ RW(
   n_lv = NULL,
   trend_map = NULL,
   df = Inf,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 
 AR(
@@ -69,9 +70,10 @@ AR(
   subgr = NA,
   n_lv = NULL,
   trend_map = NULL,
-  coef_sharing = c("none", "shared", "hierarchical"),
+  coef_sharing = NULL,
   df = Inf,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 
 CAR(
@@ -81,7 +83,8 @@ CAR(
   n_lv = NULL,
   trend_map = NULL,
   df = Inf,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 
 VAR(
@@ -94,7 +97,8 @@ VAR(
   subgr = NA,
   n_lv = NULL,
   trend_map = NULL,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 ```
 
@@ -280,6 +284,16 @@ VAR(
   posterior are unchanged. Only the geometry the sampler explores
   differs. See *Centred states* below.
 
+- pooling:
+
+  How each per-series parameter varies across the latent series:
+  `"none"` (the default), `"shared"` or `"hierarchical"`. One string
+  sets every parameter the trend holds, as in
+  `AR(pooling = "hierarchical")`. A named list sets each component, as
+  in `AR(pooling = list(sigma = "hierarchical", ar = "shared"))`. The
+  section on pooling across series lists the components of each
+  constructor.
+
 - p:
 
   The autoregressive lags. The accepted form depends on the trend type:
@@ -302,14 +316,8 @@ VAR(
 
 - coef_sharing:
 
-  How the coefficients of `AR()` vary across the latent series. `"none"`
-  (the default) estimates each series' coefficients independently.
-  `"shared"` estimates one coefficient per lag for every series.
-  `"hierarchical"` pools each series' coefficient toward a mean for its
-  lag, as
-  `ar{lag}_trend[j] ~ normal(mu_ar{lag}_trend, sigma_ar{lag}_trend)`.
-  The section on AR coefficient sharing lists the parameters each
-  setting samples.
+  Deprecated. Use `pooling = list(ar = ...)`, which takes the same three
+  settings.
 
 ## Value
 
@@ -428,26 +436,79 @@ default random draws for `VAR()` fits. `AR()`, `RW()`, `CAR()` and
 [`ZMVN()`](https://nicholasjclark.github.io/mvgam/reference/ZMVN.md) are
 unaffected.
 
-## AR coefficient sharing
+## Pooling across series
 
-Each `coef_sharing` setting samples its own Stan parameters:
+Each per-series trend parameter takes one of three settings through
+`pooling`:
 
-|                  |                                                       |
-|------------------|-------------------------------------------------------|
-| **coef_sharing** | **Stan parameters with priors**                       |
-| `"none"`         | `ar{lag}{stem}_trend` per series                      |
-| `"shared"`       | `shared_ar{lag}{stem}_trend` (one per lag)            |
-| `"hierarchical"` | `mu_ar{lag}{stem}_trend`, `sigma_ar{lag}{stem}_trend` |
+- `"none"` estimates each series' value under the parameter's own prior.
 
-`{stem}` is `_pacf` for a contiguous lag set of two or more lags, where
-the sampled quantity is a partial autocorrelation, and empty for `p = 1`
-and for a sparse lag set such as `p = c(1, 3)`. `AR(p = 2)` samples
-`ar1_pacf_trend` and `AR(p = 1)` samples `ar1_trend`. Every setting
-defines the same `ar{lag}_trend[j]` in `transformed parameters`.
-Forecasting, IRF, FEVD and summaries use that quantity whatever the
-setting. A prior on any sampled parameter is set with
-`brms::set_prior(class = "<name>")`. `get_prior(mvgam_formula(...))`
-lists the parameters the chosen `coef_sharing` samples.
+- `"shared"` estimates one value for every series, sampled as
+  `shared_<name>` under the same prior.
+
+- `"hierarchical"` draws each series' value from a population. A scale
+  is lognormal, `log(sigma_trend[i]) ~ normal(mu, tau)`. A coefficient
+  on (-1, 1) is normal on the
+  [`atanh()`](https://rdrr.io/r/base/Hyperbolic.html) scale and a
+  damping is normal on the logit scale. A growth rate is normal. The
+  population mean and SD are sampled as `mu_<name>` and `tau_<name>`.
+  The program writes each value as `mu + tau * z` with `z` standard
+  normal, a non-centred form that samples well whether the series pool
+  weakly or strongly.
+
+One string pools every component the trend holds. A named list sets
+components one at a time and leaves the rest at `"none"`:
+
+
+    # Every series' scale and coefficient from a population
+    AR(p = 1, pooling = "hierarchical")
+
+    # Scales from a population, one coefficient for every series
+    AR(p = 1, pooling = list(sigma = "hierarchical", ar = "shared"))
+
+The components each constructor takes, with the parameters they pool:
+
+|  |  |
+|----|----|
+| **Constructor** | **Components** |
+| `RW()` | `sigma` (`sigma_trend`), `ma` (`theta1_trend`) |
+| `AR()` | `sigma`, `ar` (`ar{lag}_trend` or `ar{lag}_pacf_trend`), `ma` |
+| `CAR()` | `sigma`, `ar` (`ar1_trend`) |
+| `VAR()`, [`ZMVN()`](https://nicholasjclark.github.io/mvgam/reference/ZMVN.md) | `sigma` |
+| [`LLT()`](https://nicholasjclark.github.io/mvgam/reference/LLT.md) | `sigma`, `slope` (`sigma_slope_trend`), `season` (`sigma_season_trend`), `damping` (`ar1_slope_trend`) |
+| [`PW()`](https://nicholasjclark.github.io/mvgam/reference/piecewise_trends.md) | `rate` (`k_trend`), `changepoint` |
+
+[`PW()`](https://nicholasjclark.github.io/mvgam/reference/piecewise_trends.md)
+holds the scale of its changepoint effects `delta_trend` fixed at the
+value `changepoint_scale` gives. A pooled `changepoint` learns that
+scale per series as `changepoint_scale_trend`, with a prior whose median
+is the fixed value. `ma`, `damping` and `season` pool with their term in
+the model.
+
+A trend grouped by `gr` pools within each level of `gr`, which then
+takes its own shared value, or its own population mean and SD. The
+scales of a grouped trend are `sigma_group_trend`. A factor model whose
+loadings are all sampled fixes the factors' scale, which leaves no
+`sigma` to pool. Its
+[`LLT()`](https://nicholasjclark.github.io/mvgam/reference/LLT.md)
+factors take one slope scale, season scale and damping.
+
+Every setting keeps the per-series parameter under its own name.
+Forecasts, impulse responses and summaries use that parameter whatever
+the setting. A contiguous `AR(p)` with two or more lags samples partial
+autocorrelations `ar{lag}_pacf_trend`, which pool in place of the
+coefficients they map to.
+[`get_prior()`](https://nicholasjclark.github.io/mvgam/reference/get_prior.md)
+lists the parameters each setting samples, with their default priors.
+The default population mean is centred on the median of the parameter's
+own default prior. Under the defaults of the population mean and SD,
+each series' value keeps a prior about as wide as its unpooled default.
+
+The observation model pools through brms. A shape or dispersion modelled
+as `bf(y ~ x, shape ~ (1 | series))` varies by series about a common
+mean. The smooths `s(x) + s(x, series, bs = "fs")` give each series a
+deviation from a common curve, the deviations sharing one smoothness
+penalty.
 
 ## Parameter Naming Convention
 
@@ -483,12 +544,13 @@ dynamics of the factors:
 - `RW()`, `VAR()` and
   [`ZMVN()`](https://nicholasjclark.github.io/mvgam/reference/ZMVN.md)
   factors without a moving-average term are unchanged by rotation. So
-  are `AR()` factors with `coef_sharing = "shared"` and no
-  moving-average term. Following Heaps & Jermyn (2024), generated
-  quantities rotate each draw to lower-triangular loadings `Z_tilde`
-  with a non-negative diagonal. The factor paths rotate to
-  `lv_trend_tilde`. A VAR factor model rotates its coefficients to
-  `Phi_trend_tilde`.
+  are `AR()` factors whose coefficients are shared, through
+  `pooling = list(ar = "shared")`. A shared moving-average term keeps
+  `RW()` and `AR()` factors unchanged too. Following Heaps & Jermyn
+  (2024), generated quantities rotate each draw to lower-triangular
+  loadings `Z_tilde` with a non-negative diagonal. The factor paths
+  rotate to `lv_trend_tilde`. A VAR factor model rotates its
+  coefficients to `Phi_trend_tilde`.
 
 Post-fit methods use the identified loadings and factor paths.
 [`shared_variation()`](https://nicholasjclark.github.io/mvgam/reference/shared_variation.md)
@@ -581,12 +643,14 @@ AR(p = c(1, 12))
 #>   Type: AR({1, 12})
 #>   Time variable: time
 #>   Series variable: series
+#>   Pooled across series:  ()
 VAR(p = 2, ma = TRUE)
 #> mvgam trend specification:
 #>   Type: VARMA(2, 1)
 #>   Time variable: time
 #>   Series variable: series
 #>   Correlated innovations
+#>   Pooled across series:  ()
 RW(gr = region, subgr = species)
 #> mvgam trend specification:
 #>   Type: RW
@@ -595,6 +659,7 @@ RW(gr = region, subgr = species)
 #>   Correlated innovations
 #>   Hierarchical grouping: region
 #>   Subgroups: species
+#>   Pooled across series:  ()
 
 # A regularly spaced series usually starts with AR(p = 1). ?mvgam
 # fits one. The rest of this example handles irregular sampling.
@@ -640,7 +705,7 @@ mod <- mvgam(
   chains        = 2,
   silent        = 2
 )
-#> Warning: 2 of 2000 (0.1%) transitions ended with a divergence.
+#> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 summary(mod)
 #>  Family: poisson 
@@ -655,28 +720,28 @@ summary(mod)
 #> == Observation Model ==
 #> Smoothing Spline Hyperparameters:
 #>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sds(sseason_1)     1.52      0.68     0.69     3.44 1.00      923     1338
+#> sds(sseason_1)     1.48      0.63     0.69     3.06 1.00      597     1097
 #> 
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     1.58      0.09     1.40     1.74 1.00     1739     1588
+#> Intercept     1.58      0.09     1.40     1.74 1.00     1064     1204
 #> 
 #> == Trend Model ==
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[series_1]     0.32      0.09     0.17     0.51 1.00      981
-#> sigma_trend[series_2]     0.47      0.12     0.26     0.73 1.00     1097
-#> sigma_trend[series_3]     0.57      0.12     0.38     0.83 1.00     1405
-#> ar1_trend[series_1]       0.60      0.21     0.12     0.92 1.00      681
-#> ar1_trend[series_2]       0.41      0.22     0.04     0.83 1.00      929
-#> ar1_trend[series_3]       0.18      0.15     0.01     0.54 1.00     1621
+#> sigma_trend[series_1]     0.32      0.09     0.17     0.52 1.01      819
+#> sigma_trend[series_2]     0.47      0.12     0.26     0.75 1.00     1070
+#> sigma_trend[series_3]     0.57      0.11     0.38     0.82 1.00      840
+#> ar1_trend[series_1]       0.58      0.22     0.10     0.92 1.00      439
+#> ar1_trend[series_2]       0.41      0.22     0.02     0.81 1.00      685
+#> ar1_trend[series_3]       0.18      0.14     0.01     0.53 1.00     1011
 #>                       Tail_ESS
-#> sigma_trend[series_1]     1175
-#> sigma_trend[series_2]     1416
-#> sigma_trend[series_3]     1526
-#> ar1_trend[series_1]       1144
-#> ar1_trend[series_2]       1248
-#> ar1_trend[series_3]       1219
+#> sigma_trend[series_1]     1309
+#> sigma_trend[series_2]     1484
+#> sigma_trend[series_3]     1140
+#> ar1_trend[series_1]        663
+#> ar1_trend[series_2]       1046
+#> ar1_trend[series_3]       1309
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -696,7 +761,7 @@ residual_cor(mod)
 #>   Source     : correlated innovations
 #>   Covariance : stationary
 #>   Series     : 3
-#>   Mean |r_ij| (i != j): 0.21 [0.06, 0.41]
+#>   Mean |r_ij| (i != j): 0.21 [0.06, 0.39]
 #>   Pairs with prob_nonzero > 0.95: 0 / 3
 
 # Residual checks. Each series has gaps of differing length. A
@@ -734,12 +799,12 @@ summary(mod_big)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     4.87      0.14     4.60     5.13 1.00     2595     1496
+#> Intercept     4.79      0.14     4.51     5.07 1.00     2268     1549
 #> 
 #> == Trend Model ==
 #> Trend Specific Parameters:
 #>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sigma_trend[s1]     0.12      0.02     0.09     0.16 1.01      636     1071
+#> sigma_trend[s1]     0.12      0.02     0.08     0.16 1.00      697     1032
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential

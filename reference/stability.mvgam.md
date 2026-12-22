@@ -256,8 +256,8 @@ var_mod <- mvgam(y ~ series, trend_formula = ~ VAR(),
 stab <- stability(var_mod)
 stab[stab$metric %in% c("reactivity", "mean_return_rate"), ]
 #>             metric   Estimate  Est.Error       Q2.5      Q97.5
-#> 7       reactivity -0.1869083 0.11872230 -0.4362667 0.06179284
-#> 8 mean_return_rate  0.7000529 0.06670612  0.5477350 0.81776418
+#> 7       reactivity -0.1846479 0.12343116 -0.4395133 0.07490912
+#> 8 mean_return_rate  0.6949352 0.07097052  0.5239218 0.81829837
 
 # The full posterior of each metric
 plot(stability(var_mod, summary = FALSE))

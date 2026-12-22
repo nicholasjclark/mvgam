@@ -68,7 +68,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="mvgam-development-version">mvgam (development version)<a class="anchor" aria-label="anchor" href="#mvgam-development-version"></a></h2>
-<ul><li>
+<ul><li>Every trend constructor takes <code>pooling</code>, which shares a per-series parameter across series or draws it from a population. <code>AR(pooling = "hierarchical")</code> pools each series’ innovation scale and coefficients. <code>pooling = list(sigma = "hierarchical")</code> pools one component. A grouped trend pools within each level of <code>gr</code>. <code>pooling$ar</code> replaces <code>coef_sharing</code>, whose hierarchical scale <code>sigma_ar{lag}_trend</code> is renamed <code>tau_ar{lag}_trend</code>
+</li>
+<li>
 <code><a href="../reference/distsamp.html">distsamp()</a></code> fits hierarchical distance sampling models to counts binned by distance from a line or point, with half-normal, negative exponential or hazard-rate detection, availability from repeated visits and a latent trend on abundance. <code><a href="../reference/detection_function.html">detection_function()</a></code> plots the fitted curve and <code><a href="../reference/bin_distances.html">bin_distances()</a></code> bins raw distances. Two datasets come with it: <code>bird_distances</code> (point counts of 16 species in distance bands) and <code>warbler_counts</code> (repeated counts of 12 species for <code><a href="../reference/nmix.html">nmix()</a></code>)</li>
 <li>
 <code><a href="https://paulbuerkner.com/brms/reference/conditional_effects.brmsfit.html" class="external-link">conditional_effects()</a></code> takes <code>conditions</code>, holding other covariates at chosen values. An offset held at 1 draws a density per unit of area</li>

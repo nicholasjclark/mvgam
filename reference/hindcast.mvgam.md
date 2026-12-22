@@ -210,8 +210,6 @@ plot(hindcast(mod, process_error = TRUE))
 
 # A local linear trend's slope, the level's growth per step
 mod_llt <- update(mod, trend_formula = ~ LLT())
-#> Warning: 2 of 2000 (0.1%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
 plot(hindcast(mod_llt, type = "trend", component = "slope"))
 
 

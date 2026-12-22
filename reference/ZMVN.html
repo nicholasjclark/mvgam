@@ -94,7 +94,8 @@ evaluates them against the data.</p>
 <span>  cor <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  trend_map <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  df <span class="op">=</span> <span class="cn">Inf</span>,</span>
-<span>  centred <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  centred <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  pooling <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -223,6 +224,16 @@ recover the innovations from the states? Default <code>FALSE</code>. The model
 and its posterior are unchanged. Only the geometry the sampler
 explores differs. See <em>Centred states</em> below.</p></dd>
 
+
+<dt id="arg-pooling">pooling<a class="anchor" aria-label="anchor" href="#arg-pooling"></a></dt>
+<dd><p>How each per-series parameter varies across the latent
+series: <code>"none"</code> (the default), <code>"shared"</code> or <code>"hierarchical"</code>. One
+string sets every parameter the trend holds, as in
+<code>AR(pooling = "hierarchical")</code>. A named list sets each component,
+as in <code>AR(pooling = list(sigma = "hierarchical", ar = "shared"))</code>.
+The section on pooling across series lists the components of each
+constructor.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -245,8 +256,9 @@ Factors are numbered by the variance they explain, largest
 first.</p></li>
 <li><p><code><a href="trend_constructors.html">RW()</a></code>, <code><a href="trend_constructors.html">VAR()</a></code> and <code>ZMVN()</code> factors
 without a moving-average term are unchanged by rotation. So are
-<code><a href="trend_constructors.html">AR()</a></code> factors with <code>coef_sharing = "shared"</code> and no
-moving-average term.
+<code><a href="trend_constructors.html">AR()</a></code> factors whose coefficients are shared, through
+<code>pooling = list(ar = "shared")</code>. A shared moving-average
+term keeps <code><a href="trend_constructors.html">RW()</a></code> and <code><a href="trend_constructors.html">AR()</a></code> factors unchanged too.
 Following Heaps &amp; Jermyn (2024), generated quantities rotate each
 draw to lower-triangular loadings <code>Z_tilde</code> with a non-negative
 diagonal. The factor paths rotate to <code>lv_trend_tilde</code>. A VAR

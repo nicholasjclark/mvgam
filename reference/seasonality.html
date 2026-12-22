@@ -265,7 +265,9 @@ the calendar positions, <code><a href="forecast.mvgam.html">forecast.mvgam()</a>
 <span class="r-in"><span>  seed <span class="op">=</span> <span class="fl">1</span>,</span></span>
 <span class="r-in"><span>  silent <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 24 of 2000 (1.2%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 135 of 2000 (6.8%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 1 of 2 chains had an E-BFMI less than 0.3.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Amplitude and peak month, first and last complete year</span></span></span>
@@ -276,9 +278,9 @@ the calendar positions, <code><a href="forecast.mvgam.html">forecast.mvgam()</a>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Period 12 (season)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   series_1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     amplitude 0.19 -&gt; 0.21, P(larger) = 0.82</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     peak Aug (0.62) -&gt; Aug (0.52), P(earlier) = 0.27, P(later) = 0.17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     strength 0.93 -&gt; 0.92</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     amplitude 0.19 -&gt; 0.21, P(larger) = 0.83</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     peak Aug (0.62) -&gt; Aug (0.54), P(earlier) = 0.26, P(later) = 0.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     strength 0.94 -&gt; 0.92</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The season by month in the first, last and forecast years</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span></span>
@@ -293,7 +295,7 @@ the calendar positions, <code><a href="forecast.mvgam.html">forecast.mvgam()</a>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 13</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   series period from_cycle to_cycle ratio_Q50 ratio_Q2.5 ratio_Q97.5 prob_larger</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> serie… season          1       12      1.10      0.897        1.49       0.824</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> serie… season          1       12      1.09      0.905        1.49       0.828</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 5 more variables: shift_Q50 &lt;dbl&gt;, shift_Q2.5 &lt;dbl&gt;, shift_Q97.5 &lt;dbl&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   prob_earlier &lt;dbl&gt;, prob_later &lt;dbl&gt;</span></span>
 <span class="r-in"><span></span></span>

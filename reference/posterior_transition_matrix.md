@@ -219,11 +219,11 @@ A
 #> Lag-1 VAR transition matrix from an mvgam fit
 #>   Group      : single-panel
 #>   Dimension  : 2 x 2
-#>   Mean |A_ij| (i != j): 0.53
+#>   Mean |A_ij| (i != j): 0.52
 #>   Point estimate:
 #>          prey predator
-#> prey     0.44    -0.58
-#> predator 0.47     0.50
+#> prey     0.44    -0.59
+#> predator 0.46     0.50
 #>   95% CI on each cell available in `A_lower` / `A_upper`.
 plot(A)
 

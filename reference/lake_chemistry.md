@@ -119,36 +119,36 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     2.95      0.53     1.78     4.02 1.00      808     1031
+#> Intercept     2.94      0.59     1.75     4.15 1.02      554      548
 #> 
 #> Further Distributional Parameters:
 #>       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> shape    10.54      1.10     8.49    12.81 1.00     1404     1631
+#> shape    10.53      1.09     8.59    12.79 1.00     1336     1305
 #> 
 #> == Trend Model ==
 #> Multilevel Hyperparameters:
 #> ~lake (Number of levels: 5)
 #>               Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sd(Intercept)     1.11      0.57     0.45     2.46 1.00     1210     1393
-#> sd(treated)       1.10      0.56     0.39     2.58 1.00     1286     1352
+#> sd(Intercept)     1.12      0.54     0.45     2.47 1.01      851      846
+#> sd(treated)       1.09      0.56     0.40     2.50 1.00     1082     1024
 #> 
 #> Regression Coefficients:
 #>         Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> treated    -0.12      0.58    -1.26     0.99 1.00      915     1041
+#> treated    -0.13      0.53    -1.29     0.96 1.00      848      842
 #> 
 #> Trend Specific Parameters:
 #>                      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[alpine]      0.17      0.04     0.11     0.26 1.00     1539
-#> sigma_trend[boreal]      0.16      0.04     0.10     0.25 1.00     1225
-#> sigma_trend[coastal]     0.14      0.03     0.08     0.21 1.00     1869
-#> sigma_trend[delta]       0.17      0.04     0.10     0.27 1.00     1487
-#> sigma_trend[estuary]     0.21      0.05     0.13     0.32 1.00     1370
+#> sigma_trend[alpine]      0.18      0.04     0.11     0.27 1.00     1428
+#> sigma_trend[boreal]      0.16      0.04     0.10     0.25 1.00     1077
+#> sigma_trend[coastal]     0.14      0.03     0.09     0.22 1.00     1715
+#> sigma_trend[delta]       0.17      0.04     0.10     0.27 1.00     1316
+#> sigma_trend[estuary]     0.21      0.05     0.13     0.32 1.00     1208
 #>                      Tail_ESS
-#> sigma_trend[alpine]      1331
-#> sigma_trend[boreal]      1629
-#> sigma_trend[coastal]     1678
-#> sigma_trend[delta]       1385
-#> sigma_trend[estuary]     1458
+#> sigma_trend[alpine]      1537
+#> sigma_trend[boreal]      1148
+#> sigma_trend[coastal]     1537
+#> sigma_trend[delta]       1374
+#> sigma_trend[estuary]     1658
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential

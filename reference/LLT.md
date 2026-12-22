@@ -30,7 +30,8 @@ LLT(
   df = Inf,
   season = NULL,
   harmonics = NULL,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 ```
 
@@ -234,6 +235,16 @@ LLT(
   posterior are unchanged. Only the geometry the sampler explores
   differs. See *Centred states* below.
 
+- pooling:
+
+  How each per-series parameter varies across the latent series:
+  `"none"` (the default), `"shared"` or `"hierarchical"`. One string
+  sets every parameter the trend holds, as in
+  `AR(pooling = "hierarchical")`. A named list sets each component, as
+  in `AR(pooling = list(sigma = "hierarchical", ar = "shared"))`. The
+  section on pooling across series lists the components of each
+  constructor.
+
 ## Value
 
 An object of class `mvgam_trend`.
@@ -417,7 +428,7 @@ mod <- mvgam(
   chains = 2,
   silent = 2
 )
-#> Warning: 47 of 2000 (2.4%) transitions ended with a divergence.
+#> Warning: 36 of 2000 (1.8%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The posterior for `ar1_slope_trend` covers the simulated 0.93
@@ -433,20 +444,20 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     1.46      0.28     0.90     1.99 1.00     1274      845
+#> Intercept     1.46      0.27     0.90     1.98 1.00     2124     1665
 #> 
 #> == Trend Model ==
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[s1]           0.08      0.03     0.02     0.14 1.00      594
-#> ar1_slope_trend[s1]       0.93      0.03     0.85     0.98 1.00     1004
-#> init_slope_trend[s1]      0.21      0.07     0.08     0.35 1.00      926
-#> sigma_slope_trend[s1]     0.01      0.01     0.00     0.03 1.00      796
+#> sigma_trend[s1]           0.08      0.03     0.02     0.15 1.00      669
+#> ar1_slope_trend[s1]       0.93      0.03     0.84     0.98 1.00     1273
+#> init_slope_trend[s1]      0.21      0.07     0.08     0.35 1.00     1514
+#> sigma_slope_trend[s1]     0.01      0.01     0.00     0.03 1.00     1004
 #>                       Tail_ESS
-#> sigma_trend[s1]            703
-#> ar1_slope_trend[s1]        632
-#> init_slope_trend[s1]       812
-#> sigma_slope_trend[s1]      778
+#> sigma_trend[s1]            627
+#> ar1_slope_trend[s1]        688
+#> init_slope_trend[s1]      1321
+#> sigma_slope_trend[s1]     1296
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -468,7 +479,7 @@ plot(forecast(mod, newdata = dat[46:85, ], type = "trend",
 plot(forecast(mod, newdata = dat[46:85, ], type = "link"))
 
 mod_undamped <- update(mod, trend_formula = ~ LLT())
-#> Warning: 37 of 2000 (1.9%) transitions ended with a divergence.
+#> Warning: 10 of 2000 (0.5%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 plot(forecast(mod_undamped, newdata = dat[46:85, ], type = "link"))
 
@@ -493,7 +504,7 @@ mod_s <- mvgam(
   chains = 2,
   silent = 2
 )
-#> Warning: 26 of 2000 (1.3%) transitions ended with a divergence.
+#> Warning: 34 of 2000 (1.7%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # A small `sigma_season_trend` lets the seasonal shape drift slowly
@@ -509,32 +520,32 @@ summary(mod_s)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept     2.42      0.11     2.19     2.63 1.00      864      983
+#> Intercept     2.42      0.11     2.18     2.62 1.00     1191     1398
 #> 
 #> == Trend Model ==
 #> Regression Coefficients:
 #>      Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> rain     0.29      0.03     0.24     0.35 1.00     1771     1240
+#> rain     0.29      0.03     0.23     0.35 1.00     2441     1266
 #> 
 #> Trend Specific Parameters:
 #>                         Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[s1]             0.02      0.01     0.00     0.05 1.00      785
-#> init_slope_trend[s1]        0.01      0.01     0.00     0.02 1.00      728
-#> init_season_trend[1,s1]     0.07      0.10    -0.17     0.26 1.00     1031
-#> init_season_trend[2,s1]    -0.03      0.10    -0.23     0.14 1.00      910
-#> init_season_trend[3,s1]     0.26      0.11     0.02     0.46 1.00      640
-#> init_season_trend[4,s1]     0.03      0.09    -0.16     0.22 1.01     1042
-#> sigma_slope_trend[s1]       0.00      0.00     0.00     0.00 1.00      880
-#> sigma_season_trend[s1]      0.02      0.01     0.01     0.04 1.00      566
+#> sigma_trend[s1]             0.02      0.01     0.00     0.06 1.00     1061
+#> init_slope_trend[s1]        0.01      0.01    -0.00     0.02 1.00     1098
+#> init_season_trend[1,s1]     0.07      0.10    -0.14     0.25 1.00     1688
+#> init_season_trend[2,s1]    -0.03      0.10    -0.23     0.15 1.00     1435
+#> init_season_trend[3,s1]     0.26      0.11     0.03     0.47 1.00     1438
+#> init_season_trend[4,s1]     0.04      0.10    -0.16     0.24 1.00     2107
+#> sigma_slope_trend[s1]       0.00      0.00     0.00     0.00 1.00     1182
+#> sigma_season_trend[s1]      0.02      0.01     0.01     0.04 1.00      656
 #>                         Tail_ESS
-#> sigma_trend[s1]             1087
-#> init_slope_trend[s1]         760
-#> init_season_trend[1,s1]     1283
-#> init_season_trend[2,s1]      994
-#> init_season_trend[3,s1]      893
-#> init_season_trend[4,s1]     1372
-#> sigma_slope_trend[s1]       1010
-#> sigma_season_trend[s1]      1041
+#> sigma_trend[s1]             1182
+#> init_slope_trend[s1]         741
+#> init_season_trend[1,s1]     1374
+#> init_season_trend[2,s1]     1284
+#> init_season_trend[3,s1]     1661
+#> init_season_trend[4,s1]     1289
+#> sigma_slope_trend[s1]       1056
+#> sigma_season_trend[s1]       921
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -573,27 +584,27 @@ s
 #> Period 12 (season)
 #>   s1
 #>     amplitude 0.35 -> 0.73, P(larger) = 1.00
-#>     peak 3 (0.45) -> 3 (0.78), P(earlier) = 0.38, P(later) = 0.20
-#>     strength 0.46 -> 0.82
+#>     peak 3 (0.49) -> 3 (0.76), P(earlier) = 0.36, P(later) = 0.21
+#>     strength 0.45 -> 0.82
 plot(s)
 
 summary(s)$change
 #> # A tibble: 1 × 13
 #>   series period from_cycle to_cycle ratio_Q50 ratio_Q2.5 ratio_Q97.5 prob_larger
 #>   <chr>  <chr>       <int>    <int>     <dbl>      <dbl>       <dbl>       <dbl>
-#> 1 s1     season          1       10      2.13       1.30        4.36       0.998
+#> 1 s1     season          1       10      2.12       1.32        4.35           1
 #> # ℹ 5 more variables: shift_Q50 <dbl>, shift_Q2.5 <dbl>, shift_Q97.5 <dbl>,
 #> #   prob_earlier <dbl>, prob_later <dbl>
 
 # Draws of the seasonal shock scale
 head(as.data.frame(mod_s, variable = "sigma_season_trend"))
 #>   sigma_season_trend[s1] .chain .iteration .draw
-#> 1             0.02414748      1          1     1
-#> 2             0.02664308      1          2     2
-#> 3             0.02803200      1          3     3
-#> 4             0.02484199      1          4     4
-#> 5             0.03152859      1          5     5
-#> 6             0.02168667      1          6     6
+#> 1             0.01741221      1          1     1
+#> 2             0.01717714      1          2     2
+#> 3             0.01955299      1          3     3
+#> 4             0.03091850      1          4     4
+#> 5             0.02417203      1          5     5
+#> 6             0.03682425      1          6     6
 
 # Two regions whose levels move together, with shocks correlated at
 # 0.7. Counts near 20 pin the states down, which the centred form
@@ -619,7 +630,7 @@ mod_r <- mvgam(
   chains = 2,
   silent = 2
 )
-#> Warning: 13 of 2000 (0.7%) transitions ended with a divergence.
+#> Warning: 6 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The one correlation matrix the three kinds of shock share
@@ -628,7 +639,7 @@ residual_cor(mod_r)
 #>   Source     : correlated innovations
 #>   Covariance : stationary
 #>   Series     : 2
-#>   Mean |r_ij| (i != j): 0.65 [0.43, 0.81]
+#>   Mean |r_ij| (i != j): 0.64 [0.40, 0.82]
 #>   Pairs with prob_nonzero > 0.95: 1 / 1
 # }
 ```

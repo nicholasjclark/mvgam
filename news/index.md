@@ -2,6 +2,13 @@
 
 ## mvgam (development version)
 
+- Every trend constructor takes `pooling`, which shares a per-series
+  parameter across series or draws it from a population.
+  `AR(pooling = "hierarchical")` pools each series’ innovation scale and
+  coefficients. `pooling = list(sigma = "hierarchical")` pools one
+  component. A grouped trend pools within each level of `gr`.
+  `pooling$ar` replaces `coef_sharing`, whose hierarchical scale
+  `sigma_ar{lag}_trend` is renamed `tau_ar{lag}_trend`
 - [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
   fits hierarchical distance sampling models to counts binned by
   distance from a line or point, with half-normal, negative exponential

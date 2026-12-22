@@ -293,8 +293,6 @@ code
 #>   vector<lower=0>[nb_1_trend] sds_1_trend; // SDs of penalized spline coefficients
 #>   vector<lower=0>[N_lv_trend] sigma_trend;
 #>   matrix[N_time_trend, N_lv_trend] innovations_trend;
-#>   
-#>   // AR coefficient parameters
 #>   vector<lower=-1, upper=1>[N_lv_trend] ar1_trend;
 #> }
 #> transformed parameters {
@@ -344,10 +342,9 @@ code
 #>   // priors including constants
 #>   target += lprior;
 #>   target += std_normal_lpdf(zs_1_1_trend);
-#>   // Shared innovation priors
 #>   target += inv_gamma_lpdf(sigma_trend | 3, 1.07);
+#>   // Shared innovation priors
 #>   target += std_normal_lpdf(to_vector(innovations_trend));
-#>   // AR coefficient priors
 #>   target += normal_lpdf(ar1_trend | 0, 0.5);
 #> }
 #> generated quantities {

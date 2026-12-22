@@ -294,7 +294,7 @@ compares models by cross-validation.</p>
 <span class="r-in"><span>              data    <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>,</span></span>
 <span class="r-in"><span>              family  <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">negbinomial</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>              chains  <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span>, silent <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 14 of 2000 (0.7%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 5 of 2000 (0.2%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Neighbouring times share information through the trend. Folds of</span></span></span>
@@ -302,34 +302,30 @@ compares models by cross-validation.</p>
 <span class="r-in"><span><span class="co"># approximates poorly are refitted.</span></span></span>
 <span class="r-in"><span><span class="va">blocks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span><span class="op">$</span><span class="va">time</span>, breaks <span class="op">=</span> <span class="fl">4L</span>, labels <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu">kfold</span><span class="op">(</span><span class="va">mod</span>, folds <span class="op">=</span> <span class="va">blocks</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> kfold: refitting 4 fold(s) ...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> kfold: refitting 3 fold(s) ...</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 171 of 2000 (8.6%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 8 of 2000 (0.4%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 1 of 2 chains had an E-BFMI less than 0.3.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 4 of 2000 (0.2%) transitions ended with a divergence.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 19 of 2000 (0.9%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 12 of 2000 (0.6%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span><span class="va">k</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mvgam k-fold cross-validation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   elpd_kfold : -275.79 (SE 15.24)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   kfoldic    : 551.58 (SE 30.49)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   elpd_kfold : -274.50 (SE 14.64)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   kfoldic    : 548.99 (SE 29.29)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   groups     : 4 (fold)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   refits     : 4 of 4 folds</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Pareto k   : max 1.02, median 0.97, threshold 0.70 (adaptive)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   refits     : 3 of 4 folds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Pareto k   : max 0.98, median 0.83, threshold 0.70 (adaptive)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Lowest ELPD (share of the total):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4                    -77.71 (28.2%)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2                    -70.12 (25.4%)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1                    -68.80 (24.9%)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4                    -77.54 (28.2%)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2                    -69.04 (25.1%)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1                    -68.30 (24.9%)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Largest change from PSIS to refit:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4                    -76.02 -&gt; -77.71</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1                    -67.50 -&gt; -68.80</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2                    -69.81 -&gt; -70.12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4                    -75.81 -&gt; -77.54</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1                    -67.19 -&gt; -68.30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3                    -58.86 -&gt; -59.62</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The ELPD and Pareto k of each block</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">k</span><span class="op">)</span></span></span>

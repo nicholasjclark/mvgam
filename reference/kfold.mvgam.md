@@ -215,7 +215,7 @@ mod <- mvgam(y ~ 1,
               data    = simdat$data_train,
               family  = negbinomial(),
               chains  = 2, seed = 1, silent = 2)
-#> Warning: 14 of 2000 (0.7%) transitions ended with a divergence.
+#> Warning: 5 of 2000 (0.2%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Neighbouring times share information through the trend. Folds of
@@ -223,34 +223,30 @@ mod <- mvgam(y ~ 1,
 # approximates poorly are refitted.
 blocks <- cut(simdat$data_train$time, breaks = 4L, labels = FALSE)
 k <- kfold(mod, folds = blocks)
-#> kfold: refitting 4 fold(s) ...
+#> kfold: refitting 3 fold(s) ...
 #> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 171 of 2000 (8.6%) transitions ended with a divergence.
+#> Warning: 8 of 2000 (0.4%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 1 of 2 chains had an E-BFMI less than 0.3.
-#> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 4 of 2000 (0.2%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
-#> Warning: 19 of 2000 (0.9%) transitions ended with a divergence.
+#> Warning: 12 of 2000 (0.6%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 k
 #> mvgam k-fold cross-validation
-#>   elpd_kfold : -275.79 (SE 15.24)
-#>   kfoldic    : 551.58 (SE 30.49)
+#>   elpd_kfold : -274.50 (SE 14.64)
+#>   kfoldic    : 548.99 (SE 29.29)
 #>   groups     : 4 (fold)
-#>   refits     : 4 of 4 folds
-#>   Pareto k   : max 1.02, median 0.97, threshold 0.70 (adaptive)
+#>   refits     : 3 of 4 folds
+#>   Pareto k   : max 0.98, median 0.83, threshold 0.70 (adaptive)
 #> 
 #> Lowest ELPD (share of the total):
-#>   4                    -77.71 (28.2%)
-#>   2                    -70.12 (25.4%)
-#>   1                    -68.80 (24.9%)
+#>   4                    -77.54 (28.2%)
+#>   2                    -69.04 (25.1%)
+#>   1                    -68.30 (24.9%)
 #> 
 #> Largest change from PSIS to refit:
-#>   4                    -76.02 -> -77.71
-#>   1                    -67.50 -> -68.80
-#>   2                    -69.81 -> -70.12
+#>   4                    -75.81 -> -77.54
+#>   1                    -67.19 -> -68.30
+#>   3                    -58.86 -> -59.62
 
 # The ELPD and Pareto k of each block
 plot(k)

@@ -190,7 +190,9 @@ mod <- mvgam(
   seed = 1,
   silent = 2
 )
-#> Warning: 24 of 2000 (1.2%) transitions ended with a divergence.
+#> Warning: 135 of 2000 (6.8%) transitions ended with a divergence.
+#> See https://mc-stan.org/misc/warnings for details.
+#> Warning: 1 of 2 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Amplitude and peak month, first and last complete year
@@ -201,9 +203,9 @@ s
 #> 
 #> Period 12 (season)
 #>   series_1
-#>     amplitude 0.19 -> 0.21, P(larger) = 0.82
-#>     peak Aug (0.62) -> Aug (0.52), P(earlier) = 0.27, P(later) = 0.17
-#>     strength 0.93 -> 0.92
+#>     amplitude 0.19 -> 0.21, P(larger) = 0.83
+#>     peak Aug (0.62) -> Aug (0.54), P(earlier) = 0.26, P(later) = 0.17
+#>     strength 0.94 -> 0.92
 
 # The season by month in the first, last and forecast years
 plot(s)
@@ -218,7 +220,7 @@ summary(s)$change
 #> # A tibble: 1 × 13
 #>   series period from_cycle to_cycle ratio_Q50 ratio_Q2.5 ratio_Q97.5 prob_larger
 #>   <chr>  <chr>       <int>    <int>     <dbl>      <dbl>       <dbl>       <dbl>
-#> 1 serie… season          1       12      1.10      0.897        1.49       0.824
+#> 1 serie… season          1       12      1.09      0.905        1.49       0.828
 #> # ℹ 5 more variables: shift_Q50 <dbl>, shift_Q2.5 <dbl>, shift_Q97.5 <dbl>,
 #> #   prob_earlier <dbl>, prob_later <dbl>
 

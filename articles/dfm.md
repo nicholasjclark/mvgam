@@ -579,6 +579,7 @@ crps
 #>  free   2.6        0.029     
 #>  pooled 2.8        0.200     
 #> 
+#> 'mean_score' is the mean over times of the 'all_series' score. 'all_series' sums the series at each time.
 #> 'difference' is the gap to the best. plot() shows each horizon.
 logs <- compare_scores(known = fc_known, free = fc_free,
                        pooled = fc_pooled, score = "logs")
@@ -590,6 +591,7 @@ logs
 #>  free   6.3        0.048     
 #>  pooled 7.4        1.200     
 #> 
+#> 'mean_score' is the mean over times of the 'all_series' score. 'all_series' sums the series at each time.
 #> 'difference' is the gap to the best. plot() shows each horizon.
 ```
 

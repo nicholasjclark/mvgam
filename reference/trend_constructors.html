@@ -181,7 +181,8 @@ independent across series unless <code>cor = TRUE</code>.</p>
 <span>  n_lv <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  trend_map <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  df <span class="op">=</span> <span class="cn">Inf</span>,</span>
-<span>  centred <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  centred <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  pooling <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">AR</span><span class="op">(</span></span>
@@ -194,9 +195,10 @@ independent across series unless <code>cor = TRUE</code>.</p>
 <span>  subgr <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  n_lv <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  trend_map <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  coef_sharing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"shared"</span>, <span class="st">"hierarchical"</span><span class="op">)</span>,</span>
+<span>  coef_sharing <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  df <span class="op">=</span> <span class="cn">Inf</span>,</span>
-<span>  centred <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  centred <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  pooling <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">CAR</span><span class="op">(</span></span>
@@ -206,7 +208,8 @@ independent across series unless <code>cor = TRUE</code>.</p>
 <span>  n_lv <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  trend_map <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  df <span class="op">=</span> <span class="cn">Inf</span>,</span>
-<span>  centred <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  centred <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  pooling <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">VAR</span><span class="op">(</span></span>
@@ -219,7 +222,8 @@ independent across series unless <code>cor = TRUE</code>.</p>
 <span>  subgr <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  n_lv <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  trend_map <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  centred <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  centred <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  pooling <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -381,6 +385,16 @@ and its posterior are unchanged. Only the geometry the sampler
 explores differs. See <em>Centred states</em> below.</p></dd>
 
 
+<dt id="arg-pooling">pooling<a class="anchor" aria-label="anchor" href="#arg-pooling"></a></dt>
+<dd><p>How each per-series parameter varies across the latent
+series: <code>"none"</code> (the default), <code>"shared"</code> or <code>"hierarchical"</code>. One
+string sets every parameter the trend holds, as in
+<code>AR(pooling = "hierarchical")</code>. A named list sets each component,
+as in <code>AR(pooling = list(sigma = "hierarchical", ar = "shared"))</code>.
+The section on pooling across series lists the components of each
+constructor.</p></dd>
+
+
 <dt id="arg-p">p<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
 <dd><p>The autoregressive lags. The accepted form depends on the
 trend type:</p><ul><li><p>For <code>AR()</code> models: a positive integer or a positive integer
@@ -403,14 +417,8 @@ consecutive lags. A sparse lag vector is not supported. Use
 
 
 <dt id="arg-coef-sharing">coef_sharing<a class="anchor" aria-label="anchor" href="#arg-coef-sharing"></a></dt>
-<dd><p>How the coefficients of <code>AR()</code> vary across the
-latent series. <code>"none"</code> (the default) estimates each series'
-coefficients independently. <code>"shared"</code> estimates one coefficient
-per lag for every series. <code>"hierarchical"</code> pools each series'
-coefficient toward a mean for its lag, as
-<code>ar{lag}_trend[j] ~ normal(mu_ar{lag}_trend, sigma_ar{lag}_trend)</code>.
-The section on AR coefficient sharing lists the parameters each
-setting samples.</p></dd>
+<dd><p>Deprecated. Use <code>pooling = list(ar = ...)</code>,
+which takes the same three settings.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -522,21 +530,58 @@ random draws for <code>VAR()</code> fits. <code>AR()</code>, <code>RW()</code>, 
 are unaffected.</p>
     </div>
     <div class="section level2">
-    <h2 id="ar-coefficient-sharing">AR coefficient sharing<a class="anchor" aria-label="anchor" href="#ar-coefficient-sharing"></a></h2>
+    <h2 id="pooling-across-series">Pooling across series<a class="anchor" aria-label="anchor" href="#pooling-across-series"></a></h2>
 
 
-<p>Each <code>coef_sharing</code> setting samples its own Stan parameters:</p><table class="table table"><tr><td><strong>coef_sharing</strong></td><td><strong>Stan parameters with priors</strong></td></tr><tr><td><code>"none"</code></td><td><code>ar{lag}{stem}_trend</code> per series</td></tr><tr><td><code>"shared"</code></td><td><code>shared_ar{lag}{stem}_trend</code> (one per lag)</td></tr><tr><td><code>"hierarchical"</code></td><td><code>mu_ar{lag}{stem}_trend</code>,
-<code>sigma_ar{lag}{stem}_trend</code></td></tr></table><p><code>{stem}</code> is <code>_pacf</code> for a contiguous lag set of two or more
-lags, where the sampled quantity is a partial autocorrelation,
-and empty for <code>p = 1</code> and for a sparse lag set such as
-<code>p = c(1, 3)</code>. <code>AR(p = 2)</code> samples <code>ar1_pacf_trend</code> and
-<code>AR(p = 1)</code> samples <code>ar1_trend</code>.
-Every setting defines the same <code>ar{lag}_trend[j]</code> in
-<code>transformed parameters</code>. Forecasting, IRF, FEVD and summaries use
-that quantity whatever the setting. A prior on any sampled
-parameter is set with <code>brms::set_prior(class = "&lt;name&gt;")</code>.
-<code>get_prior(mvgam_formula(...))</code> lists the parameters the chosen
-<code>coef_sharing</code> samples.</p>
+<p>Each per-series trend parameter takes one of three settings through
+<code>pooling</code>:</p><ul><li><p><code>"none"</code> estimates each series' value under the parameter's
+own prior.</p></li>
+<li><p><code>"shared"</code> estimates one value for every series, sampled as
+<code>shared_&lt;name&gt;</code> under the same prior.</p></li>
+<li><p><code>"hierarchical"</code> draws each series' value from a population.
+A scale is lognormal, <code>log(sigma_trend[i]) ~ normal(mu, tau)</code>.
+A coefficient on (-1, 1) is normal on the <code><a href="https://rdrr.io/r/base/Hyperbolic.html" class="external-link">atanh()</a></code> scale and a
+damping is normal on the logit scale. A growth rate is normal.
+The population mean and SD are sampled as <code>mu_&lt;name&gt;</code> and
+<code>tau_&lt;name&gt;</code>. The program writes each value as
+<code>mu + tau * z</code> with <code>z</code> standard normal, a non-centred form that
+samples well whether the series pool weakly or strongly.</p></li>
+</ul><p>One string pools every component the trend holds. A named list sets
+components one at a time and leaves the rest at <code>"none"</code>:</p><div class="sourceCode"><pre><code><span></span>
+<span><span class="co"># Every series' scale and coefficient from a population</span></span>
+<span><span class="fu"><a href="../reference/trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span>, pooling <span class="op">=</span> <span class="st">"hierarchical"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Scales from a population, one coefficient for every series</span></span>
+<span><span class="fu"><a href="../reference/trend_constructors.html">AR</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fl">1</span>, pooling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sigma <span class="op">=</span> <span class="st">"hierarchical"</span>, ar <span class="op">=</span> <span class="st">"shared"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p>The components each constructor takes, with the parameters they
+pool:</p><table class="table table"><tr><td><strong>Constructor</strong></td><td><strong>Components</strong></td></tr><tr><td><code>RW()</code></td><td><code>sigma</code> (<code>sigma_trend</code>), <code>ma</code> (<code>theta1_trend</code>)</td></tr><tr><td><code>AR()</code></td><td><code>sigma</code>, <code>ar</code> (<code>ar{lag}_trend</code> or
+<code>ar{lag}_pacf_trend</code>), <code>ma</code></td></tr><tr><td><code>CAR()</code></td><td><code>sigma</code>, <code>ar</code> (<code>ar1_trend</code>)</td></tr><tr><td><code>VAR()</code>, <code><a href="ZMVN.html">ZMVN()</a></code></td><td><code>sigma</code></td></tr><tr><td><code><a href="LLT.html">LLT()</a></code></td><td><code>sigma</code>, <code>slope</code> (<code>sigma_slope_trend</code>), <code>season</code>
+(<code>sigma_season_trend</code>), <code>damping</code> (<code>ar1_slope_trend</code>)</td></tr><tr><td><code><a href="piecewise_trends.html">PW()</a></code></td><td><code>rate</code> (<code>k_trend</code>), <code>changepoint</code></td></tr></table><p><code><a href="piecewise_trends.html">PW()</a></code> holds the scale of its changepoint effects <code>delta_trend</code>
+fixed at the value <code>changepoint_scale</code> gives. A pooled
+<code>changepoint</code> learns that scale per series as
+<code>changepoint_scale_trend</code>, with a prior whose median is the fixed
+value. <code>ma</code>, <code>damping</code> and <code>season</code> pool with their term in the
+model.</p>
+<p>A trend grouped by <code>gr</code> pools within each level of <code>gr</code>, which then
+takes its own shared value, or its own population mean and SD. The
+scales of a grouped trend are <code>sigma_group_trend</code>. A factor model
+whose loadings are all sampled fixes the factors' scale, which
+leaves no <code>sigma</code> to pool. Its <code><a href="LLT.html">LLT()</a></code> factors take one slope scale,
+season scale and damping.</p>
+<p>Every setting keeps the per-series parameter under its own name.
+Forecasts, impulse responses and summaries use that parameter
+whatever the setting. A contiguous <code>AR(p)</code> with two or more lags
+samples partial autocorrelations <code>ar{lag}_pacf_trend</code>, which pool in
+place of the coefficients they map to. <code><a href="get_prior.html">get_prior()</a></code> lists the
+parameters each setting samples, with their default priors. The
+default population mean is centred on the median of the parameter's
+own default prior. Under the defaults of the population mean and
+SD, each series' value keeps a prior about as wide as its unpooled
+default.</p>
+<p>The observation model pools through <span class="pkg">brms</span>. A shape or
+dispersion modelled as <code>bf(y ~ x, shape ~ (1 | series))</code> varies by
+series about a common mean. The smooths
+<code>s(x) + s(x, series, bs = "fs")</code> give each series a deviation from a
+common curve, the deviations sharing one smoothness penalty.</p>
     </div>
     <div class="section level2">
     <h2 id="parameter-naming-convention">Parameter Naming Convention<a class="anchor" aria-label="anchor" href="#parameter-naming-convention"></a></h2>
@@ -573,8 +618,9 @@ Factors are numbered by the variance they explain, largest
 first.</p></li>
 <li><p><code>RW()</code>, <code>VAR()</code> and <code><a href="ZMVN.html">ZMVN()</a></code> factors
 without a moving-average term are unchanged by rotation. So are
-<code>AR()</code> factors with <code>coef_sharing = "shared"</code> and no
-moving-average term.
+<code>AR()</code> factors whose coefficients are shared, through
+<code>pooling = list(ar = "shared")</code>. A shared moving-average
+term keeps <code>RW()</code> and <code>AR()</code> factors unchanged too.
 Following Heaps &amp; Jermyn (2024), generated quantities rotate each
 draw to lower-triangular loadings <code>Z_tilde</code> with a non-negative
 diagonal. The factor paths rotate to <code>lv_trend_tilde</code>. A VAR
@@ -646,12 +692,14 @@ fits <code>gr</code> and <code>subgr</code>. The
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Type: AR({1, 12})</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Time variable: time</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Series variable: series</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Pooled across series:  ()</span>
 <span class="r-in"><span><span class="fu">VAR</span><span class="op">(</span>p <span class="op">=</span> <span class="fl">2</span>, ma <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mvgam trend specification:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Type: VARMA(2, 1)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Time variable: time</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Series variable: series</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Correlated innovations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Pooled across series:  ()</span>
 <span class="r-in"><span><span class="fu">RW</span><span class="op">(</span>gr <span class="op">=</span> <span class="va">region</span>, subgr <span class="op">=</span> <span class="va">species</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mvgam trend specification:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Type: RW</span>
@@ -660,6 +708,7 @@ fits <code>gr</code> and <code>subgr</code>. The
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Correlated innovations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Hierarchical grouping: region</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Subgroups: species</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Pooled across series:  ()</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A regularly spaced series usually starts with AR(p = 1). ?mvgam</span></span></span>
 <span class="r-in"><span><span class="co"># fits one. The rest of this example handles irregular sampling.</span></span></span>
@@ -705,7 +754,7 @@ fits <code>gr</code> and <code>subgr</code>. The
 <span class="r-in"><span>  chains        <span class="op">=</span> <span class="fl">2</span>,</span></span>
 <span class="r-in"><span>  silent        <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 2 of 2000 (0.1%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Family: poisson </span>
@@ -720,28 +769,28 @@ fits <code>gr</code> and <code>subgr</code>. The
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Smoothing Spline Hyperparameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sseason_1)     1.52      0.68     0.69     3.44 1.00      923     1338</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sds(sseason_1)     1.48      0.63     0.69     3.06 1.00      597     1097</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     1.58      0.09     1.40     1.74 1.00     1739     1588</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     1.58      0.09     1.40     1.74 1.00     1064     1204</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Trend Specific Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     0.32      0.09     0.17     0.51 1.00      981</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_2]     0.47      0.12     0.26     0.73 1.00     1097</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_3]     0.57      0.12     0.38     0.83 1.00     1405</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]       0.60      0.21     0.12     0.92 1.00      681</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_2]       0.41      0.22     0.04     0.83 1.00      929</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_3]       0.18      0.15     0.01     0.54 1.00     1621</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     0.32      0.09     0.17     0.52 1.01      819</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_2]     0.47      0.12     0.26     0.75 1.00     1070</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_3]     0.57      0.11     0.38     0.82 1.00      840</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]       0.58      0.22     0.10     0.92 1.00      439</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_2]       0.41      0.22     0.02     0.81 1.00      685</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_3]       0.18      0.14     0.01     0.53 1.00     1011</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     1175</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_2]     1416</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_3]     1526</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]       1144</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_2]       1248</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_3]       1219</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_1]     1309</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_2]     1484</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[series_3]     1140</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_1]        663</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_2]       1046</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ar1_trend[series_3]       1309</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>
@@ -761,7 +810,7 @@ fits <code>gr</code> and <code>subgr</code>. The
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Source     : correlated innovations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Covariance : stationary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Series     : 3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Mean |r_ij| (i != j): 0.21 [0.06, 0.41]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Mean |r_ij| (i != j): 0.21 [0.06, 0.39]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Pairs with prob_nonzero &gt; 0.95: 0 / 3</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Residual checks. Each series has gaps of differing length. A</span></span></span>
@@ -799,12 +848,12 @@ fits <code>gr</code> and <code>subgr</code>. The
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     4.87      0.14     4.60     5.13 1.00     2595     1496</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept     4.79      0.14     4.51     5.07 1.00     2268     1549</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Trend Specific Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[s1]     0.12      0.02     0.09     0.16 1.01      636     1071</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sigma_trend[s1]     0.12      0.02     0.08     0.16 1.00      697     1032</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>

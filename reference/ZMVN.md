@@ -18,7 +18,8 @@ ZMVN(
   cor = TRUE,
   trend_map = NULL,
   df = Inf,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 ```
 
@@ -171,6 +172,16 @@ ZMVN(
   posterior are unchanged. Only the geometry the sampler explores
   differs. See *Centred states* below.
 
+- pooling:
+
+  How each per-series parameter varies across the latent series:
+  `"none"` (the default), `"shared"` or `"hierarchical"`. One string
+  sets every parameter the trend holds, as in
+  `AR(pooling = "hierarchical")`. A named list sets each component, as
+  in `AR(pooling = list(sigma = "hierarchical", ar = "shared"))`. The
+  section on pooling across series lists the components of each
+  constructor.
+
 ## Value
 
 An object of class `mvgam_trend`.
@@ -199,11 +210,16 @@ dynamics of the factors:
   and `ZMVN()` factors without a moving-average term are unchanged by
   rotation. So are
   [`AR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
-  factors with `coef_sharing = "shared"` and no moving-average term.
-  Following Heaps & Jermyn (2024), generated quantities rotate each draw
-  to lower-triangular loadings `Z_tilde` with a non-negative diagonal.
-  The factor paths rotate to `lv_trend_tilde`. A VAR factor model
-  rotates its coefficients to `Phi_trend_tilde`.
+  factors whose coefficients are shared, through
+  `pooling = list(ar = "shared")`. A shared moving-average term keeps
+  [`RW()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
+  and
+  [`AR()`](https://nicholasjclark.github.io/mvgam/reference/trend_constructors.md)
+  factors unchanged too. Following Heaps & Jermyn (2024), generated
+  quantities rotate each draw to lower-triangular loadings `Z_tilde`
+  with a non-negative diagonal. The factor paths rotate to
+  `lv_trend_tilde`. A VAR factor model rotates its coefficients to
+  `Phi_trend_tilde`.
 
 Post-fit methods use the identified loadings and factor paths.
 [`shared_variation()`](https://nicholasjclark.github.io/mvgam/reference/shared_variation.md)
