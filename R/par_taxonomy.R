@@ -61,9 +61,9 @@ is_trend_parameter <- function(pars) {
 #' Is this parameter an autoregressive coefficient?
 #'
 #' An `AR(p)` trend emits one coefficient per lag, `ar1_trend` through
-#' `ar<p>_trend`. The hierarchical mean and standard deviation of a
-#' coefficient, `mu_ar1_trend` and `sigma_ar1_trend`, are different
-#' parameters. The pattern's leading `^` excludes them.
+#' `ar<p>_trend`. A pooled coefficient's companions, such as
+#' `mu_ar1_trend`, `tau_ar1_trend` and `ar1_raw_trend`, are different
+#' parameters. The pattern matches the whole name, which excludes them.
 #'
 #' @param pars Character vector of parameter names
 #' @return Logical vector
@@ -328,10 +328,11 @@ MVGAM_PAR_CLASS_ORDER <- c("bs", "bsp", "bcs", "sd", "cor", "sdgp",
 #' reports. It builds its column scales `Psi_diag` from the increments
 #' `varrho_inv`. `residual_cor()` and `shared_variation()` take all of
 #' them from `fit_parameter_draws()`. That conversion keeps the Stan
-#' names this classification hides. A local linear trend samples its
-#' slope and season scales as `sigma_slope_raw_trend` and
-#' `sigma_season_raw_trend`, in units of the default priors' scales.
-#' It reports `sigma_slope_trend` and `sigma_season_trend`.
+#' names this classification hides. A `<name>_raw_trend` is the draw a
+#' trend parameter is built from: a local linear trend's slope and
+#' season scales in units of their default priors' scales, or the
+#' standard normal of a parameter pooled hierarchically across series.
+#' The trend reports the parameter itself.
 #' `scaled_innovations_trend` is the innovation a forecast seed needs.
 #' It is classified a state.
 #'
@@ -357,7 +358,7 @@ MVGAM_PAR_INTERNAL_PATTERN <- paste0(
   "L_Omega_trend|L_Sigma_trend|L_Omega_global_trend|",
   "L_Omega_group_trend|L_deviation_group_trend|L_group_trend|",
   "Z_cols|Z_raw|varrho_inv|Phi_loadings|L_Phi_loadings|",
-  "sigma_slope_raw_trend|sigma_season_raw_trend)\\[",
+  "[A-Za-z0-9_]+_raw_trend)(\\[|$)",
   "|^(z|L|Cor)_[0-9]+(_[0-9]+)*(_trend)?\\[",
   "|^(zme|Lme)_[0-9]+(_trend)?\\[",
   "|^(rgp|gp_pred)_[0-9]+(_trend)?\\["

@@ -795,7 +795,10 @@ stancode_declarations <- function(sc) {
 #' The latent states are excluded. `innovations_trend` carries a
 #' `std_normal()` because every trend writes its states through
 #' standard innovations, sampled or recovered. That statement is a
-#' reparameterisation. The trend equation governs the state paths.
+#' reparameterisation. The trend equation governs the state paths. The
+#' standard normal `<name>_raw_trend` of a hierarchically pooled
+#' parameter is excluded for the same reason. The population mean and
+#' scale carry its prior.
 #'
 #' @param sc Character scalar holding the assembled Stan model.
 #' @return A list of single-row `brmsprior` objects, possibly empty.
@@ -805,7 +808,8 @@ mvgam_stancode_prior_rows <- function(sc) {
   # The shared predicate, less the latent states. Their sampling
   # statements are the trend equation.
   is_mvgam_param <- function(nm) {
-    is_mvgam_managed_class(nm) & !is_state_param(nm)
+    is_mvgam_managed_class(nm) & !is_state_param(nm) &
+      !grepl("_raw_trend$", nm)
   }
   # Each parameter's support is declared in the same program as its
   # prior. Without the bounds an autoregressive coefficient held inside

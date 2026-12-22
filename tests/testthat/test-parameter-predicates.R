@@ -342,7 +342,8 @@ test_that("an autoregressive coefficient is told from its hyperparameters", {
                                       "ar12_trend"))))
   # The hierarchical mean and spread of a coefficient are different
   # parameters and carry their own priors.
-  expect_false(any(is_ar_coefficient(c("mu_ar1_trend", "sigma_ar1_trend"))))
+  expect_false(any(is_ar_coefficient(c("mu_ar1_trend", "tau_ar1_trend",
+                                       "ar1_raw_trend"))))
   # As are the indexed draws and anything merely starting the same way.
   expect_false(any(is_ar_coefficient(c("ar1_trend[1]", "ar_trend",
                                        "artefact_trend"))))

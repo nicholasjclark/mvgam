@@ -14,7 +14,8 @@
 # variance, and C and D compare the damped and undamped forecasts of
 # one series.
 #
-#   A: 3 series, poisson, correlated shocks, damped slope
+#   A: 3 series, poisson, correlated shocks, damped slope, slope scales
+#      and dampings pooled hierarchically across series
 #   B: 5 series on 2 factors, poisson, undamped slope
 #   C: 1 series, poisson with an offset, damped slope, still growing
 #      when the data end
@@ -68,14 +69,16 @@ Z_true <- matrix(c(0.15, 0.1, 0.05, -0.05, 0, 0, 0.05, 0.12, 0.1, -0.1), 5L)
 dat_b <- long_frame(truth_b$level %*% t(Z_true), paste0("s", 1:5))
 dat_b$y <- rpois(nrow(dat_b), exp(1 + dat_b$eta))
 
+pooling_a <- list(slope = "hierarchical", damping = "hierarchical")
 fit_a <- cached_fit(
   "val_mvgam_llt_damped_cor.rds",
   function() {
-    mvgam(y ~ 1, trend_formula = ~ LLT(cor = TRUE, damped = TRUE),
+    mvgam(y ~ 1, trend_formula = ~ LLT(cor = TRUE, damped = TRUE,
+                                       pooling = pooling_a),
           data = dat_a, family = poisson(), chains = 2L, iter = 1000L,
           warmup = 500L, silent = 2, backend = "cmdstanr")
   },
-  key = truth_a
+  key = list(truth_a, pooling_a)
 )
 fit_b <- cached_fit(
   "val_mvgam_llt_factor.rds",
@@ -261,16 +264,34 @@ test_that("the correlated damped states follow the recursion", {
   expect_lt(worst, 1e-5)
 })
 
-test_that("the slope scale covers the simulated one", {
+test_that("the pooled slope scales cover the simulated one", {
   # A default prior that dominates holds the posterior near its own
   # scale. The first default kept every 95% interval below 0.006,
   # against a simulated 0.03.
   dm <- as_draws_matrix(fit_a$fit)
+  draws <- function(name) as.numeric(dm[, name])
   for (k in 1:3) {
-    q <- quantile(as.numeric(dm[, sprintf("sigma_slope_trend[%d]", k)]),
+    q <- quantile(draws(sprintf("sigma_slope_trend[%d]", k)),
                   c(0.025, 0.975))
     expect_true(q[[1L]] < 0.03 && 0.03 < q[[2L]])
+    # Each series' value is its population's link of the raw draw. The
+    # offset on the slope scale's mean moves its sampling scale alone.
+    expect_equal(
+      draws(sprintf("sigma_slope_trend[%d]", k)),
+      exp(draws("mu_sigma_slope_trend") + draws("tau_sigma_slope_trend") *
+            draws(sprintf("sigma_slope_raw_trend[%d]", k))),
+      tolerance = 1e-6
+    )
+    expect_equal(
+      draws(sprintf("ar1_slope_trend[%d]", k)),
+      plogis(draws("mu_ar1_slope_trend") + draws("tau_ar1_slope_trend") *
+               draws(sprintf("ar1_slope_raw_trend[%d]", k))),
+      tolerance = 1e-6
+    )
   }
+  # The population median damping covers the simulated 0.85
+  q <- quantile(plogis(draws("mu_ar1_slope_trend")), c(0.025, 0.975))
+  expect_true(q[[1L]] < 0.85 && 0.85 < q[[2L]])
 })
 
 test_that("the factors share one slope scale and keep their rotation", {
@@ -840,6 +861,8 @@ test_that("the write-up and citations name the local linear trend", {
   expect_match(paste(format(cite), collapse = "\n"), "Gardner", fixed = TRUE)
   md <- paste(methods_md(fit_a), collapse = "\n")
   expect_match(md, "\\beta_{i,t}", fixed = TRUE)
+  # The write-up states each pooled parameter's population
+  expect_match(md, "\\operatorname{logit} \\phi_{\\beta,i} &\\sim", fixed = TRUE)
 })
 
 test_that("the predictor's parts sum to it: the LLT level and season", {

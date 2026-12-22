@@ -21,7 +21,8 @@ RW(
   n_lv = NULL,
   trend_map = NULL,
   df = Inf,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 
 AR(
@@ -34,9 +35,10 @@ AR(
   subgr = NA,
   n_lv = NULL,
   trend_map = NULL,
-  coef_sharing = c("none", "shared", "hierarchical"),
+  coef_sharing = NULL,
   df = Inf,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 
 CAR(
@@ -46,7 +48,8 @@ CAR(
   n_lv = NULL,
   trend_map = NULL,
   df = Inf,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 
 VAR(
@@ -59,7 +62,8 @@ VAR(
   subgr = NA,
   n_lv = NULL,
   trend_map = NULL,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 }
 \arguments{
@@ -212,6 +216,14 @@ recover the innovations from the states? Default \code{FALSE}. The model
 and its posterior are unchanged. Only the geometry the sampler
 explores differs. See \emph{Centred states} below.}
 
+\item{pooling}{How each per-series parameter varies across the latent
+series: \code{"none"} (the default), \code{"shared"} or \code{"hierarchical"}. One
+string sets every parameter the trend holds, as in
+\code{AR(pooling = "hierarchical")}. A named list sets each component,
+as in \code{AR(pooling = list(sigma = "hierarchical", ar = "shared"))}.
+The section on pooling across series lists the components of each
+constructor.}
+
 \item{p}{The autoregressive lags. The accepted form depends on the
 trend type:
 \itemize{
@@ -233,14 +245,8 @@ consecutive lags. A sparse lag vector is not supported. Use
 \code{AR(p = c(...))} for sparse lags.
 }}
 
-\item{coef_sharing}{How the coefficients of \code{AR()} vary across the
-latent series. \code{"none"} (the default) estimates each series'
-coefficients independently. \code{"shared"} estimates one coefficient
-per lag for every series. \code{"hierarchical"} pools each series'
-coefficient toward a mean for its lag, as
-\verb{ar\{lag\}_trend[j] ~ normal(mu_ar\{lag\}_trend, sigma_ar\{lag\}_trend)}.
-The section on AR coefficient sharing lists the parameters each
-setting samples.}
+\item{coef_sharing}{Deprecated. Use \code{pooling = list(ar = ...)},
+which takes the same three settings.}
 }
 \value{
 An object of class \code{mvgam_trend} holding the
@@ -380,27 +386,76 @@ and the first gradient is not finite. Leave \code{init} at its default
 random draws for \code{VAR()} fits. \code{AR()}, \code{RW()}, \code{CAR()} and \code{ZMVN()}
 are unaffected.
 }
-\section{AR coefficient sharing}{
+\section{Pooling across series}{
 
-Each \code{coef_sharing} setting samples its own Stan parameters:
-\tabular{ll}{
-\strong{coef_sharing} \tab \strong{Stan parameters with priors} \cr
-\code{"none"}         \tab \verb{ar\{lag\}\{stem\}_trend} per series \cr
-\code{"shared"}       \tab \verb{shared_ar\{lag\}\{stem\}_trend} (one per lag) \cr
-\code{"hierarchical"} \tab \verb{mu_ar\{lag\}\{stem\}_trend},
-\verb{sigma_ar\{lag\}\{stem\}_trend} \cr
+Each per-series trend parameter takes one of three settings through
+\code{pooling}:
+\itemize{
+\item \code{"none"} estimates each series' value under the parameter's
+own prior.
+\item \code{"shared"} estimates one value for every series, sampled as
+\verb{shared_<name>} under the same prior.
+\item \code{"hierarchical"} draws each series' value from a population.
+A scale is lognormal, \code{log(sigma_trend[i]) ~ normal(mu, tau)}.
+A coefficient on (-1, 1) is normal on the \code{atanh()} scale and a
+damping is normal on the logit scale. A growth rate is normal.
+The population mean and SD are sampled as \verb{mu_<name>} and
+\verb{tau_<name>}. The program writes each value as
+\code{mu + tau * z} with \code{z} standard normal, a non-centred form that
+samples well whether the series pool weakly or strongly.
 }
-\code{{stem}} is \verb{_pacf} for a contiguous lag set of two or more
-lags, where the sampled quantity is a partial autocorrelation,
-and empty for \code{p = 1} and for a sparse lag set such as
-\code{p = c(1, 3)}. \code{AR(p = 2)} samples \code{ar1_pacf_trend} and
-\code{AR(p = 1)} samples \code{ar1_trend}.
-Every setting defines the same \verb{ar\{lag\}_trend[j]} in
-\verb{transformed parameters}. Forecasting, IRF, FEVD and summaries use
-that quantity whatever the setting. A prior on any sampled
-parameter is set with \code{brms::set_prior(class = "<name>")}.
-\code{get_prior(mvgam_formula(...))} lists the parameters the chosen
-\code{coef_sharing} samples.
+One string pools every component the trend holds. A named list sets
+components one at a time and leaves the rest at \code{"none"}:
+\preformatted{
+# Every series' scale and coefficient from a population
+AR(p = 1, pooling = "hierarchical")
+
+# Scales from a population, one coefficient for every series
+AR(p = 1, pooling = list(sigma = "hierarchical", ar = "shared"))
+}
+The components each constructor takes, with the parameters they
+pool:
+\tabular{ll}{
+\strong{Constructor} \tab \strong{Components} \cr
+\code{RW()} \tab \code{sigma} (\code{sigma_trend}), \code{ma} (\code{theta1_trend}) \cr
+\code{AR()} \tab \code{sigma}, \code{ar} (\verb{ar\{lag\}_trend} or
+\verb{ar\{lag\}_pacf_trend}), \code{ma} \cr
+\code{CAR()} \tab \code{sigma}, \code{ar} (\code{ar1_trend}) \cr
+\code{VAR()}, \code{ZMVN()} \tab \code{sigma} \cr
+\code{LLT()} \tab \code{sigma}, \code{slope} (\code{sigma_slope_trend}), \code{season}
+(\code{sigma_season_trend}), \code{damping} (\code{ar1_slope_trend}) \cr
+\code{PW()} \tab \code{rate} (\code{k_trend}), \code{changepoint} \cr
+}
+\code{PW()} holds the scale of its changepoint effects \code{delta_trend}
+fixed at the value \code{changepoint_scale} gives. A pooled
+\code{changepoint} learns that scale per series as
+\code{changepoint_scale_trend}, with a prior whose median is the fixed
+value. \code{ma}, \code{damping} and \code{season} pool with their term in the
+model.
+
+A trend grouped by \code{gr} pools within each level of \code{gr}, which then
+takes its own shared value, or its own population mean and SD. The
+scales of a grouped trend are \code{sigma_group_trend}. A factor model
+whose loadings are all sampled fixes the factors' scale, which
+leaves no \code{sigma} to pool. Its \code{LLT()} factors take one slope scale,
+season scale and damping.
+
+Every setting keeps the per-series parameter under its own name.
+Forecasts, impulse responses and summaries use that parameter
+whatever the setting. A contiguous \code{AR(p)} with two or more lags
+samples partial autocorrelations \verb{ar\{lag\}_pacf_trend}, which pool in
+place of the coefficients they map to. \code{\link[=get_prior]{get_prior()}} lists the
+parameters each setting samples, with their default priors. The
+default population mean is centred on the median of the parameter's
+own default prior. Under the defaults of the population mean and
+SD, each series' value keeps a prior about as wide as its unpooled
+default.
+
+The observation model pools through \pkg{brms}. A shape or
+dispersion modelled as \code{bf(y ~ x, shape ~ (1 | series))} varies by
+series about a common mean. The smooths
+\code{s(x) + s(x, series, bs = "fs")} give each series a deviation from a
+common curve, the deviations sharing one smoothness penalty.
 }
 
 \section{Parameter Naming Convention}{
@@ -437,8 +492,9 @@ Factors are numbered by the variance they explain, largest
 first.
 \item \code{RW()}, \code{VAR()} and \code{ZMVN()} factors
 without a moving-average term are unchanged by rotation. So are
-\code{AR()} factors with \code{coef_sharing = "shared"} and no
-moving-average term.
+\code{AR()} factors whose coefficients are shared, through
+\code{pooling = list(ar = "shared")}. A shared moving-average
+term keeps \code{RW()} and \code{AR()} factors unchanged too.
 Following Heaps & Jermyn (2024), generated quantities rotate each
 draw to lower-triangular loadings \code{Z_tilde} with a non-negative
 diagonal. The factor paths rotate to \code{lv_trend_tilde}. A VAR

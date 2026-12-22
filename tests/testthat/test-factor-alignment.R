@@ -56,14 +56,23 @@ test_that("identification follows the dynamics of the factors", {
   partial <- matrix(c(1, NA, NA, NA), 2, 2)
   expect_identical(factor_identification(spec("AR")), "relabel")
   expect_identical(
-    factor_identification(spec("AR", coef_sharing = "shared")), "rotation"
+    factor_identification(spec("AR", pooling = list(ar = "shared"))),
+    "rotation"
   )
   expect_identical(factor_identification(spec("RW")), "rotation")
   # Each factor takes its own moving-average coefficient
   expect_identical(factor_identification(spec("RW", ma = TRUE)), "relabel")
   expect_identical(
-    factor_identification(spec("AR", coef_sharing = "shared", ma = TRUE)),
+    factor_identification(spec("AR", pooling = list(ar = "shared"),
+                               ma = TRUE)),
     "relabel"
+  )
+  # A shared moving-average coefficient leaves the factors rotatable
+  expect_identical(
+    factor_identification(spec("AR", ma = TRUE, pooling = list(
+      ar = "shared", ma = "shared"
+    ))),
+    "rotation"
   )
   expect_identical(factor_identification(spec("VAR")), "rotation")
   expect_identical(factor_identification(spec("ZMVN")), "rotation")

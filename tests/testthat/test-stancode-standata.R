@@ -284,25 +284,22 @@ test_that("brms threading is withheld in the cases that break it", {
 })
 
 
-test_that("get_prior() surfaces mu_/sigma_ rows under coef_sharing = \"hierarchical\"", {
+test_that("get_prior() lists a pooled parameter's mu_ and tau_ rows", {
   dat <- ar_step3_fixture()
   gp <- get_prior(
     mvgam_formula(
-      y ~ 1, trend_formula = ~ AR(p = 2, coef_sharing = "hierarchical")
+      y ~ 1, trend_formula = ~ AR(p = 2, pooling = list(ar = "hierarchical"))
     ),
     data = dat
   )
   classes <- gp$class
-  expect_true("mu_ar1_pacf_trend" %in% classes)
-  expect_true("mu_ar2_pacf_trend" %in% classes)
-  expect_true("sigma_ar1_pacf_trend" %in% classes)
-  expect_true("sigma_ar2_pacf_trend" %in% classes)
-  # The per-series coefficients are drawn from the population
-  # distribution those hyperparameters describe, so they are the
-  # model's structure rather than a prior anyone can set. Offering a
-  # row for them promised an override that silently did nothing.
-  expect_false("ar1_trend" %in% classes)
-  expect_false("ar2_trend" %in% classes)
+  expect_true(all(c("mu_ar1_pacf_trend", "mu_ar2_pacf_trend",
+                    "tau_ar1_pacf_trend", "tau_ar2_pacf_trend") %in% classes))
+  # The per-series partial autocorrelations are drawn from the
+  # population those hyperparameters describe. A row for them would
+  # promise an override the program discards.
+  expect_false(any(c("ar1_pacf_trend", "ar2_pacf_trend") %in% classes))
+  expect_true("sigma_trend" %in% classes)
 })
 
 

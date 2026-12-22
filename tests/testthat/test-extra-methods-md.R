@@ -115,14 +115,17 @@ test_that("AR(p = 1) trend emits phi_1 eta_{t-1} dynamics", {
     md_rows(methods_md(mod)),
     "\\eta_{i,t} &= \\phi_{i,1} \\eta_{i,t-1} + \\epsilon^{(\\eta)}_{i,t}"
   )
-  # A shared coefficient is one value for every series.
+  # A shared parameter is one value for every series and drops the
+  # series index wherever it is written
   shared <- methods_md(make_methods_md_prefit(
-    y ~ 1, trend_formula = ~ AR(p = 1, coef_sharing = "shared")
+    y ~ 1, trend_formula = ~ AR(p = 1, ma = TRUE, pooling = "shared")
   ))
-  expect_contains(
-    md_rows(shared),
-    "\\eta_{i,t} &= \\phi_{1} \\eta_{i,t-1} + \\epsilon^{(\\eta)}_{i,t}"
-  )
+  expect_contains(md_rows(shared), c(
+    paste0("\\eta_{i,t} &= \\phi_{1} \\eta_{i,t-1} + ",
+           "\\epsilon^{(\\eta)}_{i,t} + \\theta_{1} \\epsilon^{(\\eta)}_{i,t-1}"),
+    "\\epsilon^{(\\eta)}_{i,t} &\\sim \\text{Normal}(0, \\sigma_\\eta)"
+  ))
+  expect_match(shared, "- $\\theta_{l}$: moving-average", fixed = TRUE)
   expect_match(shared, "\\phi_{1} &\\sim", fixed = TRUE)
 })
 
@@ -134,11 +137,18 @@ test_that("AR(p = c(1, 2)) emits both lag terms in the dynamics row", {
     "\\eta_{i,t} &= \\phi_{i,1} \\eta_{i,t-1} + \\phi_{i,2} \\eta_{i,t-2} + ",
     "\\epsilon^{(\\eta)}_{i,t}"
   ))
-  # A hierarchical fit's coefficient prior names its hyperparameters.
+  # A pooled coefficient is normal about its population on the atanh
+  # scale. Pooled scales are lognormal.
   hier <- methods_md(make_methods_md_prefit(
-    y ~ 1, trend_formula = ~ AR(p = c(1L, 3L), coef_sharing = "hierarchical")
+    y ~ 1, trend_formula = ~ AR(p = c(1L, 3L), pooling = "hierarchical")
   ))
-  expect_match(hier, "\\phi_{i,3} &\\sim \\text{Normal}(\\mu^{(\\phi)}_{3}, ",
+  expect_contains(md_rows(hier), c(
+    paste0("\\operatorname{atanh} \\phi_{i,3} &\\sim \\text{Normal}(",
+           "\\mu^{(\\phi_{3})}, \\tau^{(\\phi_{3})})"),
+    paste0("\\log \\sigma_{\\eta,i} &\\sim \\text{Normal}(",
+           "\\mu^{(\\sigma_\\eta)}, \\tau^{(\\sigma_\\eta)})")
+  ))
+  expect_match(hier, "mean and SD of $\\log \\sigma_{\\eta,i}$ across series",
                fixed = TRUE)
 })
 
@@ -847,6 +857,21 @@ test_that("how_to_cite cites a prefit's trend", {
                fixed = TRUE)
   expect_match(hier_cite$methods_text,
                "dynamics with correlated innovations.", fixed = TRUE)
+  # Pooled components are named with their mode and grouping
+  pooled_cite <- how_to_cite(make_methods_md_prefit(
+    y ~ 1, trend_formula = ~ AR(gr = region, subgr = sp, ma = TRUE,
+                                pooling = list(sigma = "hierarchical",
+                                               ar = "hierarchical",
+                                               ma = "shared")),
+    data = hier
+  ))
+  expect_match(pooled_cite$methods_text, paste0(
+    "Moving-average coefficients took one value for every series within ",
+    "each level of region. Innovation SDs and autoregressive coefficients ",
+    "were drawn for each series within each level of region from a ",
+    "population"
+  ), fixed = TRUE)
+  expect_true("papaspiliopoulos_centring" %in% names(pooled_cite$bibtex))
   # `other = FALSE` keeps the cited entries and drops the related ones
   bib <- withr::local_tempfile(fileext = ".bib")
   cited_only <- bibtex(hier_cite, file = bib, other = FALSE)

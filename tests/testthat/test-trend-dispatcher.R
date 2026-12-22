@@ -416,11 +416,11 @@ test_that("print method handles all configurations", {
 
   # A sparse lag set prints as the fitted model's label does
   output <- capture.output(print(
-    AR(p = c(1, 12), cor = TRUE, n_lv = 2, coef_sharing = "hierarchical")
+    AR(p = c(1, 12), cor = TRUE, n_lv = 2, pooling = list(ar = "hierarchical"))
   ))
   expect_true(all(c(
     "  Type: AR({1, 12})", "  Correlated innovations",
-    "  Dynamic factors: 2", "  AR coefficients: hierarchical"
+    "  Dynamic factors: 2", "  Pooled across series: ar (hierarchical)"
   ) %in% output))
   # The sampling form prints when it departs from the default
   expect_true("  Centred states" %in% capture.output(print(LLT(centred = TRUE))))

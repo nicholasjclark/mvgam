@@ -11,7 +11,12 @@
 #          coefficient per region and species correlated within a
 #          region but not across one
 #   model: y ~ 1, trend_formula = ~ AR(gr = region, subgr = species,
-#                                      cor = TRUE)
+#                                      cor = TRUE, pooling = list(
+#                                        sigma = "hierarchical",
+#                                        ar = "hierarchical"))
+#
+# Each region's innovation scales and coefficients pool within the
+# region.
 #
 # Region and species levels are both declared out of alphabetical
 # order and occasions are numbered from 3, so a derived axis rebuilt
@@ -127,7 +132,8 @@ stopifnot(!identical(
 dat$y <- rpois(nrow(dat), exp(2.6 + as.numeric(latent)))
 
 obs_formula <- y ~ 1
-trend_spec <- ~ AR(gr = region, subgr = species, cor = TRUE)
+trend_spec <- ~ AR(gr = region, subgr = species, cor = TRUE,
+                   pooling = list(sigma = "hierarchical", ar = "hierarchical"))
 
 sim_truth <- list(
   n_series = n_series, n_time = n_time,
@@ -147,7 +153,7 @@ fit <- cached_fit(
       silent = 2, backend = "cmdstanr"
     )
   },
-  key = sim_truth
+  key = list(sim_truth, trend_spec)
 )
 
 dm_all <- posterior::as_draws_matrix(fit$fit)
@@ -1286,6 +1292,14 @@ test_that("a grouped AR(1) settles at the joint stationary covariance", {
       s_raw <- vapply(seq_len(n_sub), function(k) {
         as.numeric(dm_all[d, sprintf("sigma_group_trend[%d,%d]", g, k)])
       }, numeric(1))
+      # Each region's scales pool within the region
+      at <- function(name, ...) as.numeric(dm_all[d, sprintf(name, ...)])
+      expect_equal(s_raw, exp(at("mu_sigma_group_trend[%d]", g) +
+                                at("tau_sigma_group_trend[%d]", g) *
+                                vapply(seq_len(n_sub), function(k) {
+                                  at("sigma_group_raw_trend[%d,%d]", g, k)
+                                }, numeric(1))),
+                   tolerance = 1e-6)
       innov <- diag(s_raw) %*% (a * glob + (1 - a) * dev) %*% diag(s_raw)
 
       # The member order the program scans: series index ascending
@@ -1294,6 +1308,13 @@ test_that("a grouped AR(1) settles at the joint stationary covariance", {
       ph <- vapply(members, function(k) {
         as.numeric(dm_all[d, paste0("ar1_trend[", k, "]")])
       }, numeric(1))
+      # A coefficient pools over its region's members
+      expect_equal(ph, tanh(at("mu_ar1_trend[%d]", g) +
+                              at("tau_ar1_trend[%d]", g) *
+                              vapply(members, function(k) {
+                                at("ar1_raw_trend[%d]", k)
+                              }, numeric(1))),
+                   tolerance = 1e-6)
 
       # A stationary covariance satisfies `Gamma = Phi Gamma Phi' + S`
       # for `Phi = diag(ar1)` over the group's members and `S` the

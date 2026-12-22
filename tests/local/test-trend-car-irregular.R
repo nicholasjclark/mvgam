@@ -17,8 +17,10 @@
 # pooled correlation, and `n_lv` and a `gr` / `subgr` grouping are
 # both errors.
 #
-#   data: 9 series x 26 irregular occasions, poisson
+#   data: 3 series x 26 irregular occasions, poisson, one damping
 #   times: 3, 4, 5, 7, 10, 11, 15, ... (gaps of 1, 2, 3, 4)
+#   model: y ~ temp, trend_formula = ~ CAR(pooling = list(
+#            ar = "shared", sigma = "hierarchical"))
 #
 # Run with:
 #   testthat::test_file("tests/local/test-trend-car-irregular.R")
@@ -380,17 +382,18 @@ test_that("the refusals carry messages a user can act on", {
 
 # -- Fit --------------------------------------------------------------
 
+car_pooling <- list(ar = "shared", sigma = "hierarchical")
 fit <- cached_fit(
   "val_mvgam_car_irregular.rds",
   function() {
     mvgam(
-      formula = y ~ temp, trend_formula = ~ CAR(),
+      formula = y ~ temp, trend_formula = ~ CAR(pooling = car_pooling),
       data = dat, family = poisson(),
       chains = 2L, iter = 1000L, warmup = 500L,
       silent = 2, backend = "cmdstanr"
     )
   },
-  key = sim_truth
+  key = list(sim_truth, car_pooling)
 )
 
 
@@ -408,12 +411,23 @@ test_that("the damping recovers the simulated one", {
   dm <- posterior::as_draws_matrix(fit$fit)
   ar_cols <- grep("^ar1_trend\\[", colnames(dm), value = TRUE)
   expect_length(ar_cols, n_series)
-  # Twenty-six occasions leave the prior much of its weight, and the
-  # claim is that each interval holds the simulated value.
-  for (col in ar_cols) {
-    bounds <- stats::quantile(as.numeric(dm[, col]), c(0.025, 0.975))
-    expect_lt(bounds[[1L]], phi_true)
-    expect_gt(bounds[[2L]], phi_true)
+  # Every series takes the one shared damping in every draw
+  shared <- as.numeric(dm[, "shared_ar1_trend"])
+  for (col in ar_cols) expect_identical(as.numeric(dm[, col]), shared)
+  # Twenty-six occasions leave the prior much of its weight. The claim
+  # is that the interval holds the simulated value.
+  bounds <- stats::quantile(shared, c(0.025, 0.975))
+  expect_lt(bounds[[1L]], phi_true)
+  expect_gt(bounds[[2L]], phi_true)
+  # Each series' scale is its population's link of the raw draw
+  for (s in seq_len(n_series)) {
+    expect_equal(
+      as.numeric(dm[, sprintf("sigma_trend[%d]", s)]),
+      exp(as.numeric(dm[, "mu_sigma_trend"]) +
+            as.numeric(dm[, "tau_sigma_trend"]) *
+            as.numeric(dm[, sprintf("sigma_raw_trend[%d]", s)])),
+      tolerance = 1e-6
+    )
   }
 })
 
@@ -730,7 +744,9 @@ test_that("tidiers and criticism run on a CAR fit", {
   expect_equal(as.numeric(aug$time), as.numeric(dat$time))
   expect_equal(as.numeric(aug$.observed), as.numeric(dat$y))
   expect_tidy_glance(fit, observed = sum(!is.na(dat$y)))
-  expect_true(any(grepl("^ar1_trend\\[", variables(fit))))
+  # The sampled damping is reported. Its copies stay out of view.
+  expect_true("shared_ar1_trend" %in% variables(fit))
+  expect_false(any(grepl("^ar1_trend\\[", variables(fit))))
 })
 
 
@@ -864,7 +880,7 @@ test_that("the index columns are not reported as model predictors", {
 
 test_that("hypothesis reaches every name variables() lists", {
   expect_hypothesis_reaches(
-    fit, grep("^ar1_trend\\[", variables(fit), value = TRUE)[1L]
+    fit, c("shared_ar1_trend", "mu_sigma_trend")
   )
   # The default class takes a coefficient by its covariate
   h <- hypothesis(fit, "temp > 0")

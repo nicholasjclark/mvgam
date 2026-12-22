@@ -1306,6 +1306,8 @@ how_to_cite.mvgam <- function(object, ...) {
   # makes new citations a one-line addition.
   identification <- fit_factor_identification(object)
   fixed_Z <- object$trend_metadata$fixed_Z
+  spec <- first_trend_spec(object)
+  pool_text <- if (is.null(spec)) "" else pooling_cite_text(spec)
   loadings_text <- loadings_prior_text(object)
   trait_slopes <- object$jsdgam_args$trait_slopes
   trait_slopes_smooth <- !is.null(trait_slopes) && any(
@@ -1377,7 +1379,7 @@ how_to_cite.mvgam <- function(object, ...) {
       refs = c("harvey_llt", "delivera_trig")
     ),
     list(
-      detect = "ar1_slope_trend" %in% object$prior$class,
+      detect = isTRUE(first_trend_spec(object)$damped),
       text = " The slope was damped toward zero (Gardner and McKenzie 1985).",
       refs = "gardner_damped"
     ),
@@ -1484,6 +1486,13 @@ how_to_cite.mvgam <- function(object, ...) {
         " series of Dunn and Smyth (2005)."
       ),
       refs = c("jorgensen_tweedie", "dunn_smyth_tweedie")
+    ),
+    list(
+      detect = nzchar(pool_text),
+      text = pool_text,
+      refs = if (grepl("Papaspiliopoulos", pool_text, fixed = TRUE)) {
+        "papaspiliopoulos_centring"
+      }
     ),
     list(
       detect = isTRUE(object$trend_metadata$centred),

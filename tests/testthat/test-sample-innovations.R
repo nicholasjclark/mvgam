@@ -156,28 +156,20 @@ test_that("extract_hierarchical_cholesky_params errors on missing param", {
 })
 
 
-test_that("a shared AR coefficient hides its broadcast copies", {
-  # `coef_sharing = "shared"` samples one scalar per lag and copies
-  # it across the series. The copies repeat that scalar, and the
-  # default parameter view keeps the sampled name.
-  shared_pars <- c("shared_ar1_trend[1]", "ar1_trend[1]",
-                   "ar1_trend[2]", "sigma_trend[1]")
-  hidden <- is_hidden_par(shared_pars)
-  expect_identical(shared_pars[hidden],
-                   c("ar1_trend[1]", "ar1_trend[2]"))
-
-  # The partial-autocorrelation spelling a contiguous `p >= 2` fit
-  # uses takes the same rule.
-  pacf_pars <- c("shared_ar1_pacf_trend[1]", "ar1_pacf_trend[1]",
-                 "ar1_pacf_trend[2]")
-  expect_identical(pacf_pars[is_hidden_par(pacf_pars)],
-                   c("ar1_pacf_trend[1]", "ar1_pacf_trend[2]"))
-
-  # `coef_sharing = "hierarchical"` draws each series' coefficient
-  # from a population distribution, and each one is its own quantity.
-  hier_pars <- c("mu_ar1_trend[1]", "sigma_ar1_trend[1]",
-                 "ar1_trend[1]", "ar1_trend[2]")
-  expect_false(any(is_hidden_par(hier_pars)))
+test_that("a shared parameter hides its copies", {
+  # `pooling = "shared"` samples one scalar per parameter and copies
+  # it across the series. The copies repeat that scalar. The default
+  # parameter view keeps the sampled name.
+  shared_pars <- c("shared_ar1_pacf_trend", "ar1_pacf_trend[1]",
+                   "ar1_pacf_trend[2]", "shared_sigma_trend",
+                   "sigma_trend[1]", "theta1_trend[1]")
+  expect_identical(
+    shared_pars[is_hidden_par(shared_pars)],
+    c("ar1_pacf_trend[1]", "ar1_pacf_trend[2]", "sigma_trend[1]")
+  )
+  # A grouped trend samples one value per level, each kept in view
+  grouped <- c("shared_ar1_trend[1]", "shared_ar1_trend[2]", "ar1_trend[3]")
+  expect_identical(grouped[is_hidden_par(grouped)], "ar1_trend[3]")
 })
 
 

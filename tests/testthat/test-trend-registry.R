@@ -56,7 +56,7 @@ test_that("trend properties are validated", {
            requires_regular_intervals = TRUE,
            per_factor_coefficients = FALSE, completes_time_grid = FALSE,
            independent_states = FALSE, shared_innovations = TRUE,
-           generator_func = generator),
+           pooling_components = character(0), generator_func = generator),
       list(...)
     )
     do.call(register_trend_type, args)
@@ -354,12 +354,29 @@ test_that("a spec's sharing mode and cap column each have one reader", {
   # The Stan generator, the monitor list and the prior table each
   # spelled their own fallback sharing mode, and the Stan data builder
   # and the forecast each spelled their own cap column.
+  # `coef_sharing` maps to `pooling$ar`, and a fit saved by 2.0.0
+  # still reads its recorded mode
   expect_identical(
-    ar_coef_sharing(AR(p = 2, coef_sharing = "hierarchical")),
+    pooling_mode(AR(p = 2, coef_sharing = "hierarchical"), "ar"),
     "hierarchical"
   )
-  expect_identical(ar_coef_sharing(AR()), "none")
-  expect_identical(ar_coef_sharing(RW()), "none")
+  expect_identical(pooling_mode(list(coef_sharing = "shared"), "ar"),
+                   "shared")
+  expect_identical(pooling_mode(RW(), "sigma"), "none")
+  expect_error(AR(coef_sharing = "shared",
+                  pooling = list(ar = "hierarchical")), "disagree")
+  # Each constructor refuses a component it cannot pool
+  expect_error(RW(pooling = list(ar = "shared")),
+               "Pooling 'ar' is not supported for RW")
+  expect_error(AR(pooling = list(sigma = "partial")), "pooling\\$sigma")
+  # One string sets every component whose term the trend holds
+  expect_identical(
+    LLT(damped = TRUE, pooling = "shared")$pooling,
+    list(sigma = "shared", slope = "shared", damping = "shared")
+  )
+  expect_error(AR(pooling = list(ma = "shared")), "requires ma = TRUE")
+  expect_output(print(AR(pooling = list(sigma = "hierarchical"))),
+                "Pooled across series: sigma \\(hierarchical\\)")
   expect_identical(pw_cap_var(PW(growth = "logistic", cap = K)), "K")
   expect_identical(pw_cap_var(PW(growth = "logistic")), "cap")
   # A spec nested under `$trend_model` names the same column.

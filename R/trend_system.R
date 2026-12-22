@@ -47,6 +47,9 @@ trend_registry <- new.env(parent = emptyenv())
 #'   `L_Omega_trend`, the grouped correlations and the multiplicative
 #'   gamma process column scale? A trend that scales its own
 #'   innovations declares them in its generator.
+#' @param pooling_components Character vector of the parameters the
+#'   trend's `pooling` argument can pool across series, such as
+#'   `"sigma"`. Empty for a trend with none.
 #' @param generator_func Function that generates Stan code for this
 #'   trend type
 #' @param incompatibility_reason Character string explaining why factor
@@ -60,6 +63,7 @@ register_trend_type <- function(name, supports_factors, covariance_pattern,
                                 completes_time_grid,
                                 independent_states,
                                 shared_innovations,
+                                pooling_components,
                                 generator_func,
                                 incompatibility_reason = NULL) {
   checkmate::assert_string(name, min.chars = 1)
@@ -74,6 +78,8 @@ register_trend_type <- function(name, supports_factors, covariance_pattern,
   checkmate::assert_flag(completes_time_grid)
   checkmate::assert_flag(independent_states)
   checkmate::assert_flag(shared_innovations)
+  checkmate::assert_character(pooling_components, any.missing = FALSE,
+                              unique = TRUE)
   checkmate::assert_function(generator_func,
                              args = c("trend_specs", "data_info"))
   checkmate::assert_string(incompatibility_reason,
@@ -88,6 +94,7 @@ register_trend_type <- function(name, supports_factors, covariance_pattern,
     completes_time_grid = completes_time_grid,
     independent_states = independent_states,
     shared_innovations = shared_innovations,
+    pooling_components = pooling_components,
     generator = generator_func,
     incompatibility_reason = incompatibility_reason
   )
@@ -287,7 +294,7 @@ validate_trend_properties <- function(trend_info, func_name) {
     c("supports_factors", "covariance_pattern", "stationary_source",
       "requires_regular_intervals", "per_factor_coefficients",
       "completes_time_grid", "independent_states", "shared_innovations",
-      "incompatibility_reason"),
+      "pooling_components", "incompatibility_reason"),
     names(trend_info)
   )
   if (length(missing_fields) > 0) {
@@ -315,6 +322,7 @@ ar_trend_properties <- function() {
     completes_time_grid = FALSE,
     independent_states = FALSE,
     shared_innovations = TRUE,
+    pooling_components = c("sigma", "ar", "ma"),
     incompatibility_reason = NULL
   )
 }
@@ -332,6 +340,7 @@ rw_trend_properties <- function() {
     completes_time_grid = FALSE,
     independent_states = FALSE,
     shared_innovations = TRUE,
+    pooling_components = c("sigma", "ma"),
     incompatibility_reason = NULL
   )
 }
@@ -350,6 +359,7 @@ var_trend_properties <- function() {
     completes_time_grid = FALSE,
     independent_states = FALSE,
     shared_innovations = FALSE,
+    pooling_components = "sigma",
     incompatibility_reason = NULL
   )
 }
@@ -372,6 +382,7 @@ llt_trend_properties <- function() {
     completes_time_grid = FALSE,
     independent_states = FALSE,
     shared_innovations = TRUE,
+    pooling_components = c("sigma", "slope", "season", "damping"),
     incompatibility_reason = NULL
   )
 }
@@ -633,6 +644,7 @@ zmvn_trend_properties <- function() {
     # the states.
     independent_states = TRUE,
     shared_innovations = TRUE,
+    pooling_components = "sigma",
     incompatibility_reason = NULL
   )
 }
@@ -656,6 +668,7 @@ car_trend_properties <- function() {
     completes_time_grid = TRUE,
     independent_states = FALSE,
     shared_innovations = FALSE,
+    pooling_components = c("sigma", "ar"),
     incompatibility_reason = paste0(
       "Continuous-time AR dynamics follow each series' own irregular ",
       "time gaps."
@@ -677,6 +690,7 @@ pw_trend_properties <- function() {
     completes_time_grid = FALSE,
     independent_states = FALSE,
     shared_innovations = FALSE,
+    pooling_components = c("rate", "changepoint"),
     incompatibility_reason =
       "Piecewise trends model changepoints separately for each series."
   )
@@ -863,8 +877,9 @@ generate_monitor_params <- function(trend_spec) {
   # The table offers `sigma_trend` only where the program declares
   # it. A user who copies an offered class into a prior must never
   # be refused for it.
+  sigma_mode <- pooling_mode(trend_spec, "sigma")
   base_params <- if (!is_grouped && samples_innovation_scale(trend_spec)) {
-    "sigma_trend"
+    pooled_monitor_names("sigma_trend", sigma_mode)
   } else {
     character(0)
   }
@@ -905,7 +920,8 @@ generate_monitor_params <- function(trend_spec) {
   # Add hierarchical correlation parameters if grouping is specified
   hierarchical_params <- if (is_grouped) {
     c("alpha_cor_trend", "L_Omega_global_trend",
-      "L_deviation_group_trend", "sigma_group_trend")
+      "L_deviation_group_trend",
+      pooled_monitor_names("sigma_group_trend", sigma_mode))
   } else {
     character(0)
   }
@@ -936,14 +952,19 @@ ma_monitor_params <- list(
 #'
 #' @param trend_spec Trend specification
 #' @param trend_type Base trend type, one of `names(ma_monitor_params)`
-#' @return Character vector, empty when the term was not asked for
+#' @return Character vector, empty when the term was not asked for.
+#'   A pooled `theta1_trend` adds its pooling's parameters.
 #'
 #' @noRd
 ma_params_for <- function(trend_spec, trend_type) {
   if (!isTRUE(trend_spec$ma %||% FALSE)) {
     return(character(0))
   }
-  ma_monitor_params[[trend_type]] %||% character(0)
+  params <- ma_monitor_params[[trend_type]] %||% character(0)
+  if (!identical(params, "theta1_trend")) {
+    return(params)
+  }
+  pooled_monitor_names(params, pooling_mode(trend_spec, "ma"))
 }
 
 
@@ -964,14 +985,12 @@ generate_rw_monitor_params <- function(trend_spec) {
 generate_ar_monitor_params <- function(trend_spec) {
   # One resolution of the lag set, shared with the Stan generator.
   lag_vec <- resolve_active_lags(trend_spec$p %||% 1)
-  # Every AR parameter the sharing mode gives this spec, including
+  # Every AR parameter the pooling mode gives this spec, including
   # the per-series coefficient that summary labels and the brms
   # interception set both need. The prior generator narrows the list
   # to the rows a user can edit.
-  sharing <- ar_coef_sharing(trend_spec)
-  ar_params <- ar_monitor_coef_names(lag_vec, sharing)
-
-  c(ar_params, ma_params_for(trend_spec, "AR"))
+  c(ar_monitor_coef_names(lag_vec, pooling_mode(trend_spec, "ar")),
+    ma_params_for(trend_spec, "AR"))
 }
 
 #' Generate VAR-specific monitor parameters
@@ -986,25 +1005,30 @@ generate_var_monitor_params <- function(trend_spec) {
 
 #' Generate CAR-specific monitor parameters
 #' @param trend_spec CAR trend specification
-#' @return The damping `ar1_trend`
+#' @return The damping `ar1_trend`, with its pooling's parameters
 #' @noRd
 generate_car_monitor_params <- function(trend_spec) {
-  "ar1_trend"
+  pooled_monitor_names("ar1_trend", pooling_mode(trend_spec, "ar"))
 }
 
 
 #' LLT monitor parameters
 #'
 #' The slope scale, any damping and the free initial slope. A season
-#' adds its shock scale and its starting state pairs.
+#' adds its shock scale and its starting state pairs. Each pooled
+#' parameter adds its pooling's parameters.
 #' @param trend_spec LLT trend specification
 #' @return Character vector of LLT-specific parameters
 #' @noRd
 generate_llt_monitor_params <- function(trend_spec) {
-  c("sigma_slope_trend",
-    if (isTRUE(trend_spec$damped)) "ar1_slope_trend", "init_slope_trend",
+  pooled <- function(name, component) {
+    pooled_monitor_names(name, pooling_mode(trend_spec, component))
+  }
+  c(pooled("sigma_slope_trend", "slope"),
+    if (isTRUE(trend_spec$damped)) pooled("ar1_slope_trend", "damping"),
+    "init_slope_trend",
     if (!is.null(trend_spec$season)) {
-      c("sigma_season_trend", "init_season_trend")
+      c(pooled("sigma_season_trend", "season"), "init_season_trend")
     })
 }
 
@@ -1027,10 +1051,14 @@ generate_zmvn_monitor_params <- function(trend_spec) {
 generate_pw_monitor_params <- function(trend_spec) {
   # Piecewise trend parameters. The logistic form adds the `m_trend`
   # offset that positions its curve along time.
+  changepoint <- pooling_mode(trend_spec, "changepoint")
   c(
-    "k_trend",
+    pooled_monitor_names("k_trend", pooling_mode(trend_spec, "rate")),
     if (pw_is_logistic(trend_spec)) "m_trend",
-    "delta_trend"
+    "delta_trend",
+    if (!identical(changepoint, "none")) {
+      pooled_monitor_names("changepoint_scale_trend", changepoint)
+    }
   )
 }
 
@@ -1070,19 +1098,6 @@ pw_growth <- function(x) {
 #' @noRd
 pw_is_logistic <- function(x) {
   identical(pw_growth(x), "logistic")
-}
-
-#' How an AR trend shares its coefficients across series
-#'
-#' `AR()` records the mode on every specification it builds. The other
-#' trends have no coefficients to share.
-#'
-#' @param spec A trend specification
-#' @return "none", "shared" or "hierarchical"
-#' @noRd
-ar_coef_sharing <- function(spec) {
-  checkmate::assert_list(spec)
-  spec$coef_sharing %||% "none"
 }
 
 #' The carrying-capacity column of a logistic PW model
@@ -1139,8 +1154,8 @@ pw_cap_var <- function(spec) {
 #'   \item{n_lv}{The number of latent factors, or `NULL` for none.}
 #'   \item{trend_map}{The loadings as supplied to the constructor.}
 #'   \item{p}{The autoregressive lags of [AR()] and [VAR()].}
-#'   \item{coef_sharing}{How [AR()] shares its coefficients across
-#'     series.}
+#'   \item{pooling}{How each pooled parameter varies across series,
+#'     as given to `pooling`.}
 #'   \item{df}{The degrees of freedom of the innovations: `Inf` for
 #'     Gaussian, `NA` to estimate them.}
 #'   \item{growth, n_changepoints, changepoint_range,
@@ -1360,8 +1375,9 @@ print.mvgam_trend <- function(x, ...) {
   if (named_var(x$subgr)) {
     lines <- c(lines, paste0("Subgroups: ", x$subgr))
   }
-  if (!identical(ar_coef_sharing(x), "none")) {
-    lines <- c(lines, paste0("AR coefficients: ", x$coef_sharing))
+  pooled <- trend_pooling_summary(x)
+  if (nzchar(pooled)) {
+    lines <- c(lines, paste0("Pooled across series: ", pooled))
   }
   if (isTRUE(x$damped)) {
     lines <- c(lines, "Damped slope")
@@ -1645,14 +1661,16 @@ print.mvgam_trend <- function(x, ...) {
 #'       count. Validation refuses unbalanced groups before fitting.
 #'   }
 #'
-#' @param coef_sharing How the coefficients of `AR()` vary across the
-#'   latent series. `"none"` (the default) estimates each series'
-#'   coefficients independently. `"shared"` estimates one coefficient
-#'   per lag for every series. `"hierarchical"` pools each series'
-#'   coefficient toward a mean for its lag, as
-#'   `ar{lag}_trend[j] ~ normal(mu_ar{lag}_trend, sigma_ar{lag}_trend)`.
-#'   The section on AR coefficient sharing lists the parameters each
-#'   setting samples.
+#' @param coef_sharing Deprecated. Use `pooling = list(ar = ...)`,
+#'   which takes the same three settings.
+#'
+#' @param pooling How each per-series parameter varies across the latent
+#'   series: `"none"` (the default), `"shared"` or `"hierarchical"`. One
+#'   string sets every parameter the trend holds, as in
+#'   `AR(pooling = "hierarchical")`. A named list sets each component,
+#'   as in `AR(pooling = list(sigma = "hierarchical", ar = "shared"))`.
+#'   The section on pooling across series lists the components of each
+#'   constructor.
 #'
 #' @param subgr A subgrouping `factor` variable naming the time series
 #'   within each level of `gr`. Defaults to `series`. A model with
@@ -1677,26 +1695,75 @@ print.mvgam_trend <- function(x, ...) {
 #'   `print()` shows the label a fit would print, such as `AR({1, 12})`,
 #'   with the columns and the settings that differ from their defaults.
 #'
-#' @section AR coefficient sharing:
-#' Each `coef_sharing` setting samples its own Stan parameters:
-#' \tabular{ll}{
-#'   \strong{coef_sharing} \tab \strong{Stan parameters with priors} \cr
-#'   `"none"`         \tab `ar{lag}{stem}_trend` per series \cr
-#'   `"shared"`       \tab `shared_ar{lag}{stem}_trend` (one per lag) \cr
-#'   `"hierarchical"` \tab `mu_ar{lag}{stem}_trend`,
-#'     `sigma_ar{lag}{stem}_trend` \cr
+#' @section Pooling across series:
+#' Each per-series trend parameter takes one of three settings through
+#' `pooling`:
+#' \itemize{
+#'   \item `"none"` estimates each series' value under the parameter's
+#'     own prior.
+#'   \item `"shared"` estimates one value for every series, sampled as
+#'     `shared_<name>` under the same prior.
+#'   \item `"hierarchical"` draws each series' value from a population.
+#'     A scale is lognormal, `log(sigma_trend[i]) ~ normal(mu, tau)`.
+#'     A coefficient on (-1, 1) is normal on the `atanh()` scale and a
+#'     damping is normal on the logit scale. A growth rate is normal.
+#'     The population mean and SD are sampled as `mu_<name>` and
+#'     `tau_<name>`. The program writes each value as
+#'     `mu + tau * z` with `z` standard normal, a non-centred form that
+#'     samples well whether the series pool weakly or strongly.
 #' }
-#' `{stem}` is `_pacf` for a contiguous lag set of two or more
-#' lags, where the sampled quantity is a partial autocorrelation,
-#' and empty for `p = 1` and for a sparse lag set such as
-#' `p = c(1, 3)`. `AR(p = 2)` samples `ar1_pacf_trend` and
-#' `AR(p = 1)` samples `ar1_trend`.
-#' Every setting defines the same `ar{lag}_trend[j]` in
-#' `transformed parameters`. Forecasting, IRF, FEVD and summaries use
-#' that quantity whatever the setting. A prior on any sampled
-#' parameter is set with `brms::set_prior(class = "<name>")`.
-#' `get_prior(mvgam_formula(...))` lists the parameters the chosen
-#' `coef_sharing` samples.
+#' One string pools every component the trend holds. A named list sets
+#' components one at a time and leaves the rest at `"none"`:
+#' \preformatted{
+#' # Every series' scale and coefficient from a population
+#' AR(p = 1, pooling = "hierarchical")
+#'
+#' # Scales from a population, one coefficient for every series
+#' AR(p = 1, pooling = list(sigma = "hierarchical", ar = "shared"))
+#' }
+#' The components each constructor takes, with the parameters they
+#' pool:
+#' \tabular{ll}{
+#'   \strong{Constructor} \tab \strong{Components} \cr
+#'   `RW()` \tab `sigma` (`sigma_trend`), `ma` (`theta1_trend`) \cr
+#'   `AR()` \tab `sigma`, `ar` (`ar{lag}_trend` or
+#'     `ar{lag}_pacf_trend`), `ma` \cr
+#'   `CAR()` \tab `sigma`, `ar` (`ar1_trend`) \cr
+#'   `VAR()`, `ZMVN()` \tab `sigma` \cr
+#'   `LLT()` \tab `sigma`, `slope` (`sigma_slope_trend`), `season`
+#'     (`sigma_season_trend`), `damping` (`ar1_slope_trend`) \cr
+#'   `PW()` \tab `rate` (`k_trend`), `changepoint` \cr
+#' }
+#' `PW()` holds the scale of its changepoint effects `delta_trend`
+#' fixed at the value `changepoint_scale` gives. A pooled
+#' `changepoint` learns that scale per series as
+#' `changepoint_scale_trend`, with a prior whose median is the fixed
+#' value. `ma`, `damping` and `season` pool with their term in the
+#' model.
+#'
+#' A trend grouped by `gr` pools within each level of `gr`, which then
+#' takes its own shared value, or its own population mean and SD. The
+#' scales of a grouped trend are `sigma_group_trend`. A factor model
+#' whose loadings are all sampled fixes the factors' scale, which
+#' leaves no `sigma` to pool. Its `LLT()` factors take one slope scale,
+#' season scale and damping.
+#'
+#' Every setting keeps the per-series parameter under its own name.
+#' Forecasts, impulse responses and summaries use that parameter
+#' whatever the setting. A contiguous `AR(p)` with two or more lags
+#' samples partial autocorrelations `ar{lag}_pacf_trend`, which pool in
+#' place of the coefficients they map to. [get_prior()] lists the
+#' parameters each setting samples, with their default priors. The
+#' default population mean is centred on the median of the parameter's
+#' own default prior. Under the defaults of the population mean and
+#' SD, each series' value keeps a prior about as wide as its unpooled
+#' default.
+#'
+#' The observation model pools through \pkg{brms}. A shape or
+#' dispersion modelled as `bf(y ~ x, shape ~ (1 | series))` varies by
+#' series about a common mean. The smooths
+#' `s(x) + s(x, series, bs = "fs")` give each series a deviation from a
+#' common curve, the deviations sharing one smoothness penalty.
 #'
 #' @param n_lv The number of latent factors to estimate for dynamic
 #'   factor models. When `n_lv` is smaller than the number of series,
@@ -1770,8 +1837,9 @@ print.mvgam_trend <- function(x, ...) {
 #'     first.
 #'   \item \code{RW()}, \code{VAR()} and \code{ZMVN()} factors
 #'     without a moving-average term are unchanged by rotation. So are
-#'     \code{AR()} factors with \code{coef_sharing = "shared"} and no
-#'     moving-average term.
+#'     \code{AR()} factors whose coefficients are shared, through
+#'     \code{pooling = list(ar = "shared")}. A shared moving-average
+#'     term keeps \code{RW()} and \code{AR()} factors unchanged too.
 #'     Following Heaps & Jermyn (2024), generated quantities rotate each
 #'     draw to lower-triangular loadings `Z_tilde` with a non-negative
 #'     diagonal. The factor paths rotate to `lv_trend_tilde`. A VAR
@@ -1895,7 +1963,8 @@ RW <- function(
     n_lv = NULL,
     trend_map = NULL,
     df = Inf,
-    centred = FALSE) {
+    centred = FALSE,
+    pooling = NULL) {
 
   assert_trend_map_input(trend_map)
 
@@ -1911,7 +1980,8 @@ RW <- function(
     cor_requested = isTRUE(cor),
     n_lv = n_lv,
     trend_map = trend_map,
-    centred = centred
+    centred = centred,
+    pooling = pooling
   )
 }
 
@@ -1919,8 +1989,8 @@ RW <- function(
 #' @export
 AR <- function(time = NA, series = NA, p = 1, ma = FALSE, cor = NULL,
               gr = NA, subgr = NA, n_lv = NULL, trend_map = NULL,
-              coef_sharing = c("none", "shared", "hierarchical"),
-              df = Inf, centred = FALSE) {
+              coef_sharing = NULL, df = Inf, centred = FALSE,
+              pooling = NULL) {
   if (length(p) == 1) {
     checkmate::assert_int(p, lower = 1)
   } else {
@@ -1928,7 +1998,7 @@ AR <- function(time = NA, series = NA, p = 1, ma = FALSE, cor = NULL,
   }
 
   assert_trend_map_input(trend_map)
-  coef_sharing <- match.arg(coef_sharing)
+  pooling <- ar_pooling_from_coef_sharing(coef_sharing, pooling)
 
   # The raw `trend_map` joins the spec. `normalise_trend_map()` turns
   # it into loadings once the data is in scope.
@@ -1945,15 +2015,15 @@ AR <- function(time = NA, series = NA, p = 1, ma = FALSE, cor = NULL,
     cor_requested = isTRUE(cor),
     n_lv = n_lv,
     trend_map = trend_map,
-    coef_sharing = coef_sharing,
-    centred = centred
+    centred = centred,
+    pooling = pooling
   )
 }
 
 #' @rdname trend_constructors
 #' @export
 CAR <- function(time = NA, series = NA, cor = FALSE, n_lv = NULL,
-               trend_map = NULL, df = Inf, centred = FALSE) {
+               trend_map = NULL, df = Inf, centred = FALSE, pooling = NULL) {
   # A continuous-time process evolves per series and has no factor
   # form. The two arguments exist here to refuse a factor request
   # with the reason the registry records, matching the refusal the
@@ -1969,7 +2039,8 @@ CAR <- function(time = NA, series = NA, cor = FALSE, n_lv = NULL,
     p = 1,        # CAR is always first-order
     ma = FALSE,   # CAR takes no moving-average term
     cor = cor,
-    centred = centred
+    centred = centred,
+    pooling = pooling
   )
 }
 
@@ -1977,7 +2048,7 @@ CAR <- function(time = NA, series = NA, cor = FALSE, n_lv = NULL,
 #' @export
 VAR <- function(time = NA, series = NA, p = 1, ma = FALSE, cor = TRUE,
                gr = NA, subgr = NA, n_lv = NULL, trend_map = NULL,
-               centred = FALSE) {
+               centred = FALSE, pooling = NULL) {
   # A VAR has correlated innovations by definition. `cor` is accepted
   # for symmetry with AR(), RW() and ZMVN(), and only TRUE is valid.
   if (isFALSE(cor)) {
@@ -2010,7 +2081,8 @@ VAR <- function(time = NA, series = NA, p = 1, ma = FALSE, cor = TRUE,
     cor = TRUE,
     n_lv = n_lv,
     trend_map = trend_map,
-    centred = centred
+    centred = centred,
+    pooling = pooling
   )
 }
 
@@ -2294,7 +2366,7 @@ VAR <- function(time = NA, series = NA, p = 1, ma = FALSE, cor = TRUE,
 LLT <- function(time = NA, series = NA, damped = FALSE, cor = NULL,
                 gr = NA, subgr = NA, n_lv = NULL, trend_map = NULL,
                 df = Inf, season = NULL, harmonics = NULL,
-                centred = FALSE) {
+                centred = FALSE, pooling = NULL) {
   checkmate::assert_flag(damped)
   assert_trend_map_input(trend_map)
   seasonal <- resolve_llt_season(season, harmonics)
@@ -2313,7 +2385,8 @@ LLT <- function(time = NA, series = NA, damped = FALSE, cor = NULL,
     cor_requested = isTRUE(cor),
     n_lv = n_lv,
     trend_map = trend_map,
-    centred = centred
+    centred = centred,
+    pooling = pooling
   )
 }
 
@@ -2424,7 +2497,8 @@ LLT <- function(time = NA, series = NA, damped = FALSE, cor = NULL,
 #' @export
 PW <- function(time = NA, series = NA, cap = NA, n_changepoints = 10,
               changepoint_range = 0.8, changepoint_scale = 0.3,
-              growth = 'linear', n_lv = NULL, trend_map = NULL) {
+              growth = 'linear', n_lv = NULL, trend_map = NULL,
+              pooling = NULL) {
   # Validate arguments
   growth <- match.arg(growth, choices = c('linear', 'logistic'))
   checkmate::assert_number(changepoint_range, lower = .Machine$double.eps,
@@ -2449,7 +2523,8 @@ PW <- function(time = NA, series = NA, cap = NA, n_changepoints = 10,
     n_changepoints = n_changepoints,
     changepoint_range = changepoint_range,
     changepoint_scale = changepoint_scale,
-    growth = growth
+    growth = growth,
+    pooling = pooling
   )
 }
 
@@ -2537,7 +2612,7 @@ PW <- function(time = NA, series = NA, cap = NA, n_changepoints = 10,
 #' @export
 ZMVN <- function(time = NA, series = NA, gr = NA, subgr = NA,
                  n_lv = NULL, cor = TRUE, trend_map = NULL,
-                 df = Inf, centred = FALSE) {
+                 df = Inf, centred = FALSE, pooling = NULL) {
   # `cor` is accepted for symmetry with `AR()` and `VAR()`. ZMVN is a
   # multivariate normal whose purpose is the correlation among series.
   checkmate::assert_flag(cor)
@@ -2561,7 +2636,8 @@ ZMVN <- function(time = NA, series = NA, gr = NA, subgr = NA,
     ma = FALSE,
     cor = TRUE,
     trend_map = trend_map,
-    centred = centred
+    centred = centred,
+    pooling = pooling
   )
 }
 
@@ -2705,6 +2781,7 @@ create_mvgam_trend <- function(trend_type, ...,
   checkmate::assert_flag(trend_obj$cor, null.ok = TRUE, .var.name = "cor")
   checkmate::assert_flag(trend_obj$centred, null.ok = TRUE,
                          .var.name = "centred")
+  trend_obj$pooling <- assert_trend_pooling(trend_obj, trend_type)
 
   # A grouping estimates correlations among the `subgr` units within
   # each level of `gr`. The generated Stan program declares the group

@@ -1155,6 +1155,9 @@ shared_innovations_are_states <- function(trend_specs, data_info) {
 #'   `state_trend` for the later states. `innovations_trend` is then
 #'   a transformed parameter. This function scales its start rows.
 #'   `centred_states_stancode()` fills the rest.
+#' @param trend_specs The trend specification, for the pooling of
+#'   `sigma_trend` and its default prior
+#' @param prior A `brmsprior` or NULL
 #' @return A stanvars object
 #' @noRd
 generate_shared_innovation_stanvars <- function(cor = FALSE,
@@ -1162,7 +1165,9 @@ generate_shared_innovation_stanvars <- function(cor = FALSE,
                                                hierarchical_info = NULL,
                                                states =
                                                  "scaled_innovations_trend",
-                                               start = NULL) {
+                                               start = NULL,
+                                               trend_specs = list(),
+                                               prior = NULL) {
   checkmate::assert_flag(cor)
   checkmate::assert_flag(unit_factors)
   checkmate::assert_choice(states, c("scaled_innovations_trend",
@@ -1178,10 +1183,9 @@ generate_shared_innovation_stanvars <- function(cor = FALSE,
   # `generate_hierarchical_correlation_parameters()`. Sampled loadings
   # fix the factors at unit scale.
   sigma_stanvar <- if (!is_hierarchical && !unit_factors) {
-    brms::stanvar(
-      name = "sigma_trend",
-      scode = paste0("vector<lower=0>[", effective_dim, "] sigma_trend;"),
-      block = "parameters"
+    pooled_parameter_stanvars(
+      "sigma_trend", pooling_mode(trend_specs, "sigma"),
+      dim = effective_dim, prior = prior, trend_obj = trend_specs
     )
   }
   # Unit-scale factors fix the correlation at the identity below and
@@ -1481,8 +1485,6 @@ nu_trend_stanvars <- function(df, prior = NULL) {
 #'   estimate, or a finite number above 2 to fix
 #' @param unit_factors Logical, `TRUE` when sampled loadings fix the
 #'   factor scale and correlation
-#' @param trend_obj The trend specification, for the default
-#'   `sigma_trend` prior
 #' @param innovations Name of the standard innovations matrix
 #' @param centred Whether the trend samples its states centred. Its
 #'   `log_jacobian_trend` then joins the target.
@@ -1492,7 +1494,6 @@ generate_innovation_model <- function(effective_dim, cor = FALSE,
                                       is_hierarchical = FALSE,
                                       prior = NULL, df = Inf,
                                       unit_factors = FALSE,
-                                      trend_obj = NULL,
                                       innovations = "innovations_trend",
                                       centred = FALSE) {
   checkmate::assert_flag(cor)
@@ -1500,18 +1501,13 @@ generate_innovation_model <- function(effective_dim, cor = FALSE,
   checkmate::assert_flag(unit_factors)
   checkmate::assert_flag(centred)
 
+  # `pooled_parameter_stanvars()` states the prior of `sigma_trend`
+  # with its declaration
   prior_code <- "// Shared innovation priors"
-  if (!is_hierarchical) {
-    if (!unit_factors) {
-      prior_code <- c(prior_code, trend_prior_line(
-        "sigma_trend", prior, trend_obj = trend_obj
-      ))
-    }
-    # The shared resolver takes a user prior on the correlation factor
-    # and reports it in the prior table
-    if (cor && !unit_factors) {
-      prior_code <- c(prior_code, trend_prior_line("L_Omega_trend", prior))
-    }
+  # The shared resolver takes a user prior on the correlation factor
+  # and reports it in the prior table
+  if (!is_hierarchical && cor && !unit_factors) {
+    prior_code <- c(prior_code, trend_prior_line("L_Omega_trend", prior))
   }
   prior_code <- c(prior_code,
                   innovation_sampling_code(effective_dim, df, innovations),
@@ -1954,7 +1950,8 @@ grouped_trend_stanvars <- function(hierarchical_info, data_info, prior,
       scale_innovations = scale_innovations,
       start = if (scale_innovations) {
         centred_start_rows(trend_specs, data_info)
-      }
+      },
+      trend_specs = trend_specs, prior = prior
     ),
     generate_hierarchical_correlation_model(prior, trend_obj = trend_specs)
   )
@@ -1994,20 +1991,11 @@ assemble_shared_innovation_trend <- function(dynamics, trend_specs,
     trend_specs
   )
 
+  # The first-order MA coefficient of each series
   ma <- if (isTRUE(trend_specs$ma)) {
-    list(
-      brms::stanvar(
-        name = "ma_parameters",
-        scode = paste0("// MA coefficient\n",
-                       "vector<lower=-1,upper=1>[N_lv_trend] theta1_trend;"),
-        block = "parameters"
-      ),
-      generate_trend_priors_stanvar(
-        param_names = "theta1_trend",
-        prior = prior,
-        stanvar_name = "ma_model",
-        heading = "// MA coefficient prior"
-      )
+    pooled_parameter_stanvars(
+      "theta1_trend", pooling_mode(trend_specs, "ma"),
+      prior = prior, trend_obj = trend_specs
     )
   }
 
@@ -2080,6 +2068,9 @@ generate_common_trend_data <- function(n_obs, n_series, n_lv,
 #' The order, each level depending on the ones above it:
 #' - the sizes, each a positive integer scalar (`N_trend`,
 #'   `N_series_trend`, ...)
+#' - the trend parameters pooled across series, which
+#'   `pooled_parameter_stanvars()` names `pooled_<name>`. Each is built
+#'   from sampled parameters alone.
 #' - whatever the trend's linear predictor is built from, which the
 #'   names that predictor references identify
 #' - the linear predictor `mu_trend` itself
@@ -2134,6 +2125,8 @@ sort_stanvars <- function(stanvars) {
   # Code opening on a positive integer scalar declares a size other
   # declarations may use
   is_dimension <- grepl("^\\s*int<lower=1>\\s+\\w+\\s*;", scodes)
+  is_pooled <- startsWith(vapply(stanvars, function(sv) sv$name %||% "",
+                                 character(1L)), "pooled_")
   is_dimension_array <- grepl(
     "^\\s*array\\[.*\\b(N_series_trend|N_lv_trend)\\b.*\\]", scodes
   )
@@ -2151,12 +2144,14 @@ sort_stanvars <- function(stanvars) {
   # Each stanvar takes the first level it matches
   level <- ifelse(!nzchar(scodes), "other",
     ifelse(is_dimension, "dimension",
+    ifelse(is_pooled, "pooled",
     ifelse(is_dimension_array, "dimension_array",
     ifelse(is_mu_trend, "mu_trend",
     ifelse(builds_mu_trend, "mu_input",
     ifelse(is_foundation, "foundation",
-    ifelse(is_trend_matrix, "trend_matrix", "other")))))))
-  order_of_levels <- c("dimension", "mu_input", "mu_trend", "foundation",
+    ifelse(is_trend_matrix, "trend_matrix", "other"))))))))
+  order_of_levels <- c("dimension", "pooled", "mu_input", "mu_trend",
+                       "foundation",
                        "dimension_array", "other", "trend_matrix")
   sort_order <- order(match(level, order_of_levels))
   sorted_stanvars <- stanvars[sort_order]
@@ -2949,10 +2944,14 @@ generate_hierarchical_data_structures <- function(hierarchical_info,
 #'   and takes the covariances alone.
 #' @param start From `centred_start_rows()`. A centred trend scales only
 #'   its start rows here.
+#' @param trend_specs The trend specification, for the pooling of
+#'   `sigma_group_trend` and its default prior
+#' @param prior A `brmsprior` or NULL
 #' @return A stanvars object
 #' @noRd
 generate_hierarchical_correlation_parameters <- function(
-    n_groups, n_subgroups, scale_innovations = TRUE, start = NULL) {
+    n_groups, n_subgroups, scale_innovations = TRUE, start = NULL,
+    trend_specs = list(), prior = NULL) {
   checkmate::assert_integer(n_groups, len = 1, lower = 1)
   checkmate::assert_integer(n_subgroups, len = 1, lower = 1)
   checkmate::assert_flag(scale_innovations)
@@ -2982,13 +2981,11 @@ generate_hierarchical_correlation_parameters <- function(
       scode = "real<lower=0, upper=1> alpha_cor_trend;",
       block = "parameters"
     ),
-    brms::stanvar(
-      name = "sigma_group_trend",
-      scode = paste0(
-        "array[N_groups_trend] vector<lower=0>[N_subgroups_trend] ",
-        "sigma_group_trend;"
-      ),
-      block = "parameters"
+    # Each group's scales, pooled within the group
+    pooled_parameter_stanvars(
+      "sigma_group_trend", pooling_mode(trend_specs, "sigma"),
+      dim = "N_subgroups_trend", layout = "array", prior = prior,
+      trend_obj = trend_specs
     )
   )
   computed <- brms::stanvar(
@@ -3034,8 +3031,9 @@ generate_hierarchical_correlation_parameters <- function(
 #' Model-block stanvars of a grouped trend's correlation priors
 #'
 #' Each prior takes a user override through the shared prior lookup:
-#' `alpha_cor_trend`, the global factor `L_Omega_global_trend`, each
-#' group's deviation `L_deviation_group_trend` and each group's scales
+#' `alpha_cor_trend`, the global factor `L_Omega_global_trend` and each
+#' group's deviation `L_deviation_group_trend`.
+#' `pooled_parameter_stanvars()` states the prior of each group's scales
 #' `sigma_group_trend`.
 #'
 #' @param prior A `brmsprior` or NULL
@@ -3061,13 +3059,6 @@ generate_hierarchical_correlation_model <- function(prior = NULL,
         class = "L_deviation_group_trend"
       )),
       "L_deviation_group_trend_prior"
-    ),
-    prior_stanvar(
-      per_group(trend_prior_line(
-        "to_vector(sigma_group_trend[g_idx])", prior,
-        class = "sigma_group_trend", trend_obj = trend_obj
-      )),
-      "sigma_group_trend_prior"
     )
   )
 }
@@ -3126,7 +3117,9 @@ generate_trend_specific_stanvars <- function(trend_specs, data_info,
         unit_factors = unit_factors,
         hierarchical_info = hierarchical_info,
         states = states,
-        start = start
+        start = start,
+        trend_specs = trend_specs,
+        prior = prior
       ),
       generate_innovation_model(
         effective_dim = "N_lv_trend",
@@ -3135,7 +3128,6 @@ generate_trend_specific_stanvars <- function(trend_specs, data_info,
         prior = prior,
         df = trend_specs$df %||% Inf,
         unit_factors = unit_factors,
-        trend_obj = trend_specs,
         innovations = if (unit_factors && identical(states, "lv_trend")) {
           "lv_trend"
         } else {
@@ -3267,15 +3259,22 @@ generate_llt_trend_stanvars <- function(trend_specs, data_info,
     data_stanvar(scales$init, "init_slope_scale_trend", "real<lower=0>")
   )
 
+  # The slope shock scales, sampled in units of slope_scale_trend. The
+  # damping. Each takes its own pooling.
+  slope_scales <- pooled_parameter_stanvars(
+    "sigma_slope_trend", pooling_mode(trend_specs, "slope"), dim = n_par,
+    unit = "slope_scale_trend", prior = prior, trend_obj = trend_specs
+  )
+  damping <- if (damped) {
+    pooled_parameter_stanvars(
+      "ar1_slope_trend", pooling_mode(trend_specs, "damping"), dim = n_par,
+      prior = prior, trend_obj = trend_specs
+    )
+  }
   parameters <- brms::stanvar(
     name = "llt_parameters",
     scode = paste0(
-      "// Slope shock scales in units of slope_scale_trend, the initial\n",
-      "// slope and the standard shocks of every later slope\n",
-      "vector<lower=0>[", n_par, "] sigma_slope_raw_trend;\n",
-      if (damped) {
-        paste0("vector<lower=0, upper=1>[", n_par, "] ar1_slope_trend;\n")
-      },
+      "// The initial slope and the standard shocks of every later slope\n",
       "vector<multiplier=init_slope_scale_trend>[N_lv_trend] ",
       "init_slope_trend;\n",
       "matrix[N_time_trend - 1, N_lv_trend] innovations_slope_trend;"
@@ -3293,10 +3292,6 @@ generate_llt_trend_stanvars <- function(trend_specs, data_info,
   dynamics <- brms::stanvar(
     name = "llt_tparameters",
     scode = paste0(
-      "// A fixed rescaling: the prior on sigma_slope_trend needs no\n",
-      "// Jacobian adjustment\n",
-      "vector<lower=0>[", n_par, "] sigma_slope_trend\n",
-      "  = slope_scale_trend * sigma_slope_raw_trend;\n",
       "matrix[N_time_trend, N_lv_trend] slope_trend;\n",
       "    {\n",
       "      vector[N_lv_trend] slope_sd = ", per_process("sigma_slope_trend"),
@@ -3368,11 +3363,10 @@ generate_llt_trend_stanvars <- function(trend_specs, data_info,
       block = "model"
     ),
     generate_trend_priors_stanvar(
-      param_names = c("sigma_slope_trend",
-                      if (damped) "ar1_slope_trend", "init_slope_trend"),
+      param_names = "init_slope_trend",
       prior = prior,
       stanvar_name = "llt_model",
-      heading = "// Slope priors",
+      heading = "// Initial slope prior",
       trend_obj = trend_specs
     )
   )
@@ -3380,7 +3374,8 @@ generate_llt_trend_stanvars <- function(trend_specs, data_info,
   season <- llt_season_stanvars(trend_specs, scales, n_par, per_process,
                                 correlation, prior)
   assemble_shared_innovation_trend(
-    c(list(data, parameters, dynamics, model), season$stanvars),
+    c(list(data, slope_scales, damping, parameters, dynamics, model),
+      season$stanvars),
     trend_specs, data_info, prior,
     rotated = list(paths = c(slope_trend = "N_time_trend", season$paths),
                    vectors = "init_slope_trend")
@@ -3505,12 +3500,15 @@ llt_season_stanvars <- function(trend_specs, scales, n_par, per_process,
       block = "tdata"
     )
   )
+  # The season shock scales, sampled in units of season_scale_trend
+  season_scales <- pooled_parameter_stanvars(
+    "sigma_season_trend", pooling_mode(trend_specs, "season"), dim = n_par,
+    unit = "season_scale_trend", prior = prior, trend_obj = trend_specs
+  )
   parameters <- brms::stanvar(
     name = "llt_season_parameters",
     scode = paste0(
-      "// Season shock scales in units of season_scale_trend, the\n",
-      "// starting state pairs and the standard shocks of later pairs\n",
-      "vector<lower=0>[", n_par, "] sigma_season_raw_trend;\n",
+      "// The starting state pairs and the standard shocks of later pairs\n",
       "matrix<multiplier=init_season_scale_trend>",
       "[2 * N_harm_trend, N_lv_trend] init_season_trend;\n",
       "matrix[N_time_trend - 1, 2 * N_harm_trend * N_lv_trend]\n",
@@ -3521,8 +3519,6 @@ llt_season_stanvars <- function(trend_specs, scales, n_par, per_process,
   dynamics <- brms::stanvar(
     name = "llt_season_tparameters",
     scode = paste0(
-      "vector<lower=0>[", n_par, "] sigma_season_trend\n",
-      "  = season_scale_trend * sigma_season_raw_trend;\n",
       "matrix[N_time_trend, N_lv_trend] season_trend;\n",
       period_decl,
       "matrix[2 * N_harm_trend, N_lv_trend] season_state_trend;\n",
@@ -3572,9 +3568,7 @@ llt_season_stanvars <- function(trend_specs, scales, n_par, per_process,
     name = "llt_season_model",
     scode = paste(c(
       "to_vector(innovations_season_trend) ~ std_normal();",
-      "// Season priors",
-      trend_prior_line("sigma_season_trend", prior,
-                       trend_obj = trend_specs),
+      "// Starting season prior",
       trend_prior_line("to_vector(init_season_trend)", prior,
                        class = "init_season_trend",
                        trend_obj = trend_specs)
@@ -3582,7 +3576,7 @@ llt_season_stanvars <- function(trend_specs, scales, n_par, per_process,
     block = "model"
   )
   list(
-    stanvars = list(data, parameters, dynamics, model),
+    stanvars = list(data, season_scales, parameters, dynamics, model),
     paths = c(season_trend = "N_time_trend",
               if (several) {
                 stats::setNames(rep("N_time_trend", nrow(periods)),
@@ -3710,104 +3704,45 @@ data_stanvar <- function(x, name, type) {
                 block = "data")
 }
 
-#' AR coefficient stanvars for the three `coef_sharing` modes
+#' AR coefficient stanvars under each pooling mode
 #'
-#' * none: one `vector<lower=-1,upper=1>\[N_lv_trend\] ar{lag}_trend`
-#'   per lag, sampled directly under the standard trend prior.
-#' * shared: one `vector<lower=-1,upper=1>\[1\] shared_ar{lag}_trend`
-#'   per lag. Transformed parameters broadcast it to the per-series
-#'   `ar{lag}_trend`, which every other part of the program uses.
-#' * hierarchical: the per-series `ar{lag}_trend` take
-#'   `normal(mu_ar{lag}_trend, sigma_ar{lag}_trend)` truncated to
-#'   (-1, 1), with both hyperparameters sampled per lag.
-#'
-#' A contiguous lag set samples partial autocorrelations instead and
-#' derives the coefficients through the Levinson-Durbin recursion.
+#' Each lag's coefficient goes through `pooled_parameter_stanvars()` on
+#' (-1, 1). A contiguous lag set samples partial autocorrelations
+#' instead, pooled the same way. The Levinson-Durbin recursion derives
+#' the coefficients from them. Every partial autocorrelation inside
+#' (-1, 1) gives a stationary coefficient vector, which is the
+#' constraint the bounds state exactly for one lag and overstate
+#' beyond it. `ar{lag}_trend` holds the coefficient under either
+#' parameterisation, which keeps every reader of a fitted model on one
+#' quantity.
 #'
 #' @param ar_lags Integer vector of active lags, such as `1:p` or
 #'   `c(1, 12)` for sparse lags
-#' @param coef_sharing One of `"none"`, `"shared"` or `"hierarchical"`
+#' @param mode One of `TREND_POOLING_MODES`
 #' @param prior A `brmsprior` or NULL
+#' @param trend_obj The trend specification, for its default priors
 #' @return A list of stanvars
 #' @noRd
-build_ar_coef_stanvars <- function(ar_lags, coef_sharing, prior = NULL) {
+build_ar_coef_stanvars <- function(ar_lags, mode, prior = NULL,
+                                   trend_obj = NULL) {
   checkmate::assert_integerish(ar_lags, lower = 1L, any.missing = FALSE)
-  checkmate::assert_choice(coef_sharing,
-                           c("none", "shared", "hierarchical"))
+  checkmate::assert_choice(mode, TREND_POOLING_MODES)
   checkmate::assert_class(prior, "brmsprior", null.ok = TRUE)
-  # A contiguous lag set samples partial autocorrelations and
-  # derives the coefficients from them. `ar{lag}_trend` holds the
-  # coefficient under either parameterisation, which keeps every
-  # reader of a fitted model on one quantity.
-  stationary <- ar_lags_stationary(ar_lags)
-  stem <- paste0(ar_coef_stem(ar_lags), "_trend")
-  shared_names <- ar_shared_coef_names(ar_lags)
-  par_lines <- character(0)
-  tpar_decl_lines <- character(0)
-  tpar_assign_lines <- character(0)
-  prior_lines <- character(0)
-  for (li in seq_along(ar_lags)) {
-    lag <- ar_lags[li]
-    pooled <- paste0("ar", lag, stem)
-    sampled <- switch(coef_sharing,
-      none = pooled,
-      shared = shared_names[li],
-      hierarchical = pooled
-    )
-    if (coef_sharing == "shared") {
-      par_lines <- c(par_lines, paste0(
-        "vector<lower=-1,upper=1>[1] ", sampled, ";"
-      ))
-      tpar_decl_lines <- c(tpar_decl_lines, paste0(
-        "vector[N_lv_trend] ", pooled, ";"
-      ))
-      tpar_assign_lines <- c(tpar_assign_lines, paste0(
-        pooled, " = rep_vector(", sampled, "[1], N_lv_trend);"
-      ))
-      # The shared coefficient takes the per-series prior unless its
-      # own class has one
-      own <- trend_prior_line(sampled, prior)
-      prior_lines <- c(prior_lines, if (length(own)) own else {
-        trend_prior_line(sampled, prior, class = pooled)
-      })
-    } else if (coef_sharing == "hierarchical") {
-      mu_name <- paste0("mu_ar", lag, stem)
-      sigma_name <- paste0("sigma_ar", lag, stem)
-      par_lines <- c(par_lines,
-        paste0("real<lower=-1,upper=1> ", mu_name, ";"),
-        paste0("real<lower=0> ", sigma_name, ";"),
-        paste0("vector<lower=-1,upper=1>[N_lv_trend] ", pooled, ";")
-      )
-      prior_lines <- c(prior_lines,
-        trend_prior_line(mu_name, prior),
-        trend_prior_line(sigma_name, prior),
-        paste0(pooled, " ~ normal(", mu_name, ", ", sigma_name, ");"),
-        # Each series' coefficient is bounded to (-1, 1), and the
-        # population density truncated there carries a normaliser that
-        # moves with the hyperparameters.
-        paste0("target += -N_lv_trend * log_diff_exp(normal_lcdf(1 | ",
-               mu_name, ", ", sigma_name, "), normal_lcdf(-1 | ",
-               mu_name, ", ", sigma_name, "));")
-      )
-    } else {
-      par_lines <- c(par_lines, paste0(
-        "vector<lower=-1,upper=1>[N_lv_trend] ", pooled, ";"
-      ))
-      prior_lines <- c(prior_lines, trend_prior_line(sampled, prior))
-    }
+  sampled <- paste0("ar", ar_lags, ar_coef_stem(ar_lags), "_trend")
+  out <- lapply(sampled, pooled_parameter_stanvars, mode = mode,
+                prior = prior, trend_obj = trend_obj)
+  if (!ar_lags_stationary(ar_lags)) {
+    return(out)
   }
-  # The Levinson-Durbin recursion, once per latent series. Every
-  # partial autocorrelation inside (-1, 1) gives a stationary
-  # coefficient vector, which is the constraint the declared
-  # bounds state exactly for one lag and overstate beyond it.
-  if (stationary) {
-    p_max <- max(as.integer(ar_lags))
-    idx <- seq_len(p_max)
-    tpar_decl_lines <- c(tpar_decl_lines, paste0(
-      "vector[N_lv_trend] ar", idx, "_trend;"
-    ))
-    tpar_assign_lines <- c(tpar_assign_lines, paste0(
-      "for (j in 1:N_lv_trend) {\n",
+  # The Levinson-Durbin recursion, once per latent series
+  idx <- seq_len(max(as.integer(ar_lags)))
+  p_max <- length(idx)
+  c(out, list(brms::stanvar(
+    name = "ar_pacf_tparameters",
+    scode = paste0(
+      "// AR coefficients from the partial autocorrelations\n",
+      paste0("vector[N_lv_trend] ar", idx, "_trend;", collapse = "\n"),
+      "\nfor (j in 1:N_lv_trend) {\n",
       "  vector[", p_max, "] ar_coef_j = ar_pacf_to_coef(\n",
       "    to_vector({",
       paste0("ar", idx, "_pacf_trend[j]", collapse = ", "),
@@ -3816,38 +3751,9 @@ build_ar_coef_stanvars <- function(ar_lags, coef_sharing, prior = NULL) {
       paste0("  ar", idx, "_trend[j] = ar_coef_j[", idx, "];",
              collapse = "\n"), "\n",
       "}"
-    ))
-  }
-  parameters_sv <- brms::stanvar(
-    name = "ar_parameters",
-    scode = paste0(
-      "// AR coefficient parameters\n",
-      paste(par_lines, collapse = "\n")
     ),
-    block = "parameters"
-  )
-  out <- list(parameters_sv)
-  if (length(tpar_decl_lines)) {
-    tpar_sv <- brms::stanvar(
-      name = "ar_sharing_tparameters",
-      scode = paste0(
-        "// AR coefficients derived from the sampled parameters\n",
-        paste(tpar_decl_lines, collapse = "\n"), "\n",
-        paste(tpar_assign_lines, collapse = "\n")
-      ),
-      block = "tparameters"
-    )
-    out <- c(out, list(tpar_sv))
-  }
-  model_sv <- brms::stanvar(
-    name = "ar_model",
-    scode = paste0(
-      "// AR coefficient priors\n",
-      paste(prior_lines, collapse = "\n")
-    ),
-    block = "model"
-  )
-  c(out, list(model_sv))
+    block = "tparameters"
+  )))
 }
 
 
@@ -4528,8 +4434,8 @@ joint_init_stanblock <- function(max_lag, dim_expr, cov_expr, idx,
 
 #' Stanvars of an AR trend
 #'
-#' The coefficients, under each `coef_sharing` mode, the stationary
-#' start and the AR(p) recursion over the active lags.
+#' The coefficients, under each pooling mode, the stationary start and
+#' the AR(p) recursion over the active lags.
 #' `assemble_shared_innovation_trend()` adds the rest.
 #'
 #' @param trend_specs Trend specification from `AR()`
@@ -4567,9 +4473,6 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
   innov_df <- trend_specs$df %||% Inf
   components <- list()
 
-  # `build_ar_coef_stanvars()` writes the coefficients for each
-  # `coef_sharing` mode
-  coef_sharing <- ar_coef_sharing(trend_specs)
   if (pacf_lags) {
     components <- append(
       components,
@@ -4582,8 +4485,9 @@ generate_ar_trend_stanvars <- function(trend_specs, data_info,
   }
   ar_blocks <- build_ar_coef_stanvars(
     ar_lags = ar_lags,
-    coef_sharing = coef_sharing,
-    prior = prior
+    mode = pooling_mode(trend_specs, "ar"),
+    prior = prior,
+    trend_obj = trend_specs
   )
   components <- append(components, ar_blocks)
 
@@ -5022,8 +4926,7 @@ generate_var_trend_stanvars <- function(trend_specs, data_info,
       "      array[N_lags_trend] matrix[N_lv_trend, N_lv_trend] A_trend;",
       if (!unit_factors) {
         paste0(
-          "\n\n      // Innovation scales and correlation\n",
-          "      vector<lower=0>[N_lv_trend] sigma_trend;\n",
+          "\n\n      // Innovation correlation\n",
           "      cholesky_factor_corr[N_lv_trend] L_Omega_trend;"
         )
       }
@@ -5341,15 +5244,14 @@ generate_var_trend_stanvars <- function(trend_specs, data_info,
     block = "model"
   )
 
-  # The innovation scales take the shared prior lookup. A grouped VAR
-  # scales through `sigma_group_trend`. Sampled loadings fix the factor
-  # scale at 1. The hyperpriors above are written per element,
-  # which their `array[2] vector` declaration requires.
-  var_centralized_priors <- if (!is_hierarchical && !unit_factors) {
-    generate_trend_priors_stanvar(
-      param_names = "sigma_trend",
-      prior = prior,
-      stanvar_name = "var_centralized_priors"
+  # The innovation scales. The coefficient map uses them, which puts
+  # their declaration first. A grouped VAR scales through
+  # `sigma_group_trend`.
+  # Sampled loadings fix the factor scale at 1.
+  var_scales <- if (!is_hierarchical && !unit_factors) {
+    pooled_parameter_stanvars(
+      "sigma_trend", pooling_mode(trend_specs, "sigma"),
+      prior = prior, trend_obj = trend_specs
     )
   }
 
@@ -5407,7 +5309,7 @@ generate_var_trend_stanvars <- function(trend_specs, data_info,
     matrix_z, var_heaps_functions_stanvar(),
     stationary_joint_functions_stanvar(if (is_varma) "varma" else "var"),
     var_data_stanvar, var_tdata_stanvar, var_parameters_stanvar,
-    var_ma_parameters_stanvar,
+    var_ma_parameters_stanvar, var_scales,
     lv_trend_stanvar, hierarchical, var_tparameters_stanvar,
     var_model_stanvar, trend_computation
   )
@@ -5419,7 +5321,7 @@ generate_var_trend_stanvars <- function(trend_specs, data_info,
     rotated = list(transitions = "Phi_trend")
   )
   do.call(combine_stanvars,
-          c(components, list(factor_priors, var_centralized_priors)))
+          c(components, list(factor_priors)))
 }
 
 #' The time unit a CAR trend measures its gaps in
@@ -5713,29 +5615,34 @@ generate_car_trend_stanvars <- function(trend_specs, data_info,
                  "vector<lower=0>[N_gaps_trend]"),
     data_stanvar(as.array(as.integer(gaps$gap_index)), "gap_index_trend",
                  "array[N_time_trend] int<lower=1, upper=N_gaps_trend>"),
-    brms::stanvar(
-      name = "car_parameters",
-      scode = paste0(
-        "vector<lower=0>[N_lv_trend] sigma_trend;\n",
-        if (!centred) "matrix[N_time_trend, N_lv_trend] innovations_trend;\n",
-        "// CAR AR1 damping\n",
-        "vector<lower=0.001,upper=0.999>[N_lv_trend] ar1_trend;"
-      ),
-      block = "parameters"
+    # The scales and the damping, each under its pooling. The damping
+    # is raised to a real power, which keeps it strictly inside the
+    # unit interval.
+    pooled_parameter_stanvars(
+      "sigma_trend", pooling_mode(trend_specs, "sigma"),
+      prior = prior, trend_obj = trend_specs
     ),
+    pooled_parameter_stanvars(
+      "ar1_trend", pooling_mode(trend_specs, "ar"), prior = prior,
+      trend_obj = trend_specs
+    ),
+    if (!centred) {
+      brms::stanvar(
+        name = "car_parameters",
+        scode = "matrix[N_time_trend, N_lv_trend] innovations_trend;",
+        block = "parameters"
+      )
+    },
     if (centred) centred_parameter_stanvar(start),
     if (has_cor) {
       car_correlated_dynamics_stanvars(start, level)
     } else {
       car_independent_dynamics_stanvars(start, level)
     },
-    generate_trend_priors_stanvar(
-      param_names = c("sigma_trend", "ar1_trend",
-                      if (has_cor) "L_Omega_trend"),
-      prior = prior,
-      stanvar_name = "car_model",
-      trend_obj = trend_specs
-    ),
+    if (has_cor) {
+      generate_trend_priors_stanvar("L_Omega_trend", prior,
+                                    stanvar_name = "car_model")
+    },
     # Standard innovations, normal or Student-t by `df`
     brms::stanvar(
       name = "car_innovations_sampling",
@@ -6029,11 +5936,25 @@ generate_pw_trend_stanvars <- function(trend_specs, data_info,
   # random start in (-2, 2) then stays within a few prior scales of
   # zero, where a growth rate of one per step would put the predictor
   # far outside the data.
+  # The base growth rates per step under their pooling. A pooled
+  # changepoint scale is learned.
+  changepoint_mode <- pooling_mode(trend_specs, "changepoint")
+  learned <- !identical(changepoint_mode, "none")
+  pooled_stanvars <- combine_stanvars(
+    pooled_parameter_stanvars(
+      "k_trend", pooling_mode(trend_specs, "rate"),
+      multiplier = "rate_scale_trend", prior = prior, trend_obj = trend_specs
+    ),
+    if (learned) {
+      pooled_parameter_stanvars(
+        "changepoint_scale_trend", changepoint_mode,
+        unit = "delta_scale_trend", prior = prior, trend_obj = trend_specs
+      )
+    }
+  )
   pw_parameters_stanvar <- brms::stanvar(
     name = "pw_parameters",
     scode = paste0(
-      "// Base growth rates, per step\n",
-      "vector<multiplier=rate_scale_trend>[N_lv_trend] k_trend;\n",
       if (logistic) {
         paste0(
           "// Time of each logistic inflection\n",
@@ -6041,16 +5962,30 @@ generate_pw_trend_stanvars <- function(trend_specs, data_info,
           "multiplier=0.5 * N_time_trend>[N_lv_trend] m_trend;\n"
         )
       },
-      "// Growth rate changes at each changepoint\n",
-      "matrix<multiplier=delta_scale_trend>[N_change_trend, N_lv_trend] ",
-      "delta_trend;"
+      if (learned) {
+        paste0("// Growth rate changes at each changepoint, in units of ",
+               "each series' scale\n",
+               "matrix[N_change_trend, N_lv_trend] delta_raw_trend;")
+      } else {
+        paste0("// Growth rate changes at each changepoint\n",
+               "matrix<multiplier=delta_scale_trend>",
+               "[N_change_trend, N_lv_trend] delta_trend;")
+      }
     ),
     block = "parameters"
   )
 
+  # A learned scale multiplies standard Laplace draws. Sampled centred,
+  # the changes and their scale form a funnel.
+  delta_tparameters <- if (learned) {
+    paste0(
+      "matrix[N_change_trend, N_lv_trend] delta_trend = ",
+      "diag_post_multiply(delta_raw_trend, changepoint_scale_trend);\n"
+    )
+  }
   pw_transformed_parameters_stanvar <- brms::stanvar(
     name = "pw_transformed_parameters",
-    scode = if (logistic) {
+    scode = paste0(delta_tparameters, if (logistic) {
       paste0(
         "// Each latent series follows its own logistic piecewise trend\n",
         "for (s in 1 : N_lv_trend) {\n",
@@ -6070,7 +6005,7 @@ generate_pw_trend_stanvars <- function(trend_specs, data_info,
         "    t_change_trend);\n",
         "}"
       )
-    },
+    }),
     block = "tparameters"
   )
 
@@ -6080,16 +6015,21 @@ generate_pw_trend_stanvars <- function(trend_specs, data_info,
 
   # One statement per parameter, under the user's prior where they
   # gave one and the resolver's default otherwise. Stan takes the
-  # statement for the matrix `delta_trend` on `to_vector()`.
+  # statement for the matrix `delta_trend` on `to_vector()`. Under a
+  # learned scale the standard draws take the unit Laplace density.
+  delta_prior <- if (learned) {
+    "target += double_exponential_lpdf(to_vector(delta_raw_trend) | 0, 1);"
+  } else {
+    trend_prior_line("to_vector(delta_trend)", prior,
+                     class = "delta_trend", trend_obj = trend_specs)
+  }
   pw_model_stanvar <- brms::stanvar(
     name = "pw_model",
     scode = paste(c(
       "// PW trend priors",
       if (logistic) trend_prior_line("m_trend", prior,
                                      trend_obj = trend_specs),
-      trend_prior_line("k_trend", prior, trend_obj = trend_specs),
-      trend_prior_line("to_vector(delta_trend)", prior,
-                       class = "delta_trend", trend_obj = trend_specs)
+      delta_prior
     ), collapse = "\n"),
     block = "model"
   )
@@ -6099,6 +6039,7 @@ generate_pw_trend_stanvars <- function(trend_specs, data_info,
     pw_functions_stanvar,
     data_stanvars,
     pw_transformed_data_stanvar,
+    pooled_stanvars,
     pw_parameters_stanvar,
     pw_transformed_parameters_stanvar,
     trend_computation,

@@ -137,9 +137,10 @@ by_lv_coef_groups <- function(standata, n_lv, suffix = "") {
 has_factor_coefficients <- function(trend_spec) {
   spec <- trend_spec_head(trend_spec)
   own_dynamics <- trend_property(spec$trend, "per_factor_coefficients") &&
-    !identical(ar_coef_sharing(spec), "shared")
+    !identical(pooling_mode(spec, "ar"), "shared")
   own_ma <- isTRUE(spec$ma) &&
-    trend_property(spec$trend, "shared_innovations")
+    trend_property(spec$trend, "shared_innovations") &&
+    !identical(pooling_mode(spec, "ma"), "shared")
   own_dynamics || own_ma
 }
 

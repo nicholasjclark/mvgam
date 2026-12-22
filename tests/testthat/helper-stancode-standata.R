@@ -1,7 +1,7 @@
 # Helpers shared by test-stancode-standata.R and test-extra-stancode-standata.R.
 
 
-# ---- AR() prior + coef_sharing surface (Step 3) -------------------
+# ---- AR() priors and pooling ------------------------------------
 
 # Shared fixture for the four valid combinations + the
 # constructor-side rejections. Small panel because we only

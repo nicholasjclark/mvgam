@@ -10,7 +10,11 @@
 # smooth. This file is where that pairing is exercised:
 #
 #   model: y ~ 1 + offset(log_effort) + s(x1, x2, k = 12),
-#          trend_formula = ~ PW(n_changepoints = 8)
+#          trend_formula = ~ PW(n_changepoints = 8,
+#                               pooling = "hierarchical")
+#
+# Each series' base rate and changepoint scale are drawn from a
+# population across series.
 #
 # The intercept is deliberate. A linear PW takes its level from the
 # observation formula, matching every other trend model in the
@@ -122,9 +126,10 @@ make_future <- function(h) {
 
 # -- Prefit: the changepoints, the offset and the surface ------------
 
+pw_formula <- ~ PW(n_changepoints = n_change, pooling = "hierarchical")
 prefit <- mvgam(
   formula = obs_formula,
-  trend_formula = ~ PW(n_changepoints = n_change),
+  trend_formula = pw_formula,
   data = dat, family = poisson(), run_model = FALSE, silent = 2
 )
 
@@ -214,11 +219,13 @@ test_that("the trend runs on the series axis, one rate per series", {
   # break pattern to both and lose the per-series dynamics.
   sc <- as.character(stancode(prefit))
   expect_true(grepl("[N_lv_trend] k_trend;", sc, fixed = TRUE))
+  expect_true(grepl("[N_lv_trend] changepoint_scale_trend", sc, fixed = TRUE))
   # A linear PW takes its level from the observation formula. The
   # `m_trend` offset belongs to logistic growth.
   expect_false(grepl("[N_lv_trend] m_trend;", sc, fixed = TRUE))
+  # A learned scale derives the adjustments from standard draws
   expect_true(grepl(
-    "[N_change_trend, N_lv_trend] delta_trend;", sc,
+    "[N_change_trend, N_lv_trend] delta_trend = diag_post_multiply(", sc,
     fixed = TRUE
   ))
   # Linear growth by default. Both helper functions are always
@@ -278,13 +285,13 @@ fit <- cached_fit(
   function() {
     mvgam(
       formula = obs_formula,
-      trend_formula = ~ PW(n_changepoints = n_change),
+      trend_formula = pw_formula,
       data = dat, family = poisson(),
       chains = 2L, iter = 1000L, warmup = 500L,
       silent = 2, backend = "cmdstanr"
     )
   },
-  key = sim_truth
+  key = list(sim_truth, pw_formula)
 )
 
 dm <- posterior::as_draws_matrix(fit$fit)
@@ -304,6 +311,23 @@ test_that("the rate adjustments are one per changepoint per series", {
   # A base rate per series, at the series grain.
   expect_length(grep("^k_trend\\[", colnames(dm), value = TRUE),
                 n_series)
+  # Each pooled value is its population's link of the raw draw in every
+  # draw. The rate's population SD is a draw in the rate's units.
+  draws <- function(name) as.numeric(dm[, name])
+  rate_scale <- as.numeric(fit$standata$rate_scale_trend)
+  expect_equal(draws("tau_k_trend"), rate_scale * draws("tau_k_raw_trend"),
+               tolerance = 1e-6)
+  for (s_i in seq_len(n_series)) {
+    at <- function(name) draws(paste0(name, "[", s_i, "]"))
+    expect_equal(at("k_trend"), draws("mu_k_trend") +
+                   draws("tau_k_trend") * at("k_raw_trend"),
+                 tolerance = 1e-6)
+    expect_equal(at("changepoint_scale_trend"),
+                 exp(draws("mu_changepoint_scale_trend") +
+                       draws("tau_changepoint_scale_trend") *
+                       at("changepoint_scale_raw_trend")),
+                 tolerance = 1e-6)
+  }
   # A linear PW leaves the level to the observation intercept. The
   # offset is absent from the draws.
   expect_length(grep("^m_trend\\[", colnames(dm), value = TRUE), 0L)

@@ -108,8 +108,10 @@ well. Only a fitted posterior shows which lags exist.
 Two smaller fits cover how AR coefficients are parameterised.
 `AR(p = 2)` takes the contiguous case, where partial autocorrelations
 are sampled and the coefficients derived, making every draw stationary
-by construction. `AR(p = 1, coef_sharing = "shared")` samples one
-coefficient and broadcasts it to both series. Two series that each
+by construction. `AR(p = 1, pooling = list(ar = "shared", sigma =
+"hierarchical"))` samples one coefficient and copies it to both
+series. Its innovation scales pool hierarchically. Each stored scale
+is checked against `exp(mu + tau * raw)` in every draw. Two series that each
 draw an independent coefficient from one narrow posterior give
 matching estimates, dimensions and summaries. Only within a single
 draw do the two models differ, where shared coefficients are

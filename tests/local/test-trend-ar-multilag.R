@@ -1022,8 +1022,8 @@ test_that("a sparse lag set keeps the bounded coefficients", {
 
 # -- One coefficient shared across series ----------------------------
 
-# `coef_sharing = "shared"` samples one coefficient per lag and
-# broadcasts it to every series through `rep_vector`. Two series each
+# `pooling$ar = "shared"` samples one coefficient per lag and copies
+# it to every series through `rep_vector`. Two series each
 # drawing an independent coefficient from one narrow posterior give
 # matching estimates, matching dimensions and a matching summary.
 # Identity within each individual draw separates the two models, and
@@ -1035,7 +1035,11 @@ test_that("a sparse lag set keeps the bounded coefficients", {
 #
 #   truth: 2 series, 96 occasions, gaussian, one AR(1) coefficient
 #          governing both series
-#   model: y ~ 1, trend_formula = ~ AR(p = 1, coef_sharing = "shared")
+#   model: y ~ 1, trend_formula = ~ AR(p = 1, pooling = list(
+#            ar = "shared", sigma = "hierarchical"))
+#
+# The innovation scales pool hierarchically in the same fit, which
+# tests the non-centred scales against their raw draws.
 #
 # Cached at tests/local/fixtures/val_mvgam_ar_shared.rds.
 
@@ -1065,9 +1069,10 @@ make_future_sh <- function(h) {
   )
 }
 
-fit_sh <- cached_fit("val_mvgam_ar_shared.rds", function() {
+sh_pooling <- list(ar = "shared", sigma = "hierarchical")
+fit_sh <- cached_fit("val_mvgam_ar_shared.rds", key = sh_pooling, function() {
   mvgam(
-    y ~ 1, trend_formula = ~ AR(p = 1, coef_sharing = "shared"),
+    y ~ 1, trend_formula = ~ AR(p = 1, pooling = sh_pooling),
     data = dat_sh, family = gaussian(), chains = 2L, iter = 1000L,
     warmup = 500L, silent = 2, backend = "cmdstanr"
   )
@@ -1078,15 +1083,15 @@ dm_sh <- posterior::as_draws_matrix(fit_sh$fit)
 
 
 test_that("the program samples one coefficient and broadcasts it", {
-  # The generated Stan states the whole mechanism: a length-one
-  # vector in `parameters`, a `rep_vector` filling the per-series
-  # vector, and the prior on the sampled scalar.
+  # The generated Stan states the whole mechanism: a scalar in
+  # `parameters`, a `rep_vector` filling the per-series vector and
+  # the prior on the sampled scalar.
   sc <- as.character(stancode(fit_sh))
   flat <- gsub("\\s+", "", sc)
-  expect_true(grepl("vector<lower=-1,upper=1>[1]shared_ar1_trend;", flat,
+  expect_true(grepl("real<lower=-1,upper=1>shared_ar1_trend;", flat,
                     fixed = TRUE))
   expect_true(grepl(
-    "ar1_trend=rep_vector(shared_ar1_trend[1],N_lv_trend);",
+    "ar1_trend=rep_vector(shared_ar1_trend,N_lv_trend);",
     flat, fixed = TRUE))
   # The per-series vector is derived, which leaves the scalar as the
   # one AR coefficient with a prior.
@@ -1103,12 +1108,32 @@ test_that("every draw gives both series the same coefficient", {
   a1 <- as.numeric(dm_sh[, "ar1_trend[1]"])
   a2 <- as.numeric(dm_sh[, "ar1_trend[2]"])
   expect_identical(a1, a2)
-  expect_identical(a1, as.numeric(dm_sh[, "shared_ar1_trend[1]"]))
+  expect_identical(a1, as.numeric(dm_sh[, "shared_ar1_trend"]))
   # Both vary, which makes the identity above a real constraint.
   expect_gt(stats::sd(a1), 1e-6)
   expect_true(all(abs(a1) < 1))
   expect_length(
-    grep("^shared_ar1_trend\\[", colnames(dm_sh), value = TRUE), 1L)
+    grep("^shared_ar1_trend", colnames(dm_sh), value = TRUE), 1L)
+})
+
+
+test_that("each pooled scale is exp(mu + tau * raw) in every draw", {
+  # Stan's stored scales against the closed form of the raw draws. A
+  # wrong link, a swapped index or a centred draw breaks the equality.
+  mu <- as.numeric(dm_sh[, "mu_sigma_trend"])
+  tau <- as.numeric(dm_sh[, "tau_sigma_trend"])
+  for (s in seq_len(n_series)) {
+    raw <- as.numeric(dm_sh[, paste0("sigma_raw_trend[", s, "]")])
+    expect_equal(as.numeric(dm_sh[, paste0("sigma_trend[", s, "]")]),
+                 exp(mu + tau * raw), tolerance = 1e-6)
+  }
+  # The hyperparameters reach the reporting tables. The standard
+  # normal draws stay out of the default view and the prior table.
+  vars <- variables(fit_sh)
+  expect_true(all(c("mu_sigma_trend", "tau_sigma_trend") %in% vars))
+  expect_false(any(grepl("_raw_trend", vars, fixed = TRUE)))
+  expect_false(any(grepl("_raw_trend", prior_summary(fit_sh)$class,
+                         fixed = TRUE)))
   expect_length(grep("^ar1_trend\\[", colnames(dm_sh), value = TRUE),
                 n_series)
 })
@@ -1151,7 +1176,7 @@ test_that("the one-step forecast uses the shared coefficient", {
   # staying finite and correctly shaped.
   fc <- forecast(fit_sh, newdata = make_future_sh(1L), ndraws = NULL,
                  type = "trend")
-  phi <- as.numeric(dm_sh[, "shared_ar1_trend[1]"])
+  phi <- as.numeric(dm_sh[, "shared_ar1_trend"])
   for (s in seq_len(n_series)) {
     st <- as.numeric(
       dm_sh[, paste0("lv_trend[", n_time, ",", s, "]")]
@@ -1215,14 +1240,14 @@ test_that("the tidiers name the shared parameter", {
   expect_true(all(grepl("^ar1_trend\\[", cols)))
   # Every copy equals the sampled scalar, which is what makes
   # reporting each of them a repetition.
-  scalar <- as.numeric(dm_sh[, "shared_ar1_trend[1]"])
+  scalar <- as.numeric(dm_sh[, "shared_ar1_trend"])
   for (nm in cols) {
     expect_equal(as.numeric(named[[nm]]), scalar)
   }
 
   # A prior can still be set on the name `get_prior()` offers.
   gp <- get_prior(y ~ 1,
-                  trend_formula = ~ AR(p = 1, coef_sharing = "shared"),
+                  trend_formula = ~ AR(p = 1, pooling = sh_pooling),
                   data = dat_sh, family = gaussian())
   ar_rows <- gp$class[grepl("ar[0-9]", gp$class)]
   expect_identical(sort(unique(ar_rows)), "shared_ar1_trend")

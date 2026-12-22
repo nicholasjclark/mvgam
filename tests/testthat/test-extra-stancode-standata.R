@@ -2293,8 +2293,8 @@ test_that("get_prior offers only declared classes on every other trend", {
   expect_identical(undeclared_trend_offers(list(
     ~ 1 + AR(p = 1),
     ~ 1 + AR(p = 1, cor = TRUE),
-    ~ 1 + AR(p = 2, coef_sharing = "shared"),
-    ~ 1 + AR(p = 2, coef_sharing = "hierarchical"),
+    ~ 1 + AR(p = 2, pooling = "shared"),
+    ~ 1 + AR(p = 2, pooling = "hierarchical"),
     ~ 1 + RW(gr = habitat),
     ~ 1 + AR(p = 1, df = NA)
   )), character(0))
@@ -2349,64 +2349,141 @@ test_that("AR(p = 1) and a sparse lag set keep the plain coefficient", {
   ))
 })
 
-test_that("AR(default + shared) emits one partial autocorrelation per lag", {
-  sc <- ar_step3_stancode(~ AR(p = 2, coef_sharing = "shared"))
-  # The `_trend` suffix places the sampled scalar on the trend side
-  # for `is_trend_parameter()`, which the parameter taxonomy and
-  # `tidy()` both consult.
-  expect_true(grepl(
-    "vector<lower=-1,\\s*upper=1>\\[1\\] shared_ar1_pacf_trend;", sc
-  ))
-  expect_true(grepl(
-    "vector<lower=-1,\\s*upper=1>\\[1\\] shared_ar2_pacf_trend;", sc
-  ))
-  expect_true(grepl(
-    paste0("ar1_pacf_trend = rep_vector\\(shared_ar1_pacf_trend\\[1\\],",
-           "\\s*N_lv_trend\\);"), sc
-  ))
+test_that("pooling = 'shared' samples one value per parameter", {
+  sc <- ar_step3_stancode(~ AR(p = 2, pooling = "shared"))
+  # One scalar per pooled parameter, copied to every series. The
+  # `_trend` suffix keeps the scalar on the trend side for
+  # `is_trend_parameter()`.
+  for (par in c("ar1_pacf_trend", "sigma_trend")) {
+    expect_true(stan_pattern(
+      paste0(par, " = rep_vector(shared_", par, ", N_lv_trend);"), sc,
+      fixed = TRUE
+    ))
+  }
+  expect_true(stan_pattern("real<lower=-1, upper=1> shared_ar2_pacf_trend;",
+                           sc, fixed = TRUE))
+  # The shared value takes the per-series default prior
   expect_true(grepl(
     stan_prior_line("shared_ar1_pacf_trend", "normal(0, 0.5)"), sc,
     fixed = TRUE
   ))
-  expect_false(grepl(
-    "vector<lower=-1,\\s*upper=1>\\[N_lv_trend\\] ar1_trend;", sc
+  expect_true(grepl(
+    stan_prior_line("shared_sigma_trend", "inv_gamma(3, 1.07)"), sc,
+    fixed = TRUE
   ))
 })
 
-test_that("AR(default + hierarchical) pools the partial autocorrelation", {
-  sc <- ar_step3_stancode(~ AR(p = 2, coef_sharing = "hierarchical"))
-  expect_true(grepl(
-    "real<lower=-1,\\s*upper=1> mu_ar1_pacf_trend;", sc
+test_that("pooling = 'hierarchical' draws each series' value non-centred", {
+  sc <- ar_step3_stancode(~ AR(p = 2, pooling = "hierarchical"))
+  # The population mean lies on the whole real line of the link scale.
+  # A constrained mean would truncate the population.
+  expect_true(stan_pattern("real mu_ar1_pacf_trend;", sc, fixed = TRUE))
+  expect_true(stan_pattern("real mu_sigma_trend;", sc, fixed = TRUE))
+  expect_true(stan_pattern(
+    paste0("ar1_pacf_trend = tanh(mu_ar1_pacf_trend + tau_ar1_pacf_trend",
+           " * ar1_pacf_raw_trend);"), sc, fixed = TRUE
   ))
-  expect_true(grepl("real<lower=0> sigma_ar1_pacf_trend;", sc))
-  expect_true(grepl(
-    "vector<lower=-1,\\s*upper=1>\\[N_lv_trend\\] ar1_pacf_trend;", sc
+  expect_true(stan_pattern(
+    "sigma_trend = exp(mu_sigma_trend + tau_sigma_trend * sigma_raw_trend);",
+    sc, fixed = TRUE
   ))
+  # The scales are built before the innovations they scale
+  expect_lt(regexpr("sigma_trend = exp(", sc, fixed = TRUE),
+            regexpr("diag_post_multiply(innovations_trend", sc, fixed = TRUE))
+  # The mean of the log scales is centred on the log median of the
+  # default `inv_gamma(3, 1.07)`. Its SD and the population SD's
+  # scale are each that default's log-scale spread over sqrt(2), which
+  # keeps each series' marginal prior about as wide as the default. The
+  # link leaves no truncation term.
   expect_true(grepl(
-    stan_prior_line("mu_ar1_pacf_trend", "normal(0, 0.5)"), sc,
+    stan_prior_line("mu_sigma_trend", "normal(-0.9159, 0.43)"), sc,
     fixed = TRUE
   ))
+  expect_true(grepl(stan_prior_line("tau_ar2_pacf_trend", "normal(0, 0.36)"),
+                    sc, fixed = TRUE))
+  expect_true(grepl("target += std_normal_lpdf(ar2_pacf_raw_trend);", sc,
+                    fixed = TRUE))
+  expect_false(grepl("log_diff_exp", sc, fixed = TRUE))
+})
+
+test_that("pooled LLT, PW and CAR parameters keep their sampling units", {
+  llt <- ar_step3_stancode(~ LLT(damped = TRUE, pooling = "hierarchical"))
+  # The population mean of a slope scale is offset to the scale the
+  # slope priors are set in
+  expect_true(stan_pattern(
+    "real<offset=log(slope_scale_trend)> mu_sigma_slope_trend;", llt,
+    fixed = TRUE
+  ))
+  # The damping centres on the logit of its `beta(18, 2)` median
+  expect_true(stan_pattern(
+    paste0("ar1_slope_trend = inv_logit(mu_ar1_slope_trend",
+           " + tau_ar1_slope_trend * ar1_slope_raw_trend);"), llt, fixed = TRUE
+  ))
   expect_true(grepl(
-    stan_prior_line("sigma_ar1_pacf_trend", "exponential(2)"),
-    sc, fixed = TRUE
+    stan_prior_line("mu_ar1_slope_trend", "normal(2.354, 0.57)"), llt,
+    fixed = TRUE
+  ))
+
+  pw <- ar_step3_stancode(~ PW(pooling = "hierarchical"))
+  # A growth rate is real. Its population SD is a rescaled draw in
+  # the rate's units.
+  expect_true(stan_pattern(
+    "real<lower=0> tau_k_trend = rate_scale_trend * tau_k_raw_trend;", pw,
+    fixed = TRUE
+  ))
+  expect_true(stan_pattern("k_trend = mu_k_trend + tau_k_trend * k_raw_trend;",
+                           pw, fixed = TRUE))
+  # Each series' changepoint effects are standard Laplace draws times
+  # its learned scale, which keeps the scale out of a funnel
+  expect_true(stan_pattern(
+    paste0("delta_trend = diag_post_multiply(delta_raw_trend, ",
+           "changepoint_scale_trend);"), pw, fixed = TRUE
   ))
   expect_true(stan_pattern(
-    stan_prior_line("ar1_pacf_trend",
-                      "normal(mu_ar1_pacf_trend, sigma_ar1_pacf_trend)"),
-    sc, fixed = TRUE
+    "target += double_exponential_lpdf(to_vector(delta_raw_trend) | 0, 1);",
+    pw, fixed = TRUE
   ))
-  # The population density is truncated to the bounds of each series'
-  # partial autocorrelation. Its normaliser moves with the
-  # hyperparameters, and leaving it out biases them.
+  # The changes on a learned scale take no prior of their own
+  expect_error(
+    stancode(mvgam_formula(y ~ 1, trend_formula = ~ PW(pooling = list(
+      changepoint = "shared"
+    ))), data = ar_step3_fixture(), validate = FALSE,
+    prior = prior(double_exponential(0, 0.1), class = delta_trend)),
+    "Each trend prior must match a parameter of the trend"
+  )
+
+  # Sampled loadings fix the factors' scale, which leaves none to pool
+  expect_error(ar_step3_stancode(~ RW(n_lv = 2, pooling = "hierarchical")),
+               "Pooling 'sigma' is not supported in a factor model")
+
+  car <- ar_step3_stancode(~ CAR(pooling = list(ar = "shared")))
+  # The shared damping keeps the strict bounds a real power needs
   expect_true(stan_pattern(
-    paste0("target += -N_lv_trend * log_diff_exp(normal_lcdf(1 | ",
-           "mu_ar1_pacf_trend, sigma_ar1_pacf_trend), normal_lcdf(-1 | ",
-           "mu_ar1_pacf_trend, sigma_ar1_pacf_trend));"),
+    "real<lower=0.001, upper=0.999> shared_ar1_trend;", car, fixed = TRUE
+  ))
+})
+
+test_that("a grouped trend pools within each level of gr", {
+  sc <- paste(unlist(stancode(
+    mvgam_formula(count ~ 1, trend_formula = ~ AR(gr = habitat,
+                                                  pooling = "hierarchical")),
+    data = setup_stan_test_data()$multivariate, family = poisson(),
+    validate = FALSE
+  )), collapse = "\n")
+  # Each group's scales pool within the group
+  expect_true(stan_pattern(
+    paste0("sigma_group_trend[g_idx] = exp(mu_sigma_group_trend[g_idx]",
+           " + tau_sigma_group_trend[g_idx] * sigma_group_raw_trend[g_idx]);"),
     sc, fixed = TRUE
   ))
-  # Pooling the partial autocorrelation keeps the derived
-  # coefficient stationary for every group.
-  expect_true(grepl("vector\\[N_lv_trend\\] ar1_trend;", sc))
+  # A coefficient pools over the group's member series
+  expect_true(stan_pattern(
+    paste0("ar1_trend[group_members_trend[g_idx]] = tanh(",
+           "mu_ar1_trend[g_idx] + tau_ar1_trend[g_idx] * ",
+           "ar1_raw_trend[group_members_trend[g_idx]]);"), sc, fixed = TRUE
+  ))
+  expect_true(stan_pattern("vector[N_groups_trend] mu_ar1_trend;", sc,
+                           fixed = TRUE))
 })
 
 test_that("make_stancode / make_standata dispatch on mvgam_formula without brms::", {

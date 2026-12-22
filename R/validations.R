@@ -1406,24 +1406,49 @@ enforce_factor_support_against_specs <- function(trend_specs) {
 }
 
 
-#' Refuse `cor = TRUE` on factors whose loadings are all sampled
+#' Refuse a factor scale or correlation the loadings already set
 #'
 #' The series shocks of a factor model have covariance
-#' \eqn{Z \Omega Z'}. With every loading sampled, any \eqn{\Omega}
-#' passes into the loadings, as \eqn{(Z L)(Z L)'}. The factors then take
-#' independent shocks. A `trend_map` that fixes loadings pins the
-#' factors and keeps an estimated \eqn{\Omega}. `RW()`, `AR()` and
-#' `LLT()` record an explicit `cor = TRUE` as `cor_requested`. `VAR()`
-#' and `ZMVN()` always correlate their series.
+#' \eqn{Z \Omega Z'}. With every loading sampled, any scale or
+#' \eqn{\Omega} passes into the loadings, as \eqn{(Z L)(Z L)'}. The
+#' factors then take independent shocks at unit scale. Neither an
+#' explicit `cor = TRUE` nor `pooling$sigma` has a scale or a
+#' correlation to act on. An `LLT()` gives its factors one slope scale,
+#' one season scale and one damping, which leaves nothing to pool. A
+#' `trend_map` that fixes loadings pins the
+#' factors and keeps both estimated. `RW()`, `AR()` and `LLT()` record
+#' an explicit `cor = TRUE` as `cor_requested`. `VAR()` and `ZMVN()`
+#' always correlate their series.
 #'
 #' @param trend_specs Normalised trend specifications, one spec or a
 #'   per-response list.
 #' @return `invisible(TRUE)`.
 #' @noRd
-refuse_factor_cor <- function(trend_specs) {
+refuse_fixed_factor_terms <- function(trend_specs) {
   checkmate::assert_list(trend_specs, null.ok = TRUE)
   spec <- trend_spec_head(trend_specs)
-  if (!isTRUE(spec$cor_requested) || !samples_factor_loadings(spec)) {
+  if (!samples_factor_loadings(spec)) {
+    return(invisible(TRUE))
+  }
+  fixed_map <- "A 'trend_map' that fixes the loadings can take it."
+  shared <- c("sigma", "slope", "season", "damping")
+  pooled <- shared[vapply(shared, function(component) {
+    !identical(pooling_mode(spec, component), "none")
+  }, logical(1L))]
+  if (length(pooled)) {
+    stop(insight::format_error(c(
+      paste0("Pooling '", pooled[1L], "' is not supported in a factor ",
+             "model."),
+      x = if (pooled[1L] == "sigma") {
+        "The loadings set the scale of unit-scale factors."
+      } else {
+        paste0("The factors take one value of '", pooled[1L], "'.")
+      },
+      i = paste0("Drop 'pooling$", pooled[1L], "'."),
+      i = fixed_map
+    )), call. = FALSE)
+  }
+  if (!isTRUE(spec$cor_requested)) {
     return(invisible(TRUE))
   }
   stop(insight::format_error(c(
@@ -1432,7 +1457,7 @@ refuse_factor_cor <- function(trend_specs) {
                "correlation among factors would trade off against them."),
     i = paste0("Drop 'cor'. 'residual_cor()' reports the correlation ",
                "the loadings imply."),
-    i = "A 'trend_map' that fixes the loadings can take 'cor = TRUE'."
+    i = fixed_map
   )), call. = FALSE)
 }
 
@@ -2800,7 +2825,7 @@ prepare_trend_specs <- function(trend_specs, loadings_prior, data, data2) {
   checkmate::assert_list(data2, null.ok = TRUE)
   specs <- normalise_trend_map_on_specs(trend_specs, data)
   enforce_factor_support_against_specs(specs)
-  refuse_factor_cor(specs)
+  refuse_fixed_factor_terms(specs)
   attach_loadings_prior_spec(specs, loadings_prior, data, data2)
 }
 

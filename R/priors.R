@@ -253,19 +253,18 @@ generate_trend_priors_from_monitor_params <- function(trend_obj) {
     monitor_params <- setdiff(monitor_params, "L_Omega_trend")
   }
 
-  # Under either sharing mode the per-series coefficient is derived
-  # from another sampled quantity. Under `"shared"` it is a broadcast
-  # scalar. Under `"hierarchical"` it comes from a population mean and
-  # scale. A prior row for the derived vector would promise an override
-  # the program discards. The editable rows are the parameters each
-  # mode samples. `generate_monitor_params()` keeps the coefficients,
-  # because mvgam withholds them from brms.
-  sharing <- ar_coef_sharing(trend_obj)
-  if (sharing %in% c("shared", "hierarchical")) {
-    monitor_params <- monitor_params[
-      !(is_ar_coefficient(monitor_params) | is_ar_partial(monitor_params))
-    ]
-  }
+  # A pooled parameter is derived from the values its mode samples: a
+  # shared value, or a population mean and scale. A prior row for it
+  # would promise an override the program discards. The editable rows
+  # are the parameters each mode samples. `generate_monitor_params()`
+  # keeps the pooled names, because mvgam withholds them from brms.
+  pooled <- paste0("shared_", monitor_params) %in% monitor_params |
+    paste0("mu_", monitor_params) %in% monitor_params
+  # Changepoint effects on a learned scale are standard Laplace draws
+  # times that scale. The scale's own rows set their prior.
+  learned_delta <- monitor_params == "delta_trend" &
+    "changepoint_scale_trend" %in% monitor_params
+  monitor_params <- monitor_params[!pooled & !learned_delta]
 
   if (length(monitor_params) == 0) {
     return(brms::empty_prior())
@@ -320,6 +319,13 @@ get_default_trend_parameter_prior <- function(param_name,
                                              trend_obj = NULL) {
   checkmate::assert_string(param_name)
   checkmate::assert_class(trend_obj, "mvgam_trend", null.ok = TRUE)
+
+  # A pooled parameter's hyperparameters and shared value take defaults
+  # derived from the parameter's own
+  pooled <- pooled_default_prior(param_name, trend_obj)
+  if (!is.null(pooled)) {
+    return(pooled)
+  }
 
   # `Z` takes one of three branches depending on the loadings prior.
   # Only the unstructured branch matches the shared default. The prior
@@ -509,18 +515,6 @@ get_parameter_type_default_prior <- function(param_name) {
     # partial autocorrelations inside it gives a stationary
     # coefficient vector.
     return(list(prior = "normal(0, 0.5)", lb = "-1", ub = "1"))
-  } else if (grepl("^mu_ar[0-9]+_pacf_trend$", param_name)) {
-    # Population mean for a pooled partial autocorrelation
-    return(list(prior = "normal(0, 0.5)", lb = "-1", ub = "1"))
-  } else if (grepl("^sigma_ar[0-9]+_pacf_trend$", param_name)) {
-    # Population scale for a pooled partial autocorrelation
-    return(list(prior = "exponential(2)", lb = "0", ub = ""))
-  } else if (grepl("^mu_ar[0-9]+_trend$", param_name)) {
-    # Population mean for hierarchical AR coefficient (lag-specific)
-    return(list(prior = "normal(0, 0.5)", lb = "-1", ub = "1"))
-  } else if (grepl("^sigma_ar[0-9]+_trend$", param_name)) {
-    # Population scale for hierarchical AR coefficient
-    return(list(prior = "exponential(2)", lb = "0", ub = ""))
   } else if (grepl("^[AD]omega_trend$", param_name)) {
     # VAR/VARMA hyperprior precisions (Aomega_trend, Domega_trend)
     return(list(prior = "", lb = "0", ub = ""))
@@ -597,6 +591,19 @@ zero_normal_prior <- function(scale) {
   if (scale == 1) "std_normal()" else paste0("normal(0, ", scale, ")")
 }
 
+#' A shock scale prior with a given median, as a prior string
+#'
+#' `gamma(2, rate)` with `rate = qgamma(0.5, 2) / median`. Its density
+#' rises linearly from zero.
+#'
+#' @param median Positive number
+#' @return Character string such as `"gamma(2, 33.56)"`
+#' @noRd
+median_gamma_prior <- function(median) {
+  checkmate::assert_number(median, lower = 0, finite = TRUE)
+  paste0("gamma(2, ", signif(stats::qgamma(0.5, 2) / median, 4), ")")
+}
+
 #' LLT priors scaled to the number of time points
 #'
 #' Each shock scale takes `gamma(2, rate)` with median `m`, where
@@ -658,9 +665,7 @@ get_llt_parameter_prior <- function(param_name, trend_obj) {
                              trend_prior_unit_of(trend_obj),
                              length(llt_season_frequencies(trend_obj)))
   shock_scale <- function(median) {
-    list(prior = paste0("gamma(2, ",
-                        signif(stats::qgamma(0.5, 2) / median, 4), ")"),
-         lb = "0", ub = "")
+    list(prior = median_gamma_prior(median), lb = "0", ub = "")
   }
   switch(
     param_name,
@@ -738,7 +743,9 @@ llt_prior_scales <- function(n_time, damped, unit_factors, spread = 1,
 #'   undamped `LLT()` initial slope.
 #' - `delta_trend ~ double_exponential(0, changepoint_scale / N)`
 #'   makes `changepoint_scale` the typical change in growth over the
-#'   series at one changepoint, as Prophet's time scaling does.
+#'   series at one changepoint, as Prophet's time scaling does. A
+#'   pooled `changepoint` learns that scale as `changepoint_scale_trend`,
+#'   whose prior has the same median.
 #' - `m_trend ~ normal((N + 1) / 2, N / 2)` centres the logistic
 #'   inflection on the middle of the series.
 #'
@@ -754,7 +761,8 @@ llt_prior_scales <- function(n_time, damped, unit_factors, spread = 1,
 get_pw_parameter_prior <- function(param_name, trend_obj) {
   checkmate::assert_string(param_name)
   checkmate::assert_class(trend_obj, "mvgam_trend")
-  if (!param_name %in% c("k_trend", "delta_trend", "m_trend")) {
+  if (!param_name %in% c("k_trend", "delta_trend", "m_trend",
+                         "changepoint_scale_trend")) {
     return(NULL)
   }
   n_time <- trend_obj$dimensions$n_time
@@ -770,9 +778,12 @@ get_pw_parameter_prior <- function(param_name, trend_obj) {
     param_name,
     k_trend = zero_normal_prior(scales$rate),
     delta_trend = paste0("double_exponential(0, ", scales$changepoint, ")"),
-    m_trend = paste0("normal(", (n_time + 1) / 2, ", ", n_time / 2, ")")
+    m_trend = paste0("normal(", (n_time + 1) / 2, ", ", n_time / 2, ")"),
+    changepoint_scale_trend = median_gamma_prior(scales$changepoint)
   )
-  list(prior = prior, lb = "", ub = "")
+  list(prior = prior,
+       lb = if (param_name == "changepoint_scale_trend") "0" else "",
+       ub = "")
 }
 
 #' The scales of the default PW growth priors, per step

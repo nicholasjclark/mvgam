@@ -1192,13 +1192,13 @@ hidden_par_pattern <- function(pars) {
   if (partial_map) {
     patterns <- c(patterns, "^Z_free_vec\\[")
   }
-  # `coef_sharing = "shared"` samples one coefficient per lag and
-  # broadcasts it across the series. The per-series copies repeat the
-  # sampled value. The sampled name stays visible. The copies stay
-  # reachable by name.
-  shared <- grep("^shared_ar[0-9]+(_pacf)?_trend\\[", pars, value = TRUE)
+  # A parameter pooled as `"shared"` samples one value per pool and
+  # copies it to the pool's series. The copies repeat the sampled
+  # value. The sampled name stays visible. The copies stay reachable
+  # by name.
+  shared <- grep("^shared_[A-Za-z0-9_]+_trend(\\[|$)", pars, value = TRUE)
   if (length(shared) > 0L) {
-    stems <- unique(sub("^shared_(.*)\\[.*$", "\\1", shared))
+    stems <- unique(sub("^shared_([A-Za-z0-9_]+_trend).*$", "\\1", shared))
     patterns <- c(patterns, paste0("^", stems, "\\["))
   }
   if (length(patterns) == 0L) return(NULL)

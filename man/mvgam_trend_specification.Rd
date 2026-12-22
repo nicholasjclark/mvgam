@@ -34,8 +34,8 @@ lags by position. Fitting it requires evenly spaced times.
 \item{n_lv}{The number of latent factors, or \code{NULL} for none.}
 \item{trend_map}{The loadings as supplied to the constructor.}
 \item{p}{The autoregressive lags of \code{\link[=AR]{AR()}} and \code{\link[=VAR]{VAR()}}.}
-\item{coef_sharing}{How \code{\link[=AR]{AR()}} shares its coefficients across
-series.}
+\item{pooling}{How each pooled parameter varies across series,
+as given to \code{pooling}.}
 \item{df}{The degrees of freedom of the innovations: \code{Inf} for
 Gaussian, \code{NA} to estimate them.}
 \item{growth, n_changepoints, changepoint_range,

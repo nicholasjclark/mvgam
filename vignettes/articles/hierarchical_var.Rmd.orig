@@ -15,7 +15,8 @@ knitr::opts_chunk$set(
   comment = "#>",
   message = FALSE,
   warning = FALSE,
-  fig.path = "figures/hierarchical_var-"
+  fig.path = "figures/hierarchical_var-",
+  cache.path = "cache/hierarchical_var-"
 )
 ```
 
@@ -210,7 +211,7 @@ names the factor whose levels each get a VAR, here the economies.
 group, here the outcomes. `cor = TRUE` estimates the correlations of
 the shocks:
 
-```{r fit}
+```{r fit, cache = TRUE}
 fit <- mvgam(
   formula = y ~ -1,
   trend_formula = ~ VAR(p = 1, gr = country, subgr = outcome, cor = TRUE),
@@ -316,6 +317,98 @@ years of
 shocks move each deviation little from the identity its LKJ(10) prior
 favours. The fifth of each economy's correlation that the deviation
 contributes pulls that correlation towards zero.
+
+## Pooled scales of the shocks
+
+The fit above gives each economy's three shock SDs independent priors.
+`pooling = list(sigma = "hierarchical")` instead draws the three log
+SDs of each economy from a normal with that economy's own mean and SD.
+Standardising the outcomes put all three on one scale. Within an
+economy, the three SDs are then exchangeable.
+
+```{r fit-pooled, cache = TRUE}
+fit_pooled <- mvgam(
+  formula = y ~ -1,
+  trend_formula = ~ VAR(p = 1, gr = country, subgr = outcome, cor = TRUE,
+                        pooling = list(sigma = "hierarchical")),
+  family = gaussian(),
+  data = growth,
+  prior = c(
+    prior(inv_gamma(20, 3), class = sigma),
+    prior(lkj_corr_cholesky(10), class = L_deviation_group_trend),
+    prior(beta(2, 2), class = alpha_cor_trend)
+  ),
+  chains = 4,
+  iter = 2000,
+  warmup = 1000,
+  control = list(adapt_delta = 0.95),
+  seed = 2016,
+  silent = 2
+)
+```
+
+Each economy's median shock SD is `exp(mu_sigma_group_trend)`.
+`tau_sigma_group_trend` is the spread of its three log SDs about that
+median:
+
+```{r pooled-scales}
+pool <- as_draws_rvars(fit_pooled)
+data.frame(
+  economy = levels(growth$country),
+  median_sd = round(exp(pool$mu_sigma_group_trend), 2),
+  spread = round(pool$tau_sigma_group_trend, 2)
+)
+```
+
+```{r pooled-numbers, include = FALSE}
+# The spread of each economy's three log shock SDs, from their
+# posterior medians, averaged over the economies
+log_spread <- function(f) {
+  s <- posterior::summarise_draws(
+    as_draws_matrix(f, variable = "sigma_group_trend", regex = TRUE),
+    "median"
+  )
+  g <- as.integer(sub("^sigma_group_trend\\[([0-9]+),.*$", "\\1",
+                      s$variable))
+  mean(tapply(log(s$median), g, stats::sd))
+}
+fe_shrink <- sprintf("%.0f%%", 100 * (1 - log_spread(fit_pooled) /
+                                       log_spread(fit)))
+```
+
+Pooling narrows the spread of each economy's three log SDs by
+`r fe_shrink` on average. To see whether that changes the forecasts,
+both models are refitted to the years up to 2018. Each then forecasts
+2019:
+
+```{r fit-holdout, cache = TRUE}
+train <- growth[growth$year < 2019, ]
+test <- growth[growth$year == 2019, ]
+fc_indep <- forecast(update(fit, newdata = train), newdata = test)
+fc_pooled <- forecast(update(fit_pooled, newdata = train), newdata = test)
+```
+
+`compare_scores()` scores each of the 24 forecasts by its continuous
+ranked probability score (CRPS), lower being better. Its table ranks
+the models by the CRPS summed over the 24 series:
+
+```{r holdout-scores}
+scores <- compare_scores(Independent = fc_indep, Pooled = fc_pooled)
+scores
+```
+
+```{r holdout-numbers, include = FALSE}
+wide <- summary(scores)
+fe_better <- sum(wide$Pooled < wide$Independent)
+fe_gap <- sprintf("%.2f", abs(sum(wide$Pooled) - sum(wide$Independent)))
+```
+
+The pooled model's forecast scores better for `r fe_better` of the 24
+series. The two totals differ by `r fe_gap`. Over one held-out year,
+the two models forecast about equally well.
+
+`get_prior(fit_pooled)` lists the priors of `mu_sigma_group_trend` and
+`tau_sigma_group_trend`, which `prior()` sets like any other.
 
 ## Transition matrices
 

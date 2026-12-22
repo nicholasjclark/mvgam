@@ -1211,7 +1211,8 @@ trend_glossary <- function(obj) {
   defs <- c(
     defs,
     innovation_glossary(obj),
-    trend_method(tt, trend_method_templates[["glossary"]])(obj)
+    trend_method(tt, trend_method_templates[["glossary"]])(obj),
+    pooled_glossary(obj)
   )
   gr <- trend_grouping_var(obj)
   if (is.null(gr)) return(defs)
@@ -1227,6 +1228,36 @@ trend_glossary <- function(obj) {
     ),
     gloss(sym[["sigma_group_trend"]], "innovation SDs within ",
           "each level of $", gr, "$")
+  )
+}
+
+#' The glossary entries for a trend's pooled parameters
+#'
+#' A shared value holds one parameter for every series, or for every
+#' series within a level of `gr`. A population mean and SD describe the
+#' series' values on the scale `pooled_relation_rows()` writes.
+#'
+#' @param obj Fitted `mvgam` object
+#' @return Character vector of Markdown glossary lines
+#' @noRd
+pooled_glossary <- function(obj) {
+  sym <- trend_symbols(obj)
+  gr <- trend_grouping_var(obj)
+  across <- paste0(axis_nouns(obj)$series,
+                   if (!is.null(gr)) paste0(" within level $", gr, "$"))
+  classes <- unique(obj$prior$class)
+  shared <- intersect(grep("^shared_", classes, value = TRUE), names(sym))
+  mus <- intersect(grep("^mu_", classes, value = TRUE), names(sym))
+  c(
+    vapply(shared, function(cls) {
+      gloss(sym[[cls]], "one value for every ", across)
+    }, character(1L), USE.NAMES = FALSE),
+    vapply(mus, function(cls) {
+      name <- sub("^mu_", "", cls)
+      paste0("- $", sym[[cls]], "$, $", sym[[paste0("tau_", name)]],
+             "$: mean and SD of $", pooled_link_text(obj, name, sym[[name]]),
+             "$ across ", across)
+    }, character(1L), USE.NAMES = FALSE)
   )
 }
 
@@ -1311,8 +1342,21 @@ trend_has_ma <- function(obj) {
 ma_glossary <- function(obj) {
   if (!trend_has_ma(obj)) return(character(0L))
   gloss(
-    lag_symbol("\\theta", "l", trend_process_index(obj)),
+    lag_symbol("\\theta", "l", lag_family_index(obj, "^theta[0-9]+_trend$")),
     "moving-average coefficient at lag $l$")
+}
+
+#' The process index a family of lag coefficients carries
+#'
+#' @param obj An `mvgam` object
+#' @param pattern Regular expression matching the family's Stan names
+#' @return `trend_process_index()`, or `NULL` when the family takes one
+#'   value for every series
+#' @noRd
+lag_family_index <- function(obj, pattern) {
+  if (!any(grepl(pattern, single_value_trend_classes(obj)))) {
+    trend_process_index(obj)
+  }
 }
 
 #' The glossary entries of a random walk: its moving-average part
@@ -1385,23 +1429,15 @@ glossary_car <- function(obj) {
 #' @noRd
 glossary_ar <- function(obj) {
   classes <- obj$prior$class
-  idx <- ar_coef_index(obj)
+  idx <- lag_family_index(obj, "^ar[0-9]+(_pacf)?_trend$")
   phi <- lag_symbol("\\phi", "l", idx)
-  of <- if (ar_coefs_shared(obj)) " shared by every series" else ""
-  out <- gloss(phi, "autoregressive coefficient at lag $l$", of)
+  out <- gloss(phi, "autoregressive coefficient at lag $l$")
   pacf <- any(grepl("_pacf_trend$", classes))
   if (pacf) {
     out <- c(out, gloss(
       lag_symbol("\\psi", "l", idx), "partial autocorrelation ",
       "at lag $l$, which fixes the coefficients $", phi, "$ inside the ",
       "stationary region"
-    ))
-  }
-  if (any(startsWith(classes, "mu_ar"))) {
-    base <- if (pacf) "\\psi" else "\\phi"
-    out <- c(out, paste0(
-      "- $\\mu^{(", base, ")}_{l}$, $\\sigma^{(", base, ")}_{l}$: mean ",
-      "and SD of the lag-$l$ coefficients across series"
     ))
   }
   c(out, ma_glossary(obj))
@@ -3525,6 +3561,19 @@ innovation_form <- function(obj, is_vector) {
   if (is_vector) "diag" else "scalar"
 }
 
+#' Whether a fit samples a trend parameter, under any pooling
+#'
+#' A pooled parameter is derived from its shared value or from its
+#' population mean, which the prior table holds in its place.
+#'
+#' @param obj An `mvgam` object
+#' @param name The parameter's Stan name, such as `"sigma_trend"`
+#' @return Logical scalar
+#' @noRd
+trend_par_sampled <- function(obj, name) {
+  any(c(name, paste0(c("shared_", "mu_"), name)) %in% obj$prior$class)
+}
+
 #' Whether the trend samples an innovation correlation
 #'
 #' The stored prior table holds the correlation's prior exactly when
@@ -3537,13 +3586,12 @@ trend_samples_cor <- function(obj) {
 
 #' The innovation scale the model samples, derives or fixes
 #'
-#' The stored prior table holds `sigma_trend` exactly when the model
-#' samples it. A grouped trend samples one scale vector per group.
-#' Sampled loadings fix the factors' scale at 1.
+#' A grouped trend samples one scale vector per group. Sampled loadings
+#' fix the factors' scale at 1.
 #'
 #' @noRd
 innovation_sd <- function(obj, vector = FALSE) {
-  if ("sigma_trend" %in% obj$prior$class) {
+  if (trend_par_sampled(obj, "sigma_trend")) {
     sym <- trend_symbols(obj)
     # A vector of innovations has one SD per process.
     if (vector && !is.null(trend_process_index(obj))) {
@@ -3558,7 +3606,7 @@ innovation_sd <- function(obj, vector = FALSE) {
     }
     return(sym[["sigma_trend"]])
   }
-  if ("sigma_group_trend" %in% obj$prior$class) {
+  if (trend_par_sampled(obj, "sigma_group_trend")) {
     return(trend_symbols(obj)[["sigma_group_trend"]])
   }
   "1"
@@ -3640,31 +3688,54 @@ hierarchical_cor_rows <- function(obj, sd) {
 #' Symbols for the trend parameters whose notation depends on the model
 #'
 #' The equations, the glossary and the priors section each take these
-#' parameters' symbols from here.
+#' parameters' symbols from here. A parameter with one value for every
+#' series carries no process index. A pooled parameter's companions take
+#' their symbols from `pooled_trend_symbols()`.
 #'
 #' @param obj An `mvgam` object.
 #' @return Named character vector keyed by prior class.
 #' @noRd
 trend_symbols <- function(obj) {
+  bare <- trend_base_symbols(obj, NULL)
+  sym <- trend_base_symbols(obj, trend_process_index(obj))
+  one <- intersect(single_value_trend_classes(obj), names(sym))
+  sym[one] <- bare[one]
+  c(sym, pooled_trend_symbols(obj, bare))
+}
+
+#' The trend parameters sampled as one value for every series
+#'
+#' Shared within the levels of `gr`, a parameter varies by level and
+#' keeps the process index.
+#'
+#' @param obj An `mvgam` object.
+#' @return Character vector of the parameters' Stan names.
+#' @noRd
+single_value_trend_classes <- function(obj) {
+  if (!is.null(trend_grouping_var(obj))) return(character(0L))
+  shared <- grep("^shared_", unique(obj$prior$class), value = TRUE)
+  sub("^shared_", "", shared)
+}
+
+#' Symbols for a trend's own parameters at one process index
+#'
+#' @param obj An `mvgam` object.
+#' @param idx The process index from `trend_process_index()`, or `NULL`
+#'   for the symbols without one.
+#' @return Named character vector keyed by prior class.
+#' @noRd
+trend_base_symbols <- function(obj, idx) {
   gr <- trend_grouping_var(obj) %||% "g"
   tt <- obj$trend_metadata$trend_type %||% ""
   lags <- obj$trend_metadata$ar_lags %||% 1L
   ma_lags <- obj$trend_metadata$ma_lags %||% integer(0L)
-  idx <- trend_process_index(obj)
-  # Each lag's coefficient takes the process index. Its shared form
-  # drops the index. A hierarchical fit adds a mean and an SD per lag.
+  # Each lag's coefficient takes the process index
   lag_family <- function(base, suffix) {
     if (length(lags) == 0L) return(character(0L))
-    nm <- paste0("ar", lags, suffix, "_trend")
-    c(
-      stats::setNames(lag_symbol(base, lags, idx), nm),
-      stats::setNames(lag_symbol(base, lags), paste0("shared_", nm)),
-      stats::setNames(paste0("\\mu^{(", base, ")}_{", lags, "}"),
-                      paste0("mu_", nm)),
-      stats::setNames(paste0("\\sigma^{(", base, ")}_{", lags, "}"),
-                      paste0("sigma_", nm))
-    )
+    stats::setNames(lag_symbol(base, lags, idx),
+                    paste0("ar", lags, suffix, "_trend"))
   }
+  at <- function(sym) if (is.null(idx)) sym else paste0(sym, "_", idx)
   c(
     sigma_group_trend = paste0("\\boldsymbol{\\sigma}_{\\eta,", gr, "}"),
     alpha_cor_trend = "\\alpha_{\\mathrm{cor}}",
@@ -3688,7 +3759,90 @@ trend_symbols <- function(obj) {
     if (length(ma_lags) > 0L) {
       stats::setNames(lag_symbol("\\theta", ma_lags, idx),
                       paste0("theta", ma_lags, "_trend"))
+    },
+    if (identical(tt, "PW")) {
+      c(k_trend = at("k"), m_trend = at("m"),
+        delta_trend = at("\\boldsymbol{\\delta}"),
+        changepoint_scale_trend = at("\\lambda"))
     }
+  )
+}
+
+#' Symbols for the companions of a trend's pooled parameters
+#'
+#' A shared value takes its parameter's symbol without the process
+#' index. A population mean and SD take `\\mu` and `\\tau` over that
+#' symbol. Pooled within the levels of `gr`, each carries the level.
+#' `sigma_group_trend` carries the level in its own symbol.
+#'
+#' @param obj An `mvgam` object.
+#' @param bare The parameters' symbols without a process index, from
+#'   `trend_base_symbols()`.
+#' @return Named character vector keyed by prior class.
+#' @noRd
+pooled_trend_symbols <- function(obj, bare) {
+  gr <- trend_grouping_var(obj)
+  hits <- regmatches(obj$prior$class, regexec(
+    "^(mu|tau|shared)_([A-Za-z0-9_]+_trend)$", obj$prior$class
+  ))
+  out <- character(0L)
+  for (m in hits) {
+    if (length(m) < 3L || !m[3L] %in% names(bare)) next
+    sym <- bare[[m[3L]]]
+    level <- if (!is.null(gr) && m[3L] != "sigma_group_trend") {
+      paste0("_{", gr, "}")
+    } else {
+      ""
+    }
+    out[[m[1L]]] <- switch(
+      m[2L],
+      shared = if (nzchar(level)) paste0(sym, "^{(", gr, ")}") else sym,
+      mu = paste0("\\mu^{(", sym, ")}", level),
+      tau = paste0("\\tau^{(", sym, ")}", level)
+    )
+  }
+  out
+}
+
+#' The relation of each hierarchically pooled trend parameter
+#'
+#' Each series' value lies on the scale `pooled_support()` links it
+#' to, normal about the population mean with the population SD.
+#'
+#' @param obj An `mvgam` object.
+#' @param symbols The model's `trend_symbols()`.
+#' @return A list of `align_block()` rows, possibly empty.
+#' @noRd
+pooled_relation_rows <- function(obj, symbols) {
+  mus <- grep("^mu_[A-Za-z0-9_]+_trend$", obj$prior$class, value = TRUE)
+  lapply(intersect(unique(mus), names(symbols)), function(mu) {
+    name <- sub("^mu_", "", mu)
+    list(lhs = pooled_link_text(obj, name, symbols[[name]]), op = "\\sim",
+         rhs = paste0("\\text{Normal}(", symbols[[mu]], ", ",
+                      symbols[[paste0("tau_", name)]], ")"))
+  })
+}
+
+#' A pooled parameter on the scale its population is normal on
+#'
+#' @param obj An `mvgam` object.
+#' @param name The parameter's Stan name, such as `"sigma_trend"`.
+#' @param sym Its LaTeX symbol.
+#' @return Character LaTeX expression, such as `\\log \\sigma_i`.
+#' @noRd
+pooled_link_text <- function(obj, name, sym) {
+  base <- pooled_base(name, obj$trend_metadata$trend_type)
+  switch(
+    base$support,
+    positive = paste0("\\log ", sym),
+    signed = paste0("\\operatorname{atanh} ", sym),
+    interval = {
+      b <- base$bounds
+      paste0("\\operatorname{logit} ", if (identical(b, c(0, 1))) sym else {
+        paste0("\\frac{", sym, " - ", b[1L], "}{", diff(b), "}")
+      })
+    },
+    real = sym
   )
 }
 
@@ -3741,36 +3895,6 @@ trend_process_index <- function(obj) {
 lag_symbol <- function(base, lag, idx = NULL) {
   if (length(lag) == 0L) return(character(0L))
   paste0(base, "_{", if (!is.null(idx)) paste0(idx, ","), lag, "}")
-}
-
-#' Whether every process shares the autoregressive coefficients
-#'
-#' @param obj An `mvgam` object
-#' @return Logical scalar
-#' @noRd
-ar_coefs_shared <- function(obj) {
-  any(startsWith(obj$prior$class, "shared_ar"))
-}
-
-#' The index an autoregressive coefficient carries
-#'
-#' A shared coefficient is one value for every process and carries no
-#' process index.
-#'
-#' @param obj An `mvgam` object
-#' @return `trend_process_index()`, or `NULL` for shared coefficients
-#' @noRd
-ar_coef_index <- function(obj) {
-  if (!ar_coefs_shared(obj)) trend_process_index(obj)
-}
-
-#' The autoregressive coefficient symbols the dynamics are written with
-#'
-#' @param obj An `mvgam` object
-#' @return Character LaTeX symbols, one per lag
-#' @noRd
-ar_coef_symbols <- function(obj) {
-  lag_symbol("\\phi", obj$trend_metadata$ar_lags %||% 1L, ar_coef_index(obj))
 }
 
 #' The moving-average terms of a trend's dynamics
@@ -3835,7 +3959,8 @@ render_latent_rw <- function(obj) {
 render_latent_ar <- function(obj) {
   lags <- obj$trend_metadata$ar_lags %||% 1L
   rhs <- paste(c(
-    paste0(ar_coef_symbols(obj), " ", trend_eta(obj, lag = lags)),
+    paste0(trend_symbols(obj)[paste0("ar", lags, "_trend")], " ",
+           trend_eta(obj, lag = lags)),
     trend_eps(obj), ma_terms(obj)
   ), collapse = " + ")
   c(
@@ -3908,7 +4033,7 @@ llt_slope <- function(obj, lag = 0L) {
 render_latent_llt <- function(obj) {
   sym <- trend_symbols(obj)
   zeta <- trend_state_symbol(obj, "\\epsilon^{(\\beta)}")
-  damping <- if ("ar1_slope_trend" %in% obj$prior$class) {
+  damping <- if (trend_par_sampled(obj, "ar1_slope_trend")) {
     paste0(sym[["ar1_slope_trend"]], " ")
   } else {
     ""
@@ -4031,7 +4156,7 @@ glossary_llt <- function(obj) {
             ", which take the correlation of the level shocks"
           })
   )
-  if ("ar1_slope_trend" %in% obj$prior$class) {
+  if (trend_par_sampled(obj, "ar1_slope_trend")) {
     out <- c(out, gloss(sym[["ar1_slope_trend"]], "slope damping"))
   }
   out <- c(out, gloss(sym[["init_slope_trend"]], "initial slope, estimated"))
@@ -4089,19 +4214,30 @@ render_latent_zmvn <- function(obj) {
 #' @return List of statements
 #' @noRd
 render_latent_pw <- function(obj) {
-  slope <- "k_i + \\mathbf{a}(t)^\\top \\boldsymbol{\\delta}_i"
+  sym <- trend_symbols(obj)
+  delta <- sym[["delta_trend"]]
+  slope <- paste0(sym[["k_trend"]], " + \\mathbf{a}(t)^\\top ", delta)
   rhs <- if (pw_is_logistic(obj$trend_metadata)) {
     paste0(
-      "C_{i,t} \\, \\text{logit}^{-1}\\!\\left((", slope, ") (t - m_i - ",
+      "C_{i,t} \\, \\text{logit}^{-1}\\!\\left((", slope, ") (t - ",
+      sym[["m_trend"]], " - ",
       "\\mathbf{a}(t)^\\top \\boldsymbol{\\gamma}_i)\\right)"
     )
   } else {
     paste0(
       "(", slope, ") t - \\mathbf{a}(t)^\\top ",
-      "(\\mathbf{s} \\odot \\boldsymbol{\\delta}_i)"
+      "(\\mathbf{s} \\odot ", delta, ")"
     )
   }
-  list(list(lhs = "\\eta_{i,t}", op = "=", rhs = rhs))
+  c(
+    list(list(lhs = "\\eta_{i,t}", op = "=", rhs = rhs)),
+    # A learned scale makes the changes' prior part of the model
+    if (trend_par_sampled(obj, "changepoint_scale_trend")) {
+      list(list(lhs = delta, op = "\\sim", rhs = paste0(
+        "\\text{Laplace}(0, ", sym[["changepoint_scale_trend"]], ")"
+      )))
+    }
+  )
 }
 
 #' The glossary entries for a PW trend's growth
@@ -4110,17 +4246,23 @@ render_latent_pw <- function(obj) {
 #' @return Character vector of Markdown bullets
 #' @noRd
 glossary_pw <- function(obj) {
+  sym <- trend_symbols(obj)
   out <- c(
-    gloss("k_i", "base growth rate of series $i$"),
+    gloss(sym[["k_trend"]], "base growth rate"),
     gloss(
-      "\\boldsymbol{\\delta}_i", "changes in growth rate at the ",
+      sym[["delta_trend"]], "changes in growth rate at the ",
       "changepoints $\\mathbf{s}$, and $\\mathbf{a}(t)$ flags the ",
       "changepoints reached by time $t$"
-    )
+    ),
+    if (trend_par_sampled(obj, "changepoint_scale_trend")) {
+      gloss(sym[["changepoint_scale_trend"]], "scale of the changes in ",
+            "growth rate, learned")
+    }
   )
   if (!pw_is_logistic(obj$trend_metadata)) return(out)
   c(out,
-    gloss("m_i", "offset that places the logistic curve along time"),
+    gloss(sym[["m_trend"]], "offset that places the logistic curve along ",
+          "time"),
     gloss(
       "C_{i,t}", "carrying capacity, and $\\boldsymbol{\\gamma}_i$ ",
       "the offset adjustments that keep the curve continuous"
@@ -4306,7 +4448,8 @@ render_priors_section <- function(obj) {
   rows <- c(
     prior_align_rows(obj, prior[!on_trend & !sub, , drop = FALSE], symbols),
     unlist(lapply(views, function(v) prior_align_rows(v, v$prior, symbols)),
-           recursive = FALSE)
+           recursive = FALSE),
+    pooled_relation_rows(obj, symbols)
   )
   if (length(rows) == 0L) {
     return("## Priors\n\n(all parameters are improper flat)")
@@ -4978,9 +5121,6 @@ format_parameter_symbol_base <- function(row) {
     if (identical(cls, "Intercept_trend")) return("\\alpha^{(\\eta)}")
     if (identical(cls, "phi_trend"))   return("\\phi_\\eta")
     if (identical(cls, "L_Omega_trend")) return("\\boldsymbol{\\Omega}")
-    pw <- c(k_trend = "k_i", m_trend = "m_i",
-            delta_trend = "\\boldsymbol{\\delta}_i")
-    if (cls %in% names(pw)) return(pw[[cls]])
     # The VAR and VARMA hyperpriors: means and precisions of the
     # entries of the unconstrained coefficient matrices.
     hyper <- c(Amu_trend = "\\mu^{(A)}", Aomega_trend = "\\omega^{(A)}",

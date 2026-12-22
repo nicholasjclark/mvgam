@@ -16,7 +16,8 @@ LLT(
   df = Inf,
   season = NULL,
   harmonics = NULL,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 }
 \arguments{
@@ -173,6 +174,14 @@ the most each period allows, up to 10.}
 recover the innovations from the states? Default \code{FALSE}. The model
 and its posterior are unchanged. Only the geometry the sampler
 explores differs. See \emph{Centred states} below.}
+
+\item{pooling}{How each per-series parameter varies across the latent
+series: \code{"none"} (the default), \code{"shared"} or \code{"hierarchical"}. One
+string sets every parameter the trend holds, as in
+\code{AR(pooling = "hierarchical")}. A named list sets each component,
+as in \code{AR(pooling = list(sigma = "hierarchical", ar = "shared"))}.
+The section on pooling across series lists the components of each
+constructor.}
 }
 \value{
 An object of class \code{mvgam_trend}.

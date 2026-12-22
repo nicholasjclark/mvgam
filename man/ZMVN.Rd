@@ -13,7 +13,8 @@ ZMVN(
   cor = TRUE,
   trend_map = NULL,
   df = Inf,
-  centred = FALSE
+  centred = FALSE,
+  pooling = NULL
 )
 }
 \arguments{
@@ -131,6 +132,14 @@ innovations. Neither takes \code{df}.}
 recover the innovations from the states? Default \code{FALSE}. The model
 and its posterior are unchanged. Only the geometry the sampler
 explores differs. See \emph{Centred states} below.}
+
+\item{pooling}{How each per-series parameter varies across the latent
+series: \code{"none"} (the default), \code{"shared"} or \code{"hierarchical"}. One
+string sets every parameter the trend holds, as in
+\code{AR(pooling = "hierarchical")}. A named list sets each component,
+as in \code{AR(pooling = list(sigma = "hierarchical", ar = "shared"))}.
+The section on pooling across series lists the components of each
+constructor.}
 }
 \value{
 An object of class \code{mvgam_trend}.
@@ -159,8 +168,9 @@ Factors are numbered by the variance they explain, largest
 first.
 \item \code{RW()}, \code{VAR()} and \code{ZMVN()} factors
 without a moving-average term are unchanged by rotation. So are
-\code{AR()} factors with \code{coef_sharing = "shared"} and no
-moving-average term.
+\code{AR()} factors whose coefficients are shared, through
+\code{pooling = list(ar = "shared")}. A shared moving-average
+term keeps \code{RW()} and \code{AR()} factors unchanged too.
 Following Heaps & Jermyn (2024), generated quantities rotate each
 draw to lower-triangular loadings \code{Z_tilde} with a non-negative
 diagonal. The factor paths rotate to \code{lv_trend_tilde}. A VAR

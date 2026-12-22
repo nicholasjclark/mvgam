@@ -937,19 +937,6 @@ ar_coef_stem <- function(ar_lags) {
   if (ar_lags_stationary(ar_lags)) "_pacf" else ""
 }
 
-#' The scalars an `AR()` samples per lag under `coef_sharing = "shared"`
-#'
-#' The `_trend` suffix places the name on the trend side for
-#' `is_trend_parameter()`. The prefix matches `mu_ar{lag}_trend` and
-#' `sigma_ar{lag}_trend`, the hyperparameters of the hierarchical mode.
-#'
-#' @param ar_lags Active AR lags
-#' @return Character vector
-#' @noRd
-ar_shared_coef_names <- function(ar_lags) {
-  paste0("shared_ar", ar_lags, ar_coef_stem(ar_lags), "_trend")
-}
-
 #' Every AR coefficient parameter mvgam owns for a lag set
 #'
 #' `generate_monitor_params()` returns it to the prior table and to the
@@ -959,24 +946,12 @@ ar_shared_coef_names <- function(ar_lags) {
 #' the rows a user can edit.
 #'
 #' @param ar_lags Active AR lags
-#' @param coef_sharing "none", "shared" or "hierarchical"
+#' @param mode One of `TREND_POOLING_MODES`
 #' @return Character vector
 #' @noRd
-ar_monitor_coef_names <- function(ar_lags, coef_sharing = "none") {
-  checkmate::assert_choice(coef_sharing,
-                           c("none", "shared", "hierarchical"))
-  stem <- ar_coef_stem(ar_lags)
-  coefs <- paste0("ar", ar_lags, stem, "_trend")
-  switch(
-    coef_sharing,
-    none = coefs,
-    shared = c(ar_shared_coef_names(ar_lags), coefs),
-    hierarchical = c(
-      coefs,
-      paste0("mu_ar", ar_lags, stem, "_trend"),
-      paste0("sigma_ar", ar_lags, stem, "_trend")
-    )
-  )
+ar_monitor_coef_names <- function(ar_lags, mode = "none") {
+  pooled_monitor_names(paste0("ar", ar_lags, ar_coef_stem(ar_lags), "_trend"),
+                       mode)
 }
 
 #' The active MA lags of a parsed trend constructor
