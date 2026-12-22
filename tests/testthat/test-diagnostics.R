@@ -210,8 +210,11 @@ test_that("trend_effects reports the trend formula's coefficients", {
 
 test_that("rhat and neff_ratio follow posterior and brms", {
   stub <- make_mvgam_stub()
-  # One entry per parameter, leaving out `lp__` and `lprior`
-  expect_length(rhat(stub), 16L)
+  # One entry per parameter, leaving out `lp__` and `lprior` and a
+  # parameter fixed in every draw
+  stub$fit[, , "phi"] <- 0
+  expect_false("phi" %in% names(rhat(stub)))
+  expect_length(neff_ratio(stub), 15L)
   sigma <- posterior::extract_variable_matrix(stub$fit, "sigma")
   expect_equal(rhat(stub, pars = c("b_Intercept", "sigma"))[["sigma"]],
                posterior::rhat(sigma))
@@ -459,7 +462,7 @@ test_that("lift keeps every latent state out of the prior table", {
   # `MVGAM_STATE_PARAMS` is excluded.
   sc <- paste(
     "model {",
-    paste0("  ", mvgam:::MVGAM_STATE_PARAMS, " ~ normal(0, 1);",
+    paste0("  ", mvgam:::MVGAM_STATE_PARAMS, " ~ std_normal();",
            collapse = "\n"),
     "}",
     sep = "\n"

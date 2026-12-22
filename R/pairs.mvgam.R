@@ -8,10 +8,10 @@
 #'
 #' Without `variable`, the plot shows the parameters
 #' [mcmc_plot.mvgam()] shows: the population coefficients, the family
-#' parameters, the variance components and the trend's dynamics and
-#' loadings. The per-basis smooth coefficients (`s_*`) and the
-#' group-level deviations (`r_*`) run to hundreds on a spline or
-#' hierarchical fit. They are drawn when `variable` names them.
+#' parameters, the variance components and the trend's dynamics. The
+#' per-basis smooth coefficients (`s_*`), the group-level deviations
+#' (`r_*`) and the factor loadings grow with the basis, the levels or
+#' the series. They are drawn when `variable` names them.
 #'
 #' @param x A fitted `mvgam` or `jsdgam` object
 #' @inheritParams mcmc_plot.mvgam

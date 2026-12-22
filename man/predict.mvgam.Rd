@@ -162,11 +162,16 @@ history:
 \item \code{nmix()}: the latent abundance \code{N} given the observed
 visit counts (Royle 2004).
 \item \code{occ()}: the occupancy probability \code{P(z = 1 | y_g)}.
+\item \code{distsamp()}: the latent abundance \code{N} in the strip
+given the band counts of every visit.
 }
 \code{incl_autocor = TRUE} takes the state from the fitted latent
 trend, which a joint model shares across species.
 \item \code{"detection"}: for \code{nmix()} and \code{occ()}, the per-visit
-detection probability \eqn{p_{g,j}} on the response scale.
+detection probability \eqn{p_{g,j}} on the response scale. For
+\code{distsamp()}, the probability of recording an individual in the
+strip on the row's visit: the band probabilities summed over the
+visit, times availability.
 }
 }
 \section{Which prediction function?}{

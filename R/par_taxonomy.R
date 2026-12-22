@@ -628,8 +628,9 @@ MVGAM_PAR_BOOKKEEPING_ORDER <- c("lprior", "log_jacobian_trend", "lp__")
 #' `get_family_dpars()` gives them to the prediction paths. The custom
 #' families' names follow the same convention. `mphi` and `mtheta` are
 #' the Tweedie dispersion and power. `mtail` is the
-#' beta-negative-binomial tail. `p` is the closure-unit detection
-#' probability. `Psi` is the scale of `mvn()` and `mvt()`.
+#' beta-negative-binomial tail. `Psi` is the scale of `mvn()` and
+#' `mvt()`. `get_family_dpars()` takes a detection family's parameters
+#' from the family object.
 #'
 #' @format Named list with one element per family name, each a
 #'   character vector of parameter names, empty for a family with none
@@ -657,7 +658,7 @@ MVGAM_FAMILY_DPARS <- list(
   hurdle_poisson = "hu", hurdle_negbinomial = c("hu", "shape"),
   hurdle_gamma = c("hu", "shape"), hurdle_lognormal = c("hu", "sigma"),
   tweedie = c("mphi", "mtheta"), beta_nb = c("shape", "mtail"),
-  com_binomial = "nu", nmix = "p", occ = "p", diri = "phi",
+  com_binomial = "nu", diri = "phi",
   multi = character(0), categ = character(0), mvn = "Psi",
   mvt = c("Psi", "nu")
 )
@@ -665,8 +666,10 @@ MVGAM_FAMILY_DPARS <- list(
 #' Name pattern of the family parameters
 #'
 #' The family parameters as the posterior names them. These are the
-#' parameters of `MVGAM_FAMILY_DPARS` and the discrimination `disc`
-#' brms saves for the ordinal families. A response of a model with
+#' parameters of `MVGAM_FAMILY_DPARS`, the detection probability `p` of
+#' `nmix()` and `occ()` and the discrimination `disc` brms saves for the
+#' ordinal families. The other detection parameters of `distsamp()`
+#' share names with parameters of the list. A response of a model with
 #' several takes its key after an underscore, as `sigma_y2`. A mixture
 #' gives each component's parameters the component's number, as
 #' `sigma1` and `theta2`. The mixing proportions are a family parameter
@@ -678,7 +681,7 @@ MVGAM_FAMILY_DPARS <- list(
 #' @format Character string holding a regular expression
 #' @noRd
 MVGAM_PAR_FAMILY_PATTERN <- paste0(
-  "^(", paste(unique(c(unlist(MVGAM_FAMILY_DPARS), "disc")),
+  "^(", paste(unique(c(unlist(MVGAM_FAMILY_DPARS), "p", "disc")),
               collapse = "|"),
   ")[0-9]*(_|\\[|$)|^theta[0-9]+(\\[|$)"
 )

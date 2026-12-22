@@ -580,7 +580,21 @@ get_zmvn_parameter_prior <- function(param_name, trend_obj) {
     return(NULL)
   }
   unit <- trend_prior_unit_of(trend_obj)
-  list(prior = paste0("normal(0, ", signif(unit, 4), ")"), lb = "", ub = "")
+  list(prior = zero_normal_prior(signif(unit, 4)), lb = "", ub = "")
+}
+
+
+#' A normal prior centred on zero, as a prior string
+#'
+#' A unit scale takes `std_normal()`, which Stan evaluates without
+#' dividing by the scale.
+#'
+#' @param scale Positive number, the standard deviation
+#' @return Character string such as `"normal(0, 2.5)"`
+#' @noRd
+zero_normal_prior <- function(scale) {
+  checkmate::assert_number(scale, lower = 0, finite = TRUE)
+  if (scale == 1) "std_normal()" else paste0("normal(0, ", scale, ")")
 }
 
 #' LLT priors scaled to the number of time points
@@ -653,12 +667,11 @@ get_llt_parameter_prior <- function(param_name, trend_obj) {
     sigma_trend = shock_scale(scales$level),
     sigma_slope_trend = shock_scale(scales$sigma),
     init_slope_trend = list(
-      prior = paste0("normal(0, ", scales$init, ")"), lb = "", ub = ""
+      prior = zero_normal_prior(scales$init), lb = "", ub = ""
     ),
     sigma_season_trend = shock_scale(scales$season_sigma),
     init_season_trend = list(
-      prior = paste0("normal(0, ", scales$season_init, ")"), lb = "",
-      ub = ""
+      prior = zero_normal_prior(scales$season_init), lb = "", ub = ""
     )
   )
 }
@@ -755,7 +768,7 @@ get_pw_parameter_prior <- function(param_name, trend_obj) {
                             pw_growth_spread(trend_obj))
   prior <- switch(
     param_name,
-    k_trend = paste0("normal(0, ", scales$rate, ")"),
+    k_trend = zero_normal_prior(scales$rate),
     delta_trend = paste0("double_exponential(0, ", scales$changepoint, ")"),
     m_trend = paste0("normal(", (n_time + 1) / 2, ", ", n_time / 2, ")")
   )
@@ -1041,11 +1054,13 @@ merge_user_priors <- function(default_priors, user_priors,
 #' @param obs_priors The `brmsprior` returned by `brms::get_prior()`.
 #' @param formula The observation formula.
 #' @param family The validated family of the observation formula.
+#' @param data The data the model is fitted to
 #' @return `obs_priors` with mvgam's defaults substituted in place.
 #' @noRd
-overlay_family_default_priors <- function(obs_priors, formula, family) {
+overlay_family_default_priors <- function(obs_priors, formula, family,
+                                          data) {
   checkmate::assert_class(obs_priors, "brmsprior")
-  defaults <- response_default_priors(formula, family)
+  defaults <- response_default_priors(formula, family, data)
   if (NROW(defaults) == 0L) {
     return(obs_priors)
   }
@@ -2138,7 +2153,8 @@ get_prior.mvgam_formula <- function(object, data, family = gaussian(),
   obs_priors <- without_missing_row_notice(brms::get_prior(
     formula = injected$formula, data = injected$data, family = family, ...
   ))
-  obs_priors <- overlay_family_default_priors(obs_priors, formula, family)
+  obs_priors <- overlay_family_default_priors(obs_priors, formula, family,
+                                              data)
   obs_priors <- hide_obs_placeholder_prior(obs_priors)
 
   if (is.null(trend_formula)) {

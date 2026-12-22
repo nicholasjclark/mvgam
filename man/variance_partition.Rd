@@ -69,9 +69,13 @@ formulas, group-level terms included}
 \item{\code{associations}}{the latent factors, shared across series}
 \item{\code{trend}}{a latent state belonging to its series alone}
 \item{\code{season}}{the season of an \code{\link[=LLT]{LLT()}} trend}
-\item{\code{detection}}{the terms of an \code{occ()} or \code{nmix()} detection
-formula, \code{p ~ ...}, on that formula's own link scale. It joins
-\code{scale = "link"} alone.}
+\item{\code{detection}}{the terms of a detection formula, such as
+\code{p ~ ...} of \code{\link[=occ]{occ()}} or \code{\link[=nmix]{nmix()}} or \code{sigma ~ ...} of
+\code{\link[=distsamp]{distsamp()}}, on that formula's own link
+scale. It joins \code{scale = "link"} alone. The detection parameters
+of \code{\link[=distsamp]{distsamp()}} take different links. Each one with a formula
+is then its own source, as \code{detection_sigma} and
+\code{detection_phi}, when more than one has a formula.}
 }
 A source a model lacks or that never varies is left out.
 

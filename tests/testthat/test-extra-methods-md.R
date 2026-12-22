@@ -911,10 +911,12 @@ test_that("a multi-season unit is indexed by series, site and season", {
   # Each constructor setting off its default is named in the call
   expect_identical(
     vapply(list(nmix("royle_nichols"), tweedie(M = 50L), com_binomial(),
+                distsamp("point", availability = TRUE),
                 brms::brmsfamily("gaussian", link_sigma = "identity")),
            mvgam:::family_call_text, character(1L)),
     c("nmix(type = \"royle_nichols\")", "tweedie(M = 50L)",
       "com_binomial()",
+      "distsamp(transect = \"point\", availability = TRUE)",
       "brmsfamily(\"gaussian\", link_sigma = \"identity\")")
   )
 })
@@ -957,6 +959,31 @@ test_that("nmix PPM emits Poisson(N * p) and log(p) link", {
   expect_match(out, "\\text{Poisson}(N_{i,t} \\cdot p_{i,t,j})", fixed = TRUE)
   # PPM detection link is log per R/families.R::nmix_poisson_poisson.
   expect_match(out, "\\log p_{i,t,j}", fixed = TRUE)
+})
+
+test_that("distsamp() writes the band multinomial and its detection", {
+  # sigma moves by visit, so g carries the visit index
+  mod <- mvgam(bf(y ~ elev, sigma ~ wind), data = make_distsamp_data(),
+               family = distsamp("point", "hazard", availability = TRUE),
+               run_model = FALSE, silent = 2, validate = FALSE)
+  out <- methods_md(mod)
+  expect_contains(md_rows(out), c(
+    paste0("\\mathbf{y}_{i,t,j} \\mid N_{i,t} &\\sim \\text{Multinomial}",
+           "(N_{i,t}, \\phi \\, \\boldsymbol{\\pi}_{i,t,j})"),
+    paste0("\\pi_{i,t,j,b} &= \\int_{a_b}^{c_b} g_{i,t,j}(x) \\, ",
+           "\\frac{2x}{w_{i,t}^2} \\, dx"),
+    paste0("g_{i,t,j}(x) &= 1 - \\exp\\left(-(x / \\sigma_{i,t,j})",
+           "^{-\\varphi}\\right)"),
+    "N_{i,t} &\\sim \\text{Poisson}(\\lambda_{i,t})"
+  ))
+  # Availability cites the repeated-survey model of Chandler et al.
+  expect_contains(names(how_to_cite(mod)$bibtex),
+                  c("royle_distsamp_2004", "buckland_distance_2001",
+                    "chandler_gdistsamp_2011"))
+  # Visits are counted apart from the bands they hold
+  expect_match(out, paste0("$\\bar J = 3$ visits per unit (range 3-3), ",
+                           "$B = 3$ distance bands from 0 to 100"),
+               fixed = TRUE)
 })
 
 test_that("diri() writes one simplex per unit against the first series", {
@@ -1004,8 +1031,8 @@ test_that("nl b_<nlpar>_<term> prior carries nlpar superscript on beta", {
     formula = bf(yC ~ a + b * x, a + b ~ trait1, nl = TRUE),
     data = d, family = gaussian(),
     prior = c(
-      brms::prior(normal(0, 1), nlpar = "a"),
-      brms::prior(normal(0, 1), nlpar = "b")
+      brms::prior(std_normal(), nlpar = "a"),
+      brms::prior(std_normal(), nlpar = "b")
     ),
     run_model = FALSE, silent = 2, validate = FALSE
   )

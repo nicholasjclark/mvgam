@@ -305,6 +305,11 @@ same way. Every method used above works with each of them.
 | Royle-Nichols (Royle and Nichols 2003) | `nmix("royle_nichols")` | Detection or non-detection | Probability $r$ per individual. A visit detects the species with probability $1 - (1 - r)^N$ |
 | Poisson-Poisson | `nmix("poisson_poisson")` | Counts that can record one individual more than once | Encounter rate $p$ per individual and visit, log link |
 
+When observers record how far each animal was from them, the
+`distsamp()` family estimates detection from those distances instead
+of from repeated visits. The [distance sampling article](distance.html)
+fits it to bird point counts.
+
 ## Summary
 
 From five counts a year, the N-mixture model recovered abundances that
@@ -324,7 +329,8 @@ Each function used here has a help page, such as `?nmix` or
 priors of each variant. `pivot_detection_array()` converts detection
 arrays from unmarked, spOccupancy or ubms into the long format used
 here. The [occupancy article](occupancy.html) fits `occ()` models to
-the same layout.
+the same layout. `warbler_counts` holds repeated counts of 12 forest
+birds at 373 points of Hubbard Brook, ready for `nmix()`.
 `how_to_cite()` writes a methods paragraph for a fitted model, citing
 the N-mixture variant it used. `methods_md()` writes out its
 equations.

@@ -59,9 +59,10 @@ deviation (MAD).}
 \item{probs}{Two probabilities for the lower and upper bounds of the
 credible interval. Default \code{c(0.025, 0.975)}, a 95\% interval.}
 
-\item{prob_threshold}{The posterior probability of its sign a
-correlation needs to count as supported, at least 0.5 and below 1.
-Defaults to 0.95. It sets \code{sig_cor}, the \code{sig} column of
+\item{prob_threshold}{A cutoff on the posterior probability of a
+correlation's sign, at least 0.5 and below 1. Set it to suit your
+own question. Defaults to 0.95. It sets \code{sig_cor},
+the \code{sig} column of
 \code{\link[=summary.mvgam_residcor]{summary.mvgam_residcor()}} and the pairs \code{\link[=plot.mvgam_residcor]{plot.mvgam_residcor()}}
 outlines.}
 

@@ -348,15 +348,18 @@ test_that("augment recycles a unit's residual across its visits", {
 })
 
 
-test_that("a covariate that moves inside a unit cannot group a check", {
-  # A posterior predictive check on this family compares observed
-  # against replicated counts per unit, so a grouping has to be
-  # constant within one. `tod_c` changes at every visit and `elev`
-  # is a property of the site, which is the distinction the refusal
-  # is drawing.
+test_that("a covariate that moves inside a unit moves a check to rows", {
+  # A check compares unit sums. A group that changes within units, such
+  # as `visit`, compares the rows of each level. The bars then count
+  # the 300 rows, not the 75 units. A residual belongs to its unit and
+  # refuses such a group. `elev` is a property of the site.
+  by_visit <- pp_check(fit, type = "bars_grouped", group = "visit",
+                       ndraws = 20L)
+  expect_identical(sum(by_visit$data$y_obs, na.rm = TRUE),
+                   sum(!is.na(fit$data$y)))
   expect_error(
-    pp_check(fit, type = "bars_grouped", group = "tod_c",
-             ndraws = 20L),
+    pp_check(fit, type = "resid_hist_grouped", group = "tod_c",
+             ndraws = 100L),
     "'tod_c' varies within a closure unit"
   )
 
@@ -1310,10 +1313,11 @@ closure_jsdm_battery <- function(nm, sim, fit, threshold_cor,
 
   test_that(says("pp_check and the plotting methods render"), {
     expect_drawn(pp_check(fit, ndraws = 40L))
-    expect_drawn(plot(fit, type = "factors"))
-    # The units of a jsdgam are sites in arbitrary order. A trend
-    # drawn along them would look like a time series
+    # The units of a jsdgam are sites in arbitrary order. A trend or
+    # factor drawn along them would look like a time series
     expect_error(plot(fit, type = "trend"), "along time is not supported")
+    expect_error(plot(fit, type = "factors"), "ordinate")
+    expect_drawn(plot(ordinate(fit)))
     ce <- conditional_effects(fit)
     expect_gt(length(ce), 0L)
     for (eff in names(ce)) {
@@ -1370,7 +1374,8 @@ test_that("jsdgam occ: a fitted site's occupancy uses its fitted factors", {
 
 test_that("jsdgam occ: a community is named by the user's unit column", {
   x <- community(occ_jsdm_fit, latent = "zero", draw_ids = 1:3)
-  expect_identical(names(x$communities), "site")
+  # The unit column leads. Each site's covariates follow it.
+  expect_identical(names(x$communities)[1L], "site")
 })
 
 

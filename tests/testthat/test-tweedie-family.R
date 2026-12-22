@@ -111,11 +111,7 @@ test_that("tweedie_lpdf has overloaded scalar / vector dpar signatures", {
 test_that("custom families resolve to their constructor name, not 'custom'", {
   # `forecast()` takes the dpars of the constructor name. The stored
   # family field "custom" names none.
-  fam <- tweedie()
-  expect_identical(
-    get_family_dpars(resolve_family_name(fam)),
-    c("mphi", "mtheta")
-  )
+  expect_identical(get_family_dpars(tweedie()), c("mphi", "mtheta"))
 })
 
 test_that("family() names a custom family by its own name", {
@@ -140,10 +136,9 @@ test_that("sample_from_family() accepts every dpar the registry can emit for it"
   # family whose parameters have no matching argument would error at
   # forecast time instead of at test time.
   formals_avail <- names(formals(sample_from_family))
-  for (fam_name in c("tweedie", "com_binomial", "gaussian", "negbinomial",
-                     "beta", "student")) {
-    dpars <- get_family_dpars(fam_name)
-    expect_true(all(dpars %in% formals_avail))
+  for (fam in list(tweedie(), com_binomial(), gaussian(),
+                   brms::negbinomial(), brms::Beta(), brms::student())) {
+    expect_true(all(get_family_dpars(fam) %in% formals_avail))
   }
   # A Frechet draw has the fitted mean. Its sampler once called
   # arguments its source package does not take. Every draw failed.

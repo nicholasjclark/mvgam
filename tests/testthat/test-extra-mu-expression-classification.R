@@ -31,7 +31,7 @@ test_that("mu statements come with the variables they use", {
   )
 
   no_mu <- mvgam:::extract_mu_construction(
-    "model { target += normal_lpdf(y | 0, 1); }"
+    "model { target += std_normal_lpdf(y); }"
   )
   expect_length(no_mu$mu_construction, 0L)
 })

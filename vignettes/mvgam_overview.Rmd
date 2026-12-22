@@ -90,6 +90,7 @@ and count data:
 | `com_binomial()` | Bounded counts that are over- or under-dispersed |
 | `occ()` | Occupancy from repeated detection surveys |
 | `nmix()` | Abundance from repeated counts with imperfect detection |
+| `distsamp()` | Abundance from counts binned by distance |
 | `diri()`, `multi()`, `categ()` | Compositions and categorical outcomes |
 | `mvn()`, `mvt()` | Correlated continuous responses |
 
@@ -404,6 +405,9 @@ how_to_cite(fit_ar)
 - The
   [N-mixture article](https://nicholasjclark.github.io/mvgam/articles/nmix.html)
   covers detection-error families.
+- The
+  [distance sampling article](https://nicholasjclark.github.io/mvgam/articles/distance.html)
+  estimates density from counts binned by distance with `distsamp()`.
 - The
   [forecast evaluation article](https://nicholasjclark.github.io/mvgam/articles/forecast_evaluation.html)
   compares models with `score()` and `lfo_cv()` and combines them

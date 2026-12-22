@@ -27,11 +27,11 @@
 #' their posterior median. For a right-skewed predictive distribution
 #' the median falls below the mean.
 #'
-#' An [occ()] or [nmix()] fit takes two more types. `"detection"` gives
-#' the detection probability of each visit. `"latent_N"` gives the
-#' latent state that mvgam's own methods call `"latent_state"`.
-#' marginaleffects checks `type` against its own list, which records
-#' that state as `"latent_N"`. Each row of a grid from
+#' An [occ()], [nmix()] or [distsamp()] fit takes two more types.
+#' `"detection"` gives the detection probability of each visit. `"latent_N"`
+#' gives the latent state that mvgam's own methods call `"latent_state"`.
+#' marginaleffects checks `type` against its own list, which records that state
+#' as `"latent_N"`. Each row of a grid from
 #' [marginaleffects::datagrid()] becomes its own closure unit.
 #'
 #' @section Distributional parameters:
@@ -126,6 +126,39 @@ get_predict.mvgam <- function(model,
     dpar <- dpar %||% preset$dpar
   }
   checkmate::assert_logical(process_error, len = 1L)
+  # A contrast or slope stacks copies of the frame, each row keeping its
+  # `rowid` in every copy. Predicted together, the copies of a detection
+  # unit would merge into one unit. Each copy is predicted on its own,
+  # from the same draws.
+  rowid <- newdata[["rowid"]]
+  if (is_closure_unit_family(model$family) && anyDuplicated(rowid)) {
+    draw_ids <- resolve_draw_ids(model, ndraws, draw_ids)
+    copy <- stats::ave(seq_along(rowid), rowid, FUN = seq_along)
+    rows <- split(seq_along(rowid), copy)
+    # marginaleffects stacks the copies as a data.table
+    newdata <- as.data.frame(newdata)
+    parts <- lapply(rows, function(at) {
+      get_predict.mvgam(
+        model, newdata[at, , drop = FALSE], type = type, ...,
+        draw_ids = draw_ids, re_formula = re_formula,
+        allow_new_levels = allow_new_levels,
+        sample_new_levels = sample_new_levels,
+        incl_autocor = incl_autocor, resp = resp,
+        process_error = process_error, dpar = dpar
+      )
+    })
+    order_back <- order(unlist(rows, use.names = FALSE))
+    stacked <- do.call(rbind, lapply(parts, as.data.frame))[order_back, ]
+    out <- data.table::data.table(
+      rowid = stacked$rowid,
+      group = stacked$group,
+      estimate = stacked$estimate
+    )
+    attr(out, "posterior_draws") <- do.call(
+      rbind, lapply(parts, attr, "posterior_draws")
+    )[order_back, , drop = FALSE]
+    return(out)
+  }
   # `marginaleffects::datagrid()` drops every column the formula does
   # not name. A closure-unit family's grid then lacks the identifiers
   # its per-unit pipeline needs. The completion fills them with

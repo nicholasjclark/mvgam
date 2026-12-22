@@ -45,14 +45,18 @@ honoured. Defaults to \code{FALSE}.}
 \code{prob} for \code{"intervals"} or \code{true} for the \code{"recover_*"} types.}
 }
 \value{
-A \code{ggplot} object, or a \code{bayesplot_grid} for \code{"pairs"} and
-\code{"combo"}.
+A \code{ggplot} object, a \code{patchwork} of stacked panels for the
+default \code{"intervals"} and \code{"areas"} plots of several groups, or a
+\code{bayesplot_grid} for \code{"pairs"} and \code{"combo"}.
 }
 \description{
 Draws any \pkg{bayesplot} MCMC plot of the posterior, as
 \code{\link[brms:mcmc_plot.brmsfit]{brms::mcmc_plot()}} does. Without \code{variable}, the plot shows the
 parameters \code{\link[=pairs.mvgam]{pairs.mvgam()}} shows: the population coefficients, the
-trend parameters and the family parameters.
+family parameters, the variance components and the trend parameters.
+The default \code{"intervals"} and \code{"areas"} plots then stack one panel
+per group, each on its own axis. The factor loadings are drawn when
+\code{variable} names them, such as \code{variable = "Z_tilde"}.
 }
 \examples{
 \dontrun{

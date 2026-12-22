@@ -113,10 +113,11 @@ build_stan_components <- function(formula, data, family = gaussian(),
   mv_spec <- parse_multivariate_trends(obs_formula, trend_formula)
   axis_names <- spec_axis_vars(mv_spec$trend_specs)
 
-  # Closure-unit families (`nmix()` and its variants, `occ()` and the
-  # multi-response families) build their stanvars from the data. The
-  # stanvars hold the unit index arrays, the truncation `K_max` of each
-  # unit, its largest count `Y_max` and the family's lpdf. A
+  # Closure-unit families (`nmix()` and its variants, `occ()`,
+  # `distsamp()` and the multi-response families) build their stanvars
+  # from the data. The stanvars hold the unit index arrays, the
+  # truncation `K_max` of each unit, its largest count `Y_max` and the
+  # family's lpdf. A
   # closure-unit family models its response alone, which
   # `resolve_observation_family()` has established.
   if (uses_closure_unit_layout(family)) {
@@ -126,8 +127,11 @@ build_stan_components <- function(formula, data, family = gaussian(),
     has_obs_covs <- length(
       attr(stats::terms(main_formula), "term.labels")
     ) > 0L
-    has_det_covs <- "p" %in% names(dpar_forms) &&
-      length(attr(stats::terms(dpar_forms$p), "term.labels")) > 0L
+    has_det_covs <- any(vapply(
+      dpar_forms[intersect(names(dpar_forms), detection_dpars(family))],
+      function(f) length(attr(stats::terms(f), "term.labels")) > 0L,
+      logical(1L)
+    ))
     family <- prepare_closure_unit_family(
       family,
       data               = data,
@@ -202,7 +206,7 @@ build_stan_components <- function(formula, data, family = gaussian(),
   # default. `response_default_priors()` defines them for `get_prior()`
   # as well. `merge_default_priors()` drops any default the user named.
   prior <- merge_default_priors(
-    response_default_priors(obs_formula, family), prior
+    response_default_priors(obs_formula, family, data), prior
   )
   obs_priors <- filter_priors_by_side(prior, "obs")
 
@@ -353,7 +357,8 @@ generate_stan_components_mvgam_formula <- function(...) {
 #'
 #' A family with no residual scale is unaffected: a Poisson has no
 #' `sigma` for the trend to trade against. Nor is a response written
-#' `y | se(sey)`, whose scale is known.
+#' `y | se(sey)`, whose scale is known. The `sigma` of `distsamp()`
+#' scales its detection function, which the distances identify.
 #'
 #' @param mv_spec The multivariate trend spec, holding the observation
 #'   formula.
@@ -364,7 +369,8 @@ generate_stan_components_mvgam_formula <- function(...) {
 zmvn_scale_confounded <- function(mv_spec, family, n_series) {
   checkmate::assert_int(n_series, lower = 1L)
   identical(trend_spec_head(mv_spec$trend_specs)$trend, "ZMVN") &&
-    n_series == 1L && "sigma" %in% family$dpars &&
+    n_series == 1L &&
+    "sigma" %in% setdiff(family$dpars, detection_dpars(family)) &&
     !all(vapply(response_formulas(mv_spec$obs_formula), function(f) {
       isFALSE(form_se(f)$sigma)
     }, logical(1L)))

@@ -57,6 +57,7 @@ try(check_newdata(test_weeks, train, ~ AR(time = week, series = species)))
 \code{\link[=predict.mvgam]{predict.mvgam()}}, \code{\link[=forecast.mvgam]{forecast.mvgam()}}
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam}()},
 \code{\link{mvgam_data}()},

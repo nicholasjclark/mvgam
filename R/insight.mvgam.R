@@ -590,7 +590,7 @@ mvgam_model_info_families <- function() {
       "geometric", "zero_inflated_poisson", "zero_inflated_negbinomial",
       "hurdle_poisson", "hurdle_negbinomial", "com_poisson",
       "discrete_weibull", "beta_nb", "nmix", "nmix_royle_nichols",
-      "nmix_poisson_poisson"
+      "nmix_poisson_poisson", "distsamp"
     ),
     continuous = c(
       "gaussian", "student", "skew_normal", "gamma", "lognormal",

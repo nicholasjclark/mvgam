@@ -39,14 +39,15 @@
 #'     `trials * p` and a zero-inflated mean is `(1 - zi) * mu`.
 #'   * `"link"` returns the linear predictor on the link scale.
 #'   * `"trend"` returns the latent trend on the link scale.
-#'   * `"latent_state"` returns the latent state of an [occ()] or
-#'     [nmix()] fit: the occupancy probability, or the abundance `N`.
+#'   * `"latent_state"` returns the latent state of an [occ()],
+#'     [nmix()] or [distsamp()] fit: the occupancy probability, or the
+#'     abundance `N`.
 #'     The hindcast conditions each closure unit on its own visits, as
 #'     `hindcast(type = "latent_state")` does. The forecast takes the
 #'     state from the covariates and the propagated trend. A
 #'     multi-season fit holds one unit per site in each season and
 #'     returns the mean over those sites, which for [occ()] is the
-#'     expected share of sites occupied.
+#'     expected proportion of sites occupied.
 #' @param component `NULL` (the default) for the summed trend, or the
 #'   names of state components of the trend, with `type = "trend"`.
 #'   Several names give the sum of their components. [LLT()] has
@@ -170,9 +171,9 @@ forecast.mvgam <- function(object,
   if (!is.null(fan)) {
     return(fan)
   }
+  component <- resolve_trend_component(object, component, type)
   setup <- forecast_setup(object, newdata, type, resp, ndraws, draw_ids,
                           re_formula, allow_new_levels, sample_new_levels)
-  component <- resolve_trend_component(object, component, type)
   is_trendless <- is.null(setup$trend_model)
   draw_idx <- setup$draw_idx
   training <- setup$training
@@ -269,15 +270,6 @@ forecast_setup <- function(object, newdata, type, resp, ndraws, draw_ids,
     jsdgam_prediction_columns(object, newdata %||% object$test_data), object
   )
   trend_specs <- object$mv_spec$trend_specs
-  # A trendless fit forecasts its observation predictor at the new
-  # occasions. With no latent state, `type = "trend"` names nothing.
-  if (is.null(trend_specs) && identical(type, "trend")) {
-    stop(insight::format_error(c(
-      "'type = \"trend\"' is not defined for trendless fits.",
-      i = paste0("Use 'type = \"link\"', 'type = \"expected\"' ",
-                 "or 'type = \"response\"' (the default).")
-    )), call. = FALSE)
-  }
   # The horizon comes from the caller's frame or the held-out data
   # stored at fit time. A fit cannot invent occasions. Every
   # covariate the model uses must be in that frame.
@@ -455,8 +447,13 @@ new_mvgam_forecast <- function(object, type, resp, reported, training,
       },
       hindcasts = hindcasts,
       forecasts = forecasts,
-      site_units = inherits(object, "jsdgam"),
-      component = component
+      site_units = !time_is_axis(object),
+      component = component,
+      # The axis label of a latent state. The forecast keeps the
+      # family's name alone.
+      state_label = if (type == "latent_state") {
+        closure_unit_labels(model_families(object, resp))$label
+      }
     ),
     class = "mvgam_forecast"
   )
@@ -1908,8 +1905,7 @@ extract_family_pars_for_draws <- function(object, draw_idx, resp = NULL) {
   checkmate::assert_integerish(draw_idx, lower = 1L, min.len = 1L)
   # Each response of a multivariate fit has its own family and
   # distributional parameters
-  fam_name <- resolve_family_name(model_families(object, resp))
-  dpar_names <- get_family_dpars(fam_name)
+  dpar_names <- get_family_dpars(model_families(object, resp))
   if (length(dpar_names) == 0L) return(list())
   # A response of a model with several carries its parameters under
   # its own key, as in `sigma_y1`.

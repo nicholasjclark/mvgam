@@ -22,7 +22,10 @@
 #'   responses are the series it narrows the plot to that response's
 #'   series. Otherwise it names the response every series is drawn for,
 #'   and `NULL` stacks one plot per response.
-#' @param lines Logical. Plot lines (default) or points.
+#' @param lines Logical, or `NULL` (the default). `TRUE` joins the
+#'   occasions with a line, through their mean where several units
+#'   share an occasion. `FALSE` draws points alone. `NULL` draws a line
+#'   where each occasion holds one value and points otherwise.
 #' @param n_bins Optional histogram bin count. Defaults to the
 #'   number returned by `hist(..., plot = FALSE)$breaks` (at
 #'   least 20).
@@ -40,7 +43,7 @@ plot_mvgam_series <- function(
   newdata = NULL,
   series = NULL,
   resp = NULL,
-  lines = TRUE,
+  lines = NULL,
   n_bins = NULL,
   log_scale = FALSE
 ) {
@@ -91,10 +94,20 @@ plot_mvgam_series <- function(
                    time_var, label)
   }
 
+  # A detection model's rows are visits and bands. Its series plot
+  # draws each closure unit's total, the grain its checks use.
+  closure <- is_closure_unit_family(object$family)
+  if (closure) labels <- paste0(labels, " summed per unit")
+  dat <- if (closure) {
+    rbind(closure_unit_long_df(object, NULL, "train"),
+          if (!is.null(test)) closure_unit_long_df(object, test, "validate"))
+  } else {
+    rbind(long_of(object$data, "train"), long_of(test, "validate"))
+  }
   series_obs_plot(
-    dat           = rbind(long_of(object$data, "train"),
-                          long_of(test, "validate")),
+    dat           = dat,
     labels        = labels,
+    time_axis     = time_is_axis(object),
     series_levels = series_levels,
     series        = series,
     lines         = lines,
@@ -119,20 +132,23 @@ plot_mvgam_series <- function(
 #'   takes a generic label.
 #' @param series_levels Character vector of series levels
 #' @param series Series to plot, as `NULL`, `"all"`, a name or an index
-#' @param lines Logical flag. `TRUE` draws lines and `FALSE` draws
-#'   points.
+#' @param lines Logical flag, or `NULL`, as `plot_mvgam_series()` takes
+#'   it
 #' @param n_bins Integer histogram bin count, or `NULL`
 #' @param log_scale Logical flag to plot `log(y + 1)`
+#' @param time_axis Logical flag. `FALSE` when `time` keys sites, which
+#'   are then drawn as one strip of points per series.
 #' @return A `ggplot` for several series, or a `patchwork` grid for one
 #' @noRd
 series_obs_plot <- function(dat, labels, series_levels, series = NULL,
-                             lines = TRUE, n_bins = NULL,
-                             log_scale = FALSE) {
+                             lines = NULL, n_bins = NULL,
+                             log_scale = FALSE, time_axis = TRUE) {
   checkmate::assert_data_frame(dat)
   checkmate::assert_character(labels, min.len = 1L)
   checkmate::assert_character(series_levels, min.len = 1L)
-  checkmate::assert_flag(lines)
+  checkmate::assert_flag(lines, null.ok = TRUE)
   checkmate::assert_flag(log_scale)
+  checkmate::assert_flag(time_axis)
   checkmate::assert_integerish(n_bins, lower = 1L, len = 1L,
                                 null.ok = TRUE)
   set_color_scheme_local()
@@ -172,6 +188,16 @@ series_obs_plot <- function(dat, labels, series_levels, series = NULL,
   }
   if (log_scale) dat$y <- log(dat$y + 1)
 
+  # Sites have no order. One series takes the panels of its values'
+  # distribution alone.
+  if (!time_axis) {
+    if (is.null(s_name)) {
+      return(series_site_plot(dat, ylab))
+    }
+    y_s <- dat$y[as.character(dat$series) == s_name]
+    return(patchwork::wrap_plots(series_hist_panel(y_s, ylab, n_bins),
+                                 series_ecdf_panel(y_s, ylab), ncol = 2L))
+  }
   if (is.null(s_name)) {
     return(series_time_plot(dat, ylab, lines))
   }
@@ -182,15 +208,102 @@ series_obs_plot <- function(dat, labels, series_levels, series = NULL,
       x = paste0("Series: '", s_name, "'.")
     )), call. = FALSE)
   }
-  # The ACF panel takes its values in row order. A frame may hold a
-  # series out of time order.
+  # The ACF panel takes its values in time order, one per occasion. Sites
+  # sharing an occasion enter as their mean.
   dat_s <- dat_s[order(dat_s$time), , drop = FALSE]
   patchwork::wrap_plots(
     series_time_plot(dat_s, ylab, lines, facet = FALSE),
     series_hist_panel(dat_s$y, ylab, n_bins),
-    series_acf_panel(dat_s$y),
+    series_acf_panel(as.vector(tapply(dat_s$y, dat_s$time, mean))),
     series_ecdf_panel(dat_s$y, ylab),
     ncol = 2L, nrow = 2L, byrow = TRUE
+  )
+}
+
+
+#' Each closure unit's observed total, in the long form of a series plot
+#'
+#' @param object A fitted `mvgam` object with a closure-unit family
+#' @param newdata The test frame, or `NULL` for the training data
+#' @param label Character tag for the `data` column
+#' @return Data frame holding `time`, `y`, `series` and `data`, one row
+#'   per closure unit
+#' @noRd
+closure_unit_long_df <- function(object, newdata, label) {
+  checkmate::assert_data_frame(newdata, null.ok = TRUE)
+  checkmate::assert_string(label)
+  arrays <- closure_unit_arrays_for(object, newdata)
+  units <- closure_unit_meta(object, arrays)
+  frame <- prediction_frame(object, newdata)
+  y <- as.numeric(frame[[response_column(object)]])
+  data.frame(
+    time = units$time,
+    y = sum_within_closure_units(arrays, y),
+    series = as.character(units$series),
+    data = label,
+    stringsAsFactors = FALSE
+  )
+}
+
+
+#' Observed values of sites, summarised per series
+#'
+#' The sites of a fit whose time column keys them have no order. Each
+#' series takes the mean of its sites' values, with a bar over the
+#' middle 80% of sites. A response that is never negative adds the
+#' proportion of sites above zero, which for a detection model is the
+#' proportion where the species was seen. The series run in order of
+#' that proportion, then of their mean. Training and test sites are
+#' pooled.
+#'
+#' @param dat Data frame from `series_long_df()` or
+#'   `closure_unit_long_df()`
+#' @param ylab Character axis label of the values
+#' @return A `ggplot` object, or a `patchwork` of two
+#' @noRd
+series_site_plot <- function(dat, ylab) {
+  checkmate::assert_data_frame(dat)
+  checkmate::assert_string(ylab)
+  dat <- dat[!is.na(dat$y), , drop = FALSE]
+  by_series <- split(dat$y, droplevels(dat$series))
+  stats <- data.frame(
+    series = names(by_series),
+    above = vapply(by_series, function(y) mean(y > 0), numeric(1L)),
+    mean = vapply(by_series, mean, numeric(1L)),
+    lower = vapply(by_series, stats::quantile, numeric(1L), probs = 0.1,
+                   names = FALSE),
+    upper = vapply(by_series, stats::quantile, numeric(1L), probs = 0.9,
+                   names = FALSE)
+  )
+  with_above <- all(dat$y >= 0) && any(dat$y == 0)
+  rank <- if (with_above) order(stats$above, stats$mean) else
+    order(stats$mean)
+  stats$series <- factor(stats$series, levels = stats$series[rank])
+
+  means <- ggplot2::ggplot(stats, ggplot2::aes(y = .data$series)) +
+    ggplot2::geom_linerange(
+      ggplot2::aes(xmin = .data$lower, xmax = .data$upper),
+      colour = mvgam_colour("light_highlight"), linewidth = 1.2
+    ) +
+    mvgam_outlined_points(mapping = ggplot2::aes(x = .data$mean),
+                          fill = mvgam_colour("dark_highlight"),
+                          size = 2.6, alpha = 1) +
+    ggplot2::labs(x = ylab, y = NULL) +
+    mvgam_theme()
+  if (!with_above) {
+    return(means)
+  }
+  above <- ggplot2::ggplot(stats, ggplot2::aes(x = .data$above,
+                                               y = .data$series)) +
+    ggplot2::geom_col(fill = mvgam_colour("mid"), width = 0.7) +
+    ggplot2::scale_x_continuous(limits = c(0, 1),
+                                expand = ggplot2::expansion(c(0, 0.02))) +
+    ggplot2::labs(x = "Proportion of units above zero", y = NULL) +
+    mvgam_theme()
+  patchwork::wrap_plots(
+    above,
+    means + ggplot2::theme(axis.text.y = ggplot2::element_blank()),
+    ncol = 2L
   )
 }
 
@@ -270,6 +383,29 @@ series_long_df <- function(df, response, series, time_var, label) {
 }
 
 
+#' The total of each closure unit in a long series frame
+#'
+#' A unit is a series at a time, within any further key columns such as
+#' a multi-season `site`.
+#'
+#' @param long Data frame from `series_long_df()`
+#' @param keys Data frame of the further key columns, one row per row
+#'   of `long`. It may have no columns.
+#' @return `long` with one row per unit, its `y` the unit's total
+#' @noRd
+closure_unit_totals <- function(long, keys) {
+  checkmate::assert_data_frame(long)
+  checkmate::assert_data_frame(keys, nrows = nrow(long))
+  unit <- interaction(c(long[c("series", "time")], keys), drop = TRUE,
+                      lex.order = TRUE)
+  first <- !duplicated(unit)
+  out <- long[first, , drop = FALSE]
+  out$y <- as.vector(rowsum(long$y, unit, reorder = FALSE))
+  rownames(out) <- NULL
+  out
+}
+
+
 #' Observed series plotted over time
 #'
 #' Training observations take the active palette. Test observations
@@ -280,8 +416,8 @@ series_long_df <- function(df, response, series, time_var, label) {
 #'
 #' @param dat Data frame from `series_long_df()`
 #' @param ylab Character y-axis label
-#' @param lines Logical flag. `TRUE` draws lines and `FALSE` draws
-#'   points.
+#' @param lines Logical flag, or `NULL`, as `plot_mvgam_series()` takes
+#'   it
 #' @param facet Logical flag to draw one panel per series. The
 #'   single-series grid sets it to `FALSE`.
 #' @return A `ggplot` object
@@ -289,29 +425,47 @@ series_long_df <- function(df, response, series, time_var, label) {
 series_time_plot <- function(dat, ylab, lines, facet = TRUE) {
   checkmate::assert_data_frame(dat)
   checkmate::assert_string(ylab)
-  checkmate::assert_flag(lines)
+  checkmate::assert_flag(lines, null.ok = TRUE)
   checkmate::assert_flag(facet)
   cut_t <- if (any(dat$data == "validate")) {
     min(dat$time[dat$data == "validate"], na.rm = TRUE)
   } else {
     NA_real_
   }
-  geom_obs <- if (lines) {
+  # Several sites at one occasion, as in a multi-season detection model,
+  # each take a point. A line through them joins the occasions' means.
+  shared <- anyDuplicated(dat[c("series", "time", "data")]) > 0L
+  lines <- lines %||% !shared
+  geom_line <- if (lines && shared) {
+    ggplot2::geom_line(
+      data = stats::aggregate(y ~ series + time + data, dat, mean),
+      linewidth = 0.9
+    )
+  } else if (lines) {
     ggplot2::geom_line(linewidth = 0.75, na.rm = TRUE)
-  } else {
-    ggplot2::geom_point(na.rm = TRUE)
   }
+  geom_points <- if (shared || !lines) {
+    mvgam_outlined_points(
+      mapping = ggplot2::aes(fill = data),
+      position = if (shared) {
+        ggplot2::position_jitter(width = 0.12, height = 0, seed = 1L)
+      } else {
+        "identity"
+      }
+    )
+  }
+  whole <- all(dat$time == round(dat$time), na.rm = TRUE)
+  obs_colours <- c(train = mvgam_colour("dark"), validate = "black")
   p <- ggplot2::ggplot(
     dat, ggplot2::aes(x = time, y = y, colour = data)
   ) +
-    geom_obs +
-    ggplot2::scale_colour_manual(
-      values = c(train = mvgam_colour("dark"), validate = "black"),
-      guide = "none"
-    ) +
+    geom_points +
+    geom_line +
+    scale_x_steps("Time", whole = whole) +
+    ggplot2::scale_colour_manual(values = obs_colours, guide = "none") +
+    ggplot2::scale_fill_manual(values = obs_colours, guide = "none") +
     mvgam_cut_layer(cut_t) +
-    ggplot2::labs(title = if (!facet) "Time series",
-                  x = "Time", y = ylab) +
+    ggplot2::labs(title = if (!facet) "Time series", y = ylab) +
     mvgam_theme()
   if (facet) p + mvgam_facet_series() else p
 }

@@ -174,7 +174,7 @@ stan_prior_statement <- function(lhs, dist, normalize = TRUE) {
     stop(insight::format_error(c(
       paste0("The prior on '", lhs, "' must be a Stan distribution call."),
       x = paste0("Got '", dist, "'."),
-      i = "Give the prior as a call such as 'normal(0, 1)'.",
+      i = "Give the prior as a call such as 'student_t(3, 0, 2.5)'.",
       i = "Truncation, written 'T[lb, ub]', is not supported in these priors."
     )), call. = FALSE)
   }

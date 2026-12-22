@@ -26,31 +26,40 @@ plot, ACF and partial ACF, as \code{\link[=pp_check.mvgam]{pp_check.mvgam()}} dr
 For a model that fits, they look like independent standard
 normal draws. A series
 observed at unevenly spaced times shows a semivariogram in
-place of the ACF and partial ACF. An \code{\link[=occ]{occ()}} or
-\code{\link[=nmix]{nmix()}} fit has one residual per closure unit and draws the
-Q-Q plot alone.}
+place of the ACF and partial ACF. An \code{\link[=occ]{occ()}}, \code{\link[=nmix]{nmix()}} or
+\code{\link[=distsamp]{distsamp()}} fit has one residual per closure unit and draws
+the Q-Q plot alone.}
 \item{\code{"smooths"}}{The posterior of each smooth, from
 \code{\link[=conditional_smooths.mvgam]{conditional_smooths.mvgam()}}, with several smooths combined
 into one figure.}
 \item{\code{"trend"}}{The latent trend over the training times, from
 \code{\link[=hindcast.mvgam]{hindcast.mvgam()}}, or the state component \code{component} names.
-A \code{\link[=jsdgam]{jsdgam()}} fit has sites in place of times and refuses it.}
-\item{\code{"factors"}}{The path of each latent factor.
-\code{\link[=active_factors]{active_factors()}} reports the variance each factor carries.}
-\item{\code{"series"}}{The observed data the fit carries.
-\code{\link[=mvgam_data]{mvgam_data()}} plots data before a fit.}
-\item{\code{"latent_state"}}{The latent state of an \code{\link[=occ]{occ()}} or
-\code{\link[=nmix]{nmix()}} fit drawn from the covariates and the fitted trend,
+A fit whose time column keys sites refuses it, as a
+single-season detection model or a \code{\link[=jsdgam]{jsdgam()}} fit does.}
+\item{\code{"factors"}}{The path of each latent factor. A fit whose
+time column keys sites refuses it. \code{\link[=ordinate]{ordinate()}} draws its
+sites' scores. \code{\link[=active_factors]{active_factors()}} reports the variance each
+factor carries.}
+\item{\code{"series"}}{The observed data the fit carries. An \code{\link[=occ]{occ()}},
+\code{\link[=nmix]{nmix()}} or \code{\link[=distsamp]{distsamp()}} fit draws each closure unit's total.
+A fit whose \code{time} keys sites, as a single-season detection
+model or a \code{\link[=jsdgam]{jsdgam()}} fit does, draws each series' proportion
+of sites above zero and its mean over sites. \code{\link[=mvgam_data]{mvgam_data()}}
+plots data before a fit.}
+\item{\code{"latent_state"}}{The latent state of an \code{\link[=occ]{occ()}},
+\code{\link[=nmix]{nmix()}} or \code{\link[=distsamp]{distsamp()}} fit drawn from the covariates and the
+fitted trend,
 unconditioned on the visits: occupancy \code{psi} or abundance \code{N},
 by series and time. A multi-season fit draws the mean over the
-sites of each season. \code{hindcast(type = "latent_state")}
+sites of each season. A fit whose \code{time} keys sites draws an
+interval per site. \code{hindcast(type = "latent_state")}
 conditions each unit on its visits as well.}
 }}
 
 \item{series}{A series index or name. \code{"trend"} and \code{"series"} also
 take \code{"all"}, their default. \code{"residuals"} draws one series, the
-first by default. \code{"smooths"}, \code{"factors"} and \code{"latent_state"}
-ignore it.}
+first by default. \code{"latent_state"} draws the series it names, all
+by default. \code{"smooths"} and \code{"factors"} ignore it.}
 
 \item{resp}{Character specifying which response variable for
 multivariate models. NULL (default) returns predictions for all

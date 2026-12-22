@@ -25,9 +25,13 @@
 #'   \item{`associations`}{the latent factors, shared across series}
 #'   \item{`trend`}{a latent state belonging to its series alone}
 #'   \item{`season`}{the season of an [LLT()] trend}
-#'   \item{`detection`}{the terms of an `occ()` or `nmix()` detection
-#'     formula, `p ~ ...`, on that formula's own link scale. It joins
-#'     `scale = "link"` alone.}
+#'   \item{`detection`}{the terms of a detection formula, such as
+#'     `p ~ ...` of [occ()] or [nmix()] or `sigma ~ ...` of
+#'     [distsamp()], on that formula's own link
+#'     scale. It joins `scale = "link"` alone. The detection parameters
+#'     of [distsamp()] take different links. Each one with a formula
+#'     is then its own source, as `detection_sigma` and
+#'     `detection_phi`, when more than one has a formula.}
 #' }
 #' A source a model lacks or that never varies is left out.
 #'
@@ -144,16 +148,26 @@ predictor_sources <- function(object, frame, draw_ids, resp, scale) {
   group <- ifelse(specs$part == "season", "season",
                   ifelse(is.na(specs$factor), "trend", "associations"))
   latent <- split(parts$latent[specs$label], group)
-  detection <- if (scale == "link" &&
-                     is_closure_unit_family(model_families(object, resp)) &&
-                     length(predicted_dpar_names(object, "p", resp))) {
-    extract_component_linpred(object, frame, component = "p", resp = resp,
-                              draw_ids = draw_ids)
+  # Each detection parameter with a formula, on its own link
+  detected <- if (scale == "link") {
+    predicted_dpar_names(
+      object, detection_dpars(model_families(object, resp)), resp
+    )
+  }
+  detection <- lapply(detected, function(dpar) {
+    extract_component_linpred(object, frame, component = dpar,
+                              resp = resp, draw_ids = draw_ids)
+  })
+  # A fit without a detection formula has no detection source
+  if (length(detected) == 1L) {
+    names(detection) <- "detection"
+  } else if (length(detected) > 1L) {
+    names(detection) <- paste0("detection_", detected)
   }
   sources <- Filter(Negate(is.null), c(
     list(environment = Reduce(`+`, c(parts$obs, parts$trend))),
     lapply(latent, function(group_parts) Reduce(`+`, group_parts)),
-    list(detection = detection)
+    detection
   ))
   # A softmax ignores a shift shared by a unit's rows, which the data
   # leave to the prior. Each source is centred within each unit. The
@@ -173,7 +187,8 @@ predictor_sources <- function(object, frame, draw_ids, resp, scale) {
       with_all - expect(whole - values)
     })
   }
-  order <- c("environment", "associations", "trend", "season", "detection")
+  order <- c("environment", "associations", "trend", "season",
+             names(detection))
   sources[intersect(order, names(sources))]
 }
 

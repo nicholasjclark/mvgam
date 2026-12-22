@@ -7,7 +7,7 @@ test_that("a statement polishing moves stays in the scope it needs", {
   code <- c(
     "model {",
     "  if (!prior_only) {",
-    "    target += normal_lpdf(Z | 0, 1);",
+    "    target += std_normal_lpdf(Z);",
     "    for (n in 1:N) {",
     "      array[2] real ps;",
     "      ps[1] = log(theta1) + normal_lpdf(Y[n] | mu1[n], sigma1);",
@@ -27,7 +27,7 @@ test_that("a statement polishing moves stays in the scope it needs", {
   expect_lt(nested, loop_end)
 
   # A top-level statement still moves to the end of the block
-  top_level <- grep("normal_lpdf(Z | 0, 1)", out, fixed = TRUE)
+  top_level <- grep("std_normal_lpdf(Z)", out, fixed = TRUE)
   expect_gt(top_level, loop_end)
 })
 
@@ -163,8 +163,8 @@ test_that("statements are split at their delimiters and headers", {
     "model {",
     "  for (n in 1:N)",
     "    target += normal_lpdf(Y[n] | mu[n], sigma);",
-    "  target += normal_lpdf(sigma | 0, 1)",
-    "    - 1 * normal_lccdf(0 | 0, 1);",
+    "  target += std_normal_lpdf(sigma)",
+    "    - 1 * std_normal_lccdf(0);",
     "  if (!prior_only) {",
     "    vector[N] mu = rep_vector(0.0, N);",
     "  }",
@@ -196,7 +196,7 @@ test_that("a line comment goes and a string literal stays", {
 
 test_that("unwrapping the likelihood guard leaves other braces alone", {
   body <- c(
-    "lprior += normal_lpdf(b | 0, 1);",
+    "lprior += std_normal_lpdf(b);",
     "if (!prior_only) {",
     "  for (n in 1:N) {",
     "    target += poisson_log_lpmf(Y[n] | mu[n]);",
@@ -331,7 +331,7 @@ test_that("standata.mvgam and default_prior.mvgam read from the fitted slot", {
     list(
       standata = list(N = 10L, Y = rnorm(10L)),
       prior = structure(
-        data.frame(prior = "normal(0, 1)", class = "Intercept",
+        data.frame(prior = "std_normal()", class = "Intercept",
                    coef = "", group = "", resp = "", dpar = "",
                    nlpar = "", lb = NA_character_, ub = NA_character_,
                    source = "user", stringsAsFactors = FALSE),

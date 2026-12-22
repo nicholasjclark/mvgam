@@ -133,7 +133,7 @@ test_that(
       epred        = mvgam:::posterior_epred_detection,
       predict      = mvgam:::posterior_predict_detection,
       log_lik      = mvgam:::log_lik_detection,
-      latent_state = mvgam:::posterior_latent_N_nmix
+      latent_state = mvgam:::posterior_latent_abundance
     ),
     occ = list(
       epred        = mvgam:::posterior_epred_detection,
@@ -163,7 +163,8 @@ test_that("log_lik_detection() marginalises each draw with its own p", {
   p <- rbind(rep(0.2, nrow(d)), rep(0.7, nrow(d)))
   ll <- mvgam:::log_lik_detection(
     linpred, "logit", d$y,
-    list(closure_arrays = arrays, p = p, family = occ()), NULL
+    list(closure_arrays = arrays, detection = list(p = p), family = occ()),
+    NULL
   )
   rows <- mvgam:::closure_unit_visit_rows(arrays)
   hand <- sapply(rows, function(r) {

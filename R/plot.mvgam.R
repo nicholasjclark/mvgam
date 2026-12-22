@@ -12,30 +12,39 @@
 #'       For a model that fits, they look like independent standard
 #'       normal draws. A series
 #'       observed at unevenly spaced times shows a semivariogram in
-#'       place of the ACF and partial ACF. An [occ()] or
-#'       [nmix()] fit has one residual per closure unit and draws the
-#'       Q-Q plot alone.}
+#'       place of the ACF and partial ACF. An [occ()], [nmix()] or
+#'       [distsamp()] fit has one residual per closure unit and draws
+#'       the Q-Q plot alone.}
 #'     \item{`"smooths"`}{The posterior of each smooth, from
 #'       [conditional_smooths.mvgam()], with several smooths combined
 #'       into one figure.}
 #'     \item{`"trend"`}{The latent trend over the training times, from
 #'       [hindcast.mvgam()], or the state component `component` names.
-#'       A [jsdgam()] fit has sites in place of times and refuses it.}
-#'     \item{`"factors"`}{The path of each latent factor.
-#'       [active_factors()] reports the variance each factor carries.}
-#'     \item{`"series"`}{The observed data the fit carries.
-#'       [mvgam_data()] plots data before a fit.}
-#'     \item{`"latent_state"`}{The latent state of an [occ()] or
-#'       [nmix()] fit drawn from the covariates and the fitted trend,
+#'       A fit whose time column keys sites refuses it, as a
+#'       single-season detection model or a [jsdgam()] fit does.}
+#'     \item{`"factors"`}{The path of each latent factor. A fit whose
+#'       time column keys sites refuses it. [ordinate()] draws its
+#'       sites' scores. [active_factors()] reports the variance each
+#'       factor carries.}
+#'     \item{`"series"`}{The observed data the fit carries. An [occ()],
+#'       [nmix()] or [distsamp()] fit draws each closure unit's total.
+#'       A fit whose `time` keys sites, as a single-season detection
+#'       model or a [jsdgam()] fit does, draws each series' proportion
+#'       of sites above zero and its mean over sites. [mvgam_data()]
+#'       plots data before a fit.}
+#'     \item{`"latent_state"`}{The latent state of an [occ()],
+#'       [nmix()] or [distsamp()] fit drawn from the covariates and the
+#'       fitted trend,
 #'       unconditioned on the visits: occupancy `psi` or abundance `N`,
 #'       by series and time. A multi-season fit draws the mean over the
-#'       sites of each season. `hindcast(type = "latent_state")`
+#'       sites of each season. A fit whose `time` keys sites draws an
+#'       interval per site. `hindcast(type = "latent_state")`
 #'       conditions each unit on its visits as well.}
 #'   }
 #' @param series A series index or name. `"trend"` and `"series"` also
 #'   take `"all"`, their default. `"residuals"` draws one series, the
-#'   first by default. `"smooths"`, `"factors"` and `"latent_state"`
-#'   ignore it.
+#'   first by default. `"latent_state"` draws the series it names, all
+#'   by default. `"smooths"` and `"factors"` ignore it.
 #' @inheritParams forecast.mvgam
 #' @param ndraws The number of posterior draws, or `NULL` for every
 #'   draw. `"residuals"` takes 100 by default. `"factors"` and
@@ -116,6 +125,7 @@ plot.mvgam <- function(
     factors = plot_factors(x, ...),
     series = plot_mvgam_series(object = x, series = series, resp = resp,
                                ...),
-    latent_state = plot_latent_state(x, ndraws = ndraws, ...)
+    latent_state = plot_latent_state(x, series = series, ndraws = ndraws,
+                                     ...)
   )
 }

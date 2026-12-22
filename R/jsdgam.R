@@ -89,9 +89,9 @@
 #'   `get_prior()` of a model built with `run_model = FALSE` lists every
 #'   class and coefficient with its default, the `trait_slopes` terms
 #'   among them. See *Trait-mediated responses* for their scales. Each
-#'   loading in `Z` takes `normal(0, s)` by default. `s` is 1, widened
-#'   as 'brms' widens its default scale priors for responses that
-#'   spread far on their link scale. A binary response says little
+#'   loading in `Z` takes `std_normal()` by default. A response that
+#'   spreads far on its link scale widens it to `normal(0, s)`, as
+#'   'brms' widens its default scale priors. A binary response says little
 #'   about the size of a
 #'   loading. The light tails keep chains from stalling at extreme
 #'   values. `prior(student_t(3, 0, 1), class = "Z")` gives heavier
@@ -191,8 +191,8 @@
 #' `y ~ env + size + env:size + (1 + env | series)`.
 #'
 #' @seealso [sim_jsdgam()] simulates data this function fits.
-#'   [sim_closure_unit_data()] simulates the `occ()` and `nmix()`
-#'   case. [residual_cor()], [ordinate()], [shared_variation()],
+#'   [sim_closure_unit_data()] simulates the `occ()`, `nmix()` and
+#'   `distsamp()` case. [residual_cor()], [ordinate()], [shared_variation()],
 #'   [active_factors()] and [compare_loadings()] interpret the fitted
 #'   factors. [species_effects()] gives each species' response to the
 #'   covariates. [community()] gives richness, diversity and

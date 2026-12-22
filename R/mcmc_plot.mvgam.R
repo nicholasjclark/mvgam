@@ -3,7 +3,10 @@
 #' Draws any \pkg{bayesplot} MCMC plot of the posterior, as
 #' [brms::mcmc_plot()] does. Without `variable`, the plot shows the
 #' parameters [pairs.mvgam()] shows: the population coefficients, the
-#' trend parameters and the family parameters.
+#' family parameters, the variance components and the trend parameters.
+#' The default `"intervals"` and `"areas"` plots then stack one panel
+#' per group, each on its own axis. The factor loadings are drawn when
+#' `variable` names them, such as `variable = "Z_tilde"`.
 #'
 #' @importFrom bayesplot color_scheme_set color_scheme_get
 #' @inheritParams as.data.frame.mvgam
@@ -17,8 +20,9 @@
 #' @param ... Further arguments to the bayesplot function, such as
 #'   `prob` for `"intervals"` or `true` for the `"recover_*"` types.
 #'
-#' @return A `ggplot` object, or a `bayesplot_grid` for `"pairs"` and
-#'   `"combo"`.
+#' @return A `ggplot` object, a `patchwork` of stacked panels for the
+#'   default `"intervals"` and `"areas"` plots of several groups, or a
+#'   `bayesplot_grid` for `"pairs"` and `"combo"`.
 #'
 #' @seealso [mvgam_draws] lists the shortcuts `variable` accepts, such as
 #'   `"trend_params"`. [pairs.mvgam()] plots the joint posterior. See
@@ -71,10 +75,23 @@ mcmc_plot.mvgam <- function(
     )), call. = FALSE)
   }
 
-  # The interpretable parameters, as `pairs()` chooses them
+  # The interpretable parameters, as `pairs()` chooses them. An
+  # interval plot gives each group of them its own panel and axis.
   if (is.null(variable)) {
     variable <- default_plot_variables(object)
     regex <- FALSE
+    panels <- if (type %in% c("intervals", "areas")) {
+      default_plot_panels(object, variable)
+    }
+    if (length(panels) > 1L) {
+      return(patchwork::wrap_plots(
+        Map(function(vars, name) {
+          mcmc_plot.mvgam(object, type = type, variable = vars, ...) +
+            ggplot2::labs(title = name)
+        }, panels, names(panels)),
+        ncol = 1L, heights = lengths(panels)
+      ))
+    }
   }
 
   mcmc_fun <- get(paste0("mcmc_", type), asNamespace("bayesplot"))

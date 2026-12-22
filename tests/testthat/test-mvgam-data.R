@@ -25,6 +25,18 @@ test_that("mvgam_data validates closure-unit data via the shared validator", {
     mvgam_data(cu$data_train, y = "y", family = occ(), plot = FALSE)
   )
   expect_s3_class(res, "mvgam_data")
+  # Bands of a single survey sum to one total per unit. Its sites have
+  # no order, so the plot reports the proportion of units above zero.
+  ds <- sim_closure_unit_data(
+    family = distsamp(), n_species = 2L, n_sites = 20L, n_visits = 1L,
+    dist_breaks = c(0, 10, 25, 45), seed = 3L
+  )$data_train
+  # Five units of `sp_1` see nothing in any band
+  ds$y[ds$series == "sp_1" & ds$time <= 5L] <- 0L
+  res <- suppressMessages(
+    mvgam_data(ds, y = "y", family = distsamp(), plot = TRUE)
+  )
+  expect_equal(res$plot[[1L]]$data$above, c(0.75, 1))
 })
 
 test_that("the trend constructor names the axis columns", {

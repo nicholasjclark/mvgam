@@ -280,13 +280,13 @@ test_that("the plotting default holds the parameters a reader reads", {
     ))),
     class = "mvgam"
   )
-  # The rotated loadings are drawn and the raw `Z` is not, as in
-  # `variables()` and `summary()`.
+  # Neither basis of the loadings is drawn. They grow with the series,
+  # as the per-level deviations `r_*` do.
   expect_setequal(
     mvgam:::default_plot_variables(stub),
     c("b_Intercept", "b_x", "bs_sx_1", "simo_mo1[1]", "shape_pos",
       "shape_cnt", "sds_1[1]", "sdgp_1[1]", "lscale_1[1]",
-      "sd_g__Intercept", "cor_g__Intercept__x", "Z_tilde[1,1]",
-      "ar1_trend[1]", "b_Intercept_trend")
+      "sd_g__Intercept", "cor_g__Intercept__x", "ar1_trend[1]",
+      "b_Intercept_trend")
   )
 })

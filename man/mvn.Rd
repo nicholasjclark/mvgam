@@ -81,6 +81,7 @@ Other observation families:
 \code{\link{categ}()},
 \code{\link{com_binomial}()},
 \code{\link{diri}()},
+\code{\link{distsamp}()},
 \code{\link{multi}()},
 \code{\link{mvgam_families}},
 \code{\link{mvt}()},

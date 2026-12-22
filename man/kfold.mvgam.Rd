@@ -37,8 +37,8 @@ Without \code{group}, \code{K} defaults to 10.}
 
 \item{group}{Optional character vector of training-data columns
 whose combinations define the groups. \code{NULL} (the default) takes
-the closure unit of an \code{\link[=occ]{occ()}} or \code{\link[=nmix]{nmix()}} model and the row
-otherwise.}
+the closure unit of an \code{\link[=occ]{occ()}}, \code{\link[=nmix]{nmix()}} or \code{\link[=distsamp]{distsamp()}} model
+and the row otherwise.}
 
 \item{folds}{Optional integer vector of one fold per training row,
 replacing \code{K} and \code{fold_split}. Each fold is then held out and

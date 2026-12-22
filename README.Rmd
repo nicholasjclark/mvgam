@@ -44,6 +44,7 @@ The `mvgam` 📦 fits Bayesian Dynamic Generalized Additive Models (DGAMs). A DG
 * [Dynamic factor models](https://nicholasjclark.github.io/mvgam/articles/dfm.html){target="_blank"}
 * [Hierarchical occupancy models](https://nicholasjclark.github.io/mvgam/articles/occupancy.html){target="_blank"}
 * [Hierarchical N-mixture models](https://nicholasjclark.github.io/mvgam/articles/nmix.html){target="_blank"}
+* [Hierarchical distance sampling](https://nicholasjclark.github.io/mvgam/articles/distance.html){target="_blank"}
 * [Hierarchical generalized additive models](https://www.youtube.com/watch?v=2POK_FVwCHk){target="_blank"}
 * [Joint species distribution models](https://nicholasjclark.github.io/mvgam/articles/jsdgam.html){target="_blank"}
 
@@ -247,6 +248,7 @@ A further group of families operates on *closure units*, where several rows of t
 
 * `nmix()` for repeat counts of an unknown abundance seen with imperfect detection
 * `occ()` for repeat detection and non-detection visits to a site of unknown occupancy
+* `distsamp()` for counts binned by distance from a line or point transect, from one survey or several
 * `multi()` and `diri()` for compositional counts and proportions that sum within a unit
 * `categ()` for a single categorical outcome per unit
 * `mvn()` and `mvt()` for continuous multi-species responses with a low-rank residual covariance, the latter permitting heavier tails

@@ -469,6 +469,8 @@ test_that("a single-series ZMVN is flagged only when it is confounded", {
   # No residual scale to trade against.
   expect_false(flagged(~ ZMVN(), 1L, poisson()))
   expect_false(flagged(~ ZMVN(), 1L, brms::negbinomial()))
+  # The `sigma` of `distsamp()` scales its detection function
+  expect_false(flagged(~ ZMVN(), 1L, distsamp()))
   # Temporal structure identifies the trend on its own.
   expect_false(flagged(~ AR(p = 1), 1L, gaussian()))
   expect_false(flagged(~ RW(), 1L, gaussian()))

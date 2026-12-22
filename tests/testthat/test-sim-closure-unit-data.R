@@ -213,6 +213,51 @@ test_that("detection is simulated on the scale of the family's link", {
 })
 
 
+test_that("distsamp() draws band counts from each unit's abundance", {
+  s <- sim_closure_unit_data(family = distsamp(), n_sites = 12L,
+                             n_visits = 2L, K_max = 4L,
+                             dist_breaks = c(0, 10, 40), seed = 5L)
+  d <- s$data_train
+  # Two bands per visit, their counts the array's fifth dimension
+  expect_identical(d$dist_hi[1:2], c(10, 40))
+  band <- match(d$dist_lo, c(0, 10))
+  expect_identical(d$y, as.integer(s$y_array[cbind(1L, d$site, 1L,
+                                                    d$visit, band)]))
+  # The predictor plus log(w / 2) gives log(sigma)
+  coefs <- s$truth$detection_coefs
+  first <- band == 1L
+  expect_equal(log(as.vector(t(s$truth$sigma[1L, , ]))),
+               coefs[["intercept"]] + coefs[["tod_c"]] * d$tod_c[first] +
+                 log(20))
+  # Each sigma sits within a factor of three of w / 2
+  expect_lt(max(abs(log(s$truth$sigma / 20))), log(3))
+  # A visit records at most the unit's abundance, which K_max caps
+  totals <- tapply(d$y, list(d$site, d$visit), sum)
+  expect_true(all(totals <= as.vector(s$truth$N)))
+  expect_lte(max(s$truth$N), 4L)
+  # The 5-D array pivots back to the frame's counts and bands
+  pivoted <- pivot_detection_array(s$y_array, dist_breaks = c(0, 10, 40))
+  expect_identical(pivoted[c("time", "visit", "dist_lo", "dist_hi", "y")],
+                   d[c("time", "visit", "dist_lo", "dist_hi", "y")])
+  # Over seasons, `time` indexes the season and the AR(1) trend shifts
+  # every site's log abundance in it
+  expect_error(sim_closure_unit_data(family = distsamp(), n_seasons = 2L),
+               "multi-season")
+  s <- sim_closure_unit_data(family = distsamp(multi_season = TRUE),
+                             n_sites = 3L, n_visits = 2L, n_seasons = 5L,
+                             dist_breaks = c(0, 10, 40), seed = 5L)
+  d <- s$data_train
+  band <- match(d$dist_lo, c(0, 10))
+  expect_identical(d$y, as.integer(s$y_array[cbind(1L, d$site, d$time,
+                                                    d$visit, band)]))
+  coefs <- s$truth$state_coefs
+  env <- d$env[match(1:3, d$site)]
+  expect_equal(log(s$truth$lambda[1L, , ]),
+               coefs[["intercept"]] + coefs[["env"]] * env +
+                 outer(rep(1, 3L), s$truth$trend[1L, ]))
+})
+
+
 test_that("draw_recipe_coefs produces community-mean structure", {
   # The simulator draws one community mean per covariate, then
   # per-species slopes around it with sd 0.5. Across 50 species the

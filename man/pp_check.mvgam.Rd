@@ -34,12 +34,13 @@ function named without its prefix, or one of the residual types
 mvgam adds: \code{"resid_hist"}, \code{"resid_hist_grouped"},
 \code{"resid_ribbon"}, \code{"resid_ribbon_grouped"}, \code{"resid_qq"},
 \code{"resid_vs_fitted"}, \code{"resid_acf"}, \code{"resid_pacf"} and
-\code{"resid_variogram"}. Type
-\code{"fit_stat"} serves \code{nmix()} and \code{occ()} fits. A bernoulli or
-ordinal response defaults to \code{"bars"}. Another discrete response,
-such as a count, defaults to \code{"rootogram"}. A continuous response
-defaults to \code{"dens_overlay"}. Multi-response families take the
-defaults under "Multi-response families".}
+\code{"resid_variogram"}. Type \code{"fit_stat"} serves \code{nmix()}, \code{occ()}
+and \code{distsamp()} fits. A bernoulli or ordinal response defaults to
+\code{"bars"}. Another discrete response, such as a count, defaults to
+\code{"rootogram"}, or to \code{"ecdf_overlay"} where its values average
+fewer than two observations each. A continuous response defaults
+to \code{"dens_overlay"}. Multi-response families take the defaults
+under "Multi-response families".}
 
 \item{ndraws}{Number of posterior draws to plot. \code{NULL} (the default)
 takes the default of the type, listed under Details.}
@@ -93,8 +94,8 @@ each draw's replicates against that of the observations, with the
 \description{
 Compares the observed response with replicates drawn from the fitted
 model through the \pkg{bayesplot} \verb{ppc_*} functions. Further types
-plot randomised quantile residuals and, for \code{nmix()} and \code{occ()}
-fits, a discrepancy statistic. Returns a \pkg{ggplot2} object.
+plot randomised quantile residuals and, for \code{nmix()}, \code{occ()} and
+\code{distsamp()} fits, a discrepancy statistic. Returns a \pkg{ggplot2} object.
 }
 \details{
 Replicates of the training data are drawn under the latent trend
@@ -126,7 +127,7 @@ one series or covariate slice takes \code{newdata} filtered to those
 rows. A \code{group}, such as \code{group = "series"}, draws one panel per
 group through the \verb{_grouped} variant of the type, so
 \code{pp_check(fit, type = "dens_overlay", group = "series")} draws
-\code{"dens_overlay_grouped"}. \code{"fit_stat"} sums the units of each group.
+\code{"dens_overlay_grouped"}. \code{"fit_stat"} sums each group's rows.
 The single-series residual types (\code{"resid_qq"}, \code{"resid_vs_fitted"},
 \code{"resid_acf"}, \code{"resid_pacf"}, \code{"resid_variogram"}) ignore \code{group}.
 Any other type without a grouped variant refuses it.
@@ -142,18 +143,27 @@ for \code{mvn()} and \code{mvt()}. Passing a column of \code{newdata} as \code{g
 draws the pooled plot.
 }
 
-\section{Detection families (\code{nmix()}, \code{occ()})}{
+\section{Detection families (\code{nmix()}, \code{occ()}, \code{distsamp()})}{
 
 The visits of a closure unit share one latent state. \code{pp_check()}
-sums the observed and replicated visits of each unit and compares
+sums the observed and replicated rows of each unit and compares
 the sums. The count types (\code{bars}, \code{rootogram}, \code{hist},
 \code{freqpoly}), the density and ECDF overlays, the statistic types,
 \code{intervals}, \code{ribbon}, \code{resid_hist} and \code{resid_qq} apply. Types
 that plot rows, residuals against fitted values or residuals over
-time are refused. A \code{group} or \code{x} column must be constant within
-each unit. \code{type = "fit_stat"} computes the chi-squared or
-Freeman-Tukey discrepancy of Gelman et al. (1996) from the unit
-sums.
+time are refused.
+
+A \code{group} or \code{x} that varies within units, such as \code{"visit"} or the
+band column \code{"dist_lo"}, moves the comparison to the rows. The
+residual types refuse it. Their residuals belong to the
+unit.
+
+\code{type = "fit_stat"} computes the chi-squared or Freeman-Tukey
+discrepancy of Gelman et al. (1996). Its cells are the units, or
+the levels of \code{group} summed over every unit. \code{group = "dist_lo"}
+checks the detection function against the count in each distance
+band (Buckland et al. 2001). \code{group = "visit"} checks the counts of
+each survey occasion.
 }
 
 \examples{
@@ -184,6 +194,10 @@ pp_check(mod, type = "resid_variogram")
 
 }
 \references{
+Buckland, S. T., Anderson, D. R., Burnham, K. P., Laake, J. L.,
+Borchers, D. L. and Thomas, L. (2001). \emph{Introduction to
+Distance Sampling}. Oxford University Press.
+
 Diggle, P. J., Heagerty, P., Liang, K.-Y. and Zeger, S. L. (2002).
 \emph{Analysis of Longitudinal Data}, 2nd edition. Oxford
 University Press.

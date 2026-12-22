@@ -12,8 +12,10 @@ sim_closure_unit_data(
   n_species = 1L,
   n_sites = 30L,
   n_visits = 4L,
+  n_seasons = 1L,
   n_lv = 0L,
   K_max = 30L,
+  dist_breaks = c(0, 25, 50, 100),
   seed = NULL
 )
 
@@ -25,9 +27,9 @@ sim_closure_unit_data(
 \item{type}{Integer in \code{1:2} selecting the covariate recipe.
 See \emph{Details}.}
 
-\item{family}{A closure-unit family: \code{\link[=occ]{occ()}} (the default),
-\code{\link[=nmix]{nmix()}} (\code{"poisson_binomial"}), \code{nmix("royle_nichols")} or
-\code{nmix("poisson_poisson")}.}
+\item{family}{A detection family: \code{\link[=occ]{occ()}} (the default), \code{\link[=nmix]{nmix()}}
+(\code{"poisson_binomial"}), \code{nmix("royle_nichols")},
+\code{nmix("poisson_poisson")} or \code{\link[=distsamp]{distsamp()}}.}
 
 \item{n_species}{Integer number of species. Defaults to \code{1L}.}
 
@@ -37,12 +39,20 @@ to \code{30L}.}
 \item{n_visits}{Integer number of visits to every closure unit.
 Defaults to \code{4L}.}
 
+\item{n_seasons}{Integer number of seasons in which every site is
+surveyed. Defaults to \code{1L}. More than one season needs a family
+with \code{multi_season = TRUE}. See \emph{Seasons}.}
+
 \item{n_lv}{Integer number of latent factors shared by the species'
 state intercepts. Defaults to \code{0L}, independent species. Requires
 \code{n_species > 1L}. See \emph{Latent factors}.}
 
 \item{K_max}{Integer cap on the latent abundance \code{N} of an \code{nmix()}
-family. Defaults to \code{30L}.}
+or \code{distsamp()} family. Defaults to \code{30L}.}
+
+\item{dist_breaks}{Numeric, increasing edges of the distance bands of
+a \code{distsamp()} family. Defaults to \code{c(0, 25, 50, 100)}. Only
+\code{distsamp()} uses them.}
 
 \item{seed}{Optional integer seed. The session's random state is
 restored when the call returns.}
@@ -59,26 +69,30 @@ restored when the call returns.}
 A list of class \code{c("mvgam_sim_closure_unit", "mvgam_sim")}:
 \describe{
 \item{\code{data_train}}{Long \code{data.frame}. Its columns are \code{series}
-(the species), \code{site}, \code{time} (the site, which identifies the
-closure unit in a single season), \code{visit}, \code{y}, the site and
+(the species), \code{site}, \code{time} (the season, or the site in a
+single season, where it identifies the closure unit), \code{visit},
+\code{y}, the site and
 visit covariates, then \code{cap}: 1 for \code{occ()}, \code{K_max} for
-\code{nmix()}.}
-\item{\code{data_test}}{\code{NULL}. Closure-unit data have no held-out
-times.}
+\code{nmix()} and \code{distsamp()}. A \code{distsamp()} frame holds one row
+per band of each visit, with its edges \code{dist_lo} and
+\code{dist_hi}.}
+\item{\code{data_test}}{\code{NULL}. Hold out late seasons by subsetting
+\code{data_train} on \code{time}.}
 \item{\code{y_array}}{Integer array
-\verb{[n_species, n_sites, 1, n_visits]} for
-\code{\link[=pivot_detection_array]{pivot_detection_array()}}.}
+\verb{[n_species, n_sites, n_seasons, n_visits]} for
+\code{\link[=pivot_detection_array]{pivot_detection_array()}}. A \code{distsamp()} array adds the bands
+as a fifth dimension.}
 \item{\code{family}, \code{type}}{The family and recipe.}
-\item{\code{n_species}, \code{n_sites}, \code{n_visits}, \code{n_lv}}{The
+\item{\code{n_species}, \code{n_sites}, \code{n_visits}, \code{n_seasons}, \code{n_lv}}{The
 simulation dimensions.}
 \item{\code{truth}}{The generative parameters. See \emph{Truth bundle}.}
 }
 }
 \description{
-Simulates single-season data for the closure-unit families, \code{\link[=occ]{occ()}}
-and the \code{\link[=nmix]{nmix()}} variants. Each covariate recipe holds per-site
-covariates for the latent state and per-visit covariates for
-detection. \code{data_train} is the long frame \code{\link[=mvgam]{mvgam()}} and \code{\link[=jsdgam]{jsdgam()}}
+Simulates data for the detection families: \code{\link[=occ]{occ()}}, the \code{\link[=nmix]{nmix()}}
+variants and \code{\link[=distsamp]{distsamp()}}, over one season or several. Each covariate
+recipe holds per-site covariates for the latent state and per-visit
+covariates for detection. \code{data_train} is the long frame \code{\link[=mvgam]{mvgam()}} and \code{\link[=jsdgam]{jsdgam()}}
 take. \code{y_array} is the four-dimensional layout of
 \code{\link[=pivot_detection_array]{pivot_detection_array()}}. \code{truth} holds every generative parameter
 for recovery checks.
@@ -102,20 +116,42 @@ detection predictor takes the logit for \code{occ()},
 log for \code{nmix("poisson_poisson")}, whose encounter rate \code{rho} is
 unbounded.
 
-Each species draws an intercept from a normal with mean zero. Each
-covariate draws one community mean. Each species then draws its
-slope around that mean. The standard deviations are:\tabular{llll}{
+Under \code{distsamp()} the detection predictor plus \code{log(w / 2)} sets
+\code{log(sigma)}, the scale of the detection function in a strip of
+width \code{w = max(dist_breaks)}. The hazard-rate key takes \code{shape = 2.5}.
+With \code{availability = TRUE} an individual is available on a visit with
+probability \code{phi = 0.6}. Each visit spreads the \code{N} individuals of
+its unit over the bands and a remainder cell, multinomially.
+
+Each species draws an intercept from a normal with mean zero, or
+with mean \code{log(6)} for the \code{distsamp()} state. Each covariate draws
+one community mean. Each species then draws its slope around that
+mean. The standard deviations are:\tabular{llll}{
    Predictor \tab Intercept \tab Community mean \tab Species slope \cr
    \code{occ()} state \tab 0.75 \tab 1.5 \tab 0.5 \cr
-   \code{nmix()} state \tab 0.5 \tab 0.4 \tab 0.3 \cr
-   Detection \tab 0.5 \tab 0.2 \tab 0.15 \cr
+   \code{nmix()} and \code{distsamp()} state \tab 0.5 \tab 0.4 \tab 0.3 \cr
+   \code{occ()} and \code{nmix()} detection \tab 0.5 \tab 0.2 \tab 0.15 \cr
+   \code{distsamp()} log \code{sigma} \tab 0.2 \tab 0.06 \tab 0.03 \cr
 }
 
 
-The \code{nmix()} state scales keep \code{lambda} well below \code{K_max}. The
-detection scales keep detection away from 0 and 1 across the range of
-\code{tod_c}.
+The \code{nmix()} state scales keep \code{lambda} well below \code{K_max}. A
+\code{distsamp()} unit holds about six individuals, enough for its band
+counts to inform the detection function. The detection scales keep
+detection away from 0 and 1 across the range of \code{tod_c}. Under
+\code{distsamp()} they keep \code{sigma} within about half and twice \code{w / 2},
+a detection function that falls across the strip.
 }
+\section{Seasons}{
+
+With \code{n_seasons > 1L}, each site and season is one closure unit.
+The state predictor of each species gains an AR(1) trend over the
+seasons, with autoregression 0.7 and innovation standard deviation
+0.3, started from its stationary distribution. The sites keep their
+covariates in every season. Each season draws new visit covariates.
+\code{truth$trend} holds the \verb{[n_species x n_seasons]} trend.
+}
+
 \section{Latent factors}{
 
 With \code{n_lv > 0L}, the state predictor of species \code{k} at site \code{i}
@@ -129,21 +165,30 @@ loadings \code{Z} are normal with standard deviation 0.7. The
 \section{Truth bundle}{
 
 \describe{
-\item{\code{psi} (occ) or \code{lambda} (nmix)}{\verb{[n_species x n_sites]}
+\item{\code{psi} (occ) or \code{lambda}}{\verb{[n_species x n_sites]}
 matrix of occupancy probabilities or expected abundances.}
-\item{\code{z} (occ) or \code{N} (nmix)}{\verb{[n_species x n_sites]} matrix of
+\item{\code{z} (occ) or \code{N}}{\verb{[n_species x n_sites]} matrix of
 the realised latent states that
-\code{predict(fit, type = "latent_state")} estimates.}
+\code{predict(fit, type = "latent_state")} estimates. Several
+seasons add a third dimension, \code{n_seasons}, after the sites.
+Every array below gains it in the same place.}
 \item{\code{p}}{\verb{[n_species x n_sites x n_visits]} array of the
 detection parameter that \code{predict(fit, type = "detection")}
 estimates: the detection probability, the per-individual
-probability \code{r} of \code{nmix("royle_nichols")} or the encounter
-rate \code{rho} of \code{nmix("poisson_poisson")}.}
+probability \code{r} of \code{nmix("royle_nichols")}, the encounter
+rate \code{rho} of \code{nmix("poisson_poisson")} or the probability of
+recording an individual in the strip under \code{distsamp()}.}
+\item{\code{sigma}, \code{shape}, \code{phi}}{Under \code{distsamp()}, the
+\verb{[n_species x n_sites x n_visits]} scale of the detection
+function, the hazard-rate shape and the availability. A
+design lacking the parameter gives \code{NULL}.}
 \item{\code{state_coefs}, \code{detection_coefs}}{The intercept and slopes
 of each predictor. A named vector for one species, an
 \verb{[n_species x (1 + p)]} matrix for several.}
 \item{\code{loadings}, \code{lv}}{\code{Z} and the factor scores, when
 \code{n_lv > 0L}.}
+\item{\code{trend}}{The \verb{[n_species x n_seasons]} AR(1) trend, when
+\code{n_seasons > 1L}.}
 }
 \code{summary()} returns an \code{mvgam_sim_closure_unit_summary} list: the
 dimensions, the recipe, the ranges of the true state and detection
@@ -163,6 +208,15 @@ simdat <- sim_closure_unit_data(
 )
 head(simdat$data_train)
 summary(simdat)
+
+# Twelve seasons of distance counts with availability
+multi <- sim_closure_unit_data(
+  family    = distsamp(availability = TRUE, multi_season = TRUE),
+  n_sites   = 25L,
+  n_seasons = 12L,
+  seed      = 2L
+)
+head(multi$data_train)
 
 # Next: fit these data with jsdgam(), as the shared_variation()
 # example does

@@ -391,13 +391,14 @@ broom_summary_fns <- function(robust = FALSE,
 #'   * `.resid.lower`, `.resid.upper` -- the residual credible
 #'     interval bounds. Present only when `conf.int = TRUE`.
 #'   * `.unit` -- only for closure-unit families (`nmix()`,
-#'     `occ()`): the closure-unit ID this row belongs to. Rows
+#'     `occ()`, `distsamp()`): the closure-unit ID this row belongs to. Rows
 #'     sharing the same `.unit` share the same `.resid*` columns
 #'     (see below).
 #'
-#' @section Closure-unit families (`nmix()`, `occ()`):
-#'   `.fitted` is the expected count of each visit: `psi * p` for
-#'   [occ()] and `lambda * p` for [nmix()]. [residuals.mvgam()]
+#' @section Closure-unit families (`nmix()`, `occ()`, `distsamp()`):
+#'   `.fitted` is the expected count of each row: `psi * p` for
+#'   [occ()], `lambda * p` for [nmix()] and `lambda` times the band's
+#'   cell probability for [distsamp()]. [residuals.mvgam()]
 #'   computes one residual per closure unit, a site in a season, from
 #'   the PIT of the summed visit counts. Each visit row of a unit
 #'   repeats that residual. The `.unit` column names the unit.

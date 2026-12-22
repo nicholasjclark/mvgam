@@ -18,7 +18,7 @@ test_that("type = 'precision' works when the partial surface is present", {
 })
 
 
-test_that("the panel outlines the pairs whose sign is supported", {
+test_that("the panel outlines the pairs above the sign-probability cutoff", {
   # `sig_cor` zeroes a pair whose evidence misses 0.95. The fill
   # carries the estimate of every pair.
   cor_mat <- matrix(c(

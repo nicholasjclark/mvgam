@@ -12,10 +12,10 @@
 #' @param variables Character vector of the covariates to report, each
 #'   a column of the data that a formula of the model uses.
 #' @param ... Unused. Anything passed here is refused.
-#' @param prob_threshold The posterior probability of its sign an effect
-#'   needs to count as supported, at least 0.5 and below 1. Defaults to
-#'   0.95. It sets the `sig` column of `summary()` and the effects
-#'   `plot()` outlines.
+#' @param prob_threshold A cutoff on `prob_nonzero`, at least 0.5 and
+#'   below 1. Defaults to 0.95. It sets the `sig` column of `summary()`,
+#'   the counts `print()` shows and the effects `plot()` outlines.
+#'   Set it to suit your own question.
 #' @param probs Two probabilities for the lower and upper bounds of the
 #'   credible interval. Defaults to `c(0.025, 0.975)`.
 #' @param robust Logical. `TRUE` summarises each effect by its median
@@ -59,16 +59,17 @@
 #' difference from the reference level. A covariate of `factor_formula`
 #' reaches no trait. Its trait effects are zero.
 #'
-#' *Support*. `prob_nonzero` is the larger of the posterior
-#' probabilities that an effect is positive and that it is negative. An
-#' effect is supported when `prob_nonzero` exceeds `prob_threshold`.
+#' *Sign probability*. `prob_nonzero` is the larger of the posterior
+#' probabilities that an effect is positive and that it is negative.
 #'
 #' @return An object of class `mvgam_species_effects`. `print()` counts
-#'   the supported positive and negative responses to each covariate.
-#'   `summary()` returns a tibble of each effect's estimate, interval and
-#'   sign probabilities, with `sig` marking the supported ones.
+#'   the positive and negative responses to each covariate whose
+#'   `prob_nonzero` exceeds `prob_threshold`. `summary()` returns a
+#'   tibble of each effect's estimate, interval and sign probabilities,
+#'   with `sig` marking those above `prob_threshold`.
 #'   `plot()` draws a heatmap of species by covariate, or of trait by
-#'   covariate with `type = "traits"`. The `species` element holds the
+#'   covariate with `type = "traits"`. A single effect draws each
+#'   species' estimate and interval, ordered by estimate. The `species` element holds the
 #'   summary matrices, `[species, effect]`. The `draws` element holds
 #'   the `[draws, species, effect]` array. A `trait_slopes` fit adds a
 #'   `traits` element of the same form.
@@ -424,15 +425,15 @@ summary.mvgam_species_effects <- function(object,
 print.mvgam_species_effects <- function(x, digits = 2L, ...) {
   rlang::check_dots_empty()
   stats <- x$species
-  supported <- stats$sig != 0
+  above <- stats$sig != 0
   counts <- data.frame(
     effect = colnames(stats$point),
-    positive = colSums(supported & stats$point > 0),
-    negative = colSums(supported & stats$point < 0),
+    positive = colSums(above & stats$point > 0),
+    negative = colSums(above & stats$point < 0),
     species = nrow(stats$point)
   )
   cat_titled_table(
-    paste0("Species with a supported response, prob_nonzero > ",
+    paste0("Species by sign of response, prob_nonzero > ",
            x$prob_threshold, ", ", length(x$draw_ids), " draws"),
     counts, digits,
     c("summary() gives each species' estimate and interval.",
@@ -456,14 +457,46 @@ plot.mvgam_species_effects <- function(x, type = c("species", "traits"),
   checkmate::assert_flag(supported_only)
   rlang::check_dots_empty()
   stats <- effects_panel(x, type)
+  rows_lab <- if (type == "species") x$species_column else "Trait"
+  set_color_scheme_local()
+  # One effect fills one column of a heatmap. Its estimates then take
+  # intervals, ordered along the effect.
+  if (ncol(stats$point) == 1L) {
+    rows <- effect_rows(stats, "row", x$probs)
+    if (supported_only) rows <- rows[rows$sig, , drop = FALSE]
+    return(effect_intervals(rows, rows_lab))
+  }
   panel <- support_panel(stats$point, stats$prob_nonzero, x$prob_threshold,
                          supported_only)
   lim <- symmetric_limit(panel$value)
-  set_color_scheme_local()
   matrix_heatmap(
     panel,
     mvgam_diverging_scale(name = "Posterior\neffect", limits = c(-lim, lim)),
-    layout = "matrix", x_lab = "Covariate",
-    y_lab = if (type == "species") x$species_column else "Trait"
+    layout = "matrix", x_lab = "Covariate", y_lab = rows_lab
   )
+}
+
+
+#' Each species' or trait's effect of one covariate, with its interval
+#'
+#' The rows run in order of their estimate.
+#'
+#' @param rows Data frame from `effect_rows()` for one effect, with its
+#'   rows named `row`
+#' @param rows_lab Character label of the rows
+#' @return A `ggplot` object
+#' @noRd
+effect_intervals <- function(rows, rows_lab) {
+  checkmate::assert_data_frame(rows)
+  checkmate::assert_string(rows_lab)
+  bounds <- grep("^Q", names(rows), value = TRUE)
+  rows$row <- factor(rows$row, levels = rows$row[order(rows$Estimate)])
+  ggplot2::ggplot(rows, ggplot2::aes(x = .data$Estimate, y = .data$row)) +
+    reference_line(xintercept = 0) +
+    ggplot2::geom_pointrange(
+      ggplot2::aes(xmin = .data[[bounds[1L]]], xmax = .data[[bounds[2L]]]),
+      colour = mvgam_colour("dark_highlight")
+    ) +
+    ggplot2::labs(x = paste0("Effect of ", rows$effect[1L]), y = rows_lab) +
+    mvgam_theme()
 }

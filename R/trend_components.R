@@ -46,7 +46,8 @@ trends_with_components <- function() {
 #' Check a `component` request against the fit and the prediction type
 #'
 #' The one validator `hindcast()`, `forecast()` and `plot()` share.
-#' Several names request the sum of those components.
+#' Several names request the sum of those components. A fit without a
+#' trend has no latent state for `type = "trend"` to name.
 #'
 #' @param object A fitted `mvgam` object
 #' @param component The requested component names, or `NULL`
@@ -58,6 +59,13 @@ resolve_trend_component <- function(object, component, type) {
   checkmate::assert_character(component, min.len = 1L, any.missing = FALSE,
                               unique = TRUE, null.ok = TRUE)
   checkmate::assert_string(type)
+  if (identical(type, "trend") && is.null(object$mv_spec$trend_specs)) {
+    stop(insight::format_error(c(
+      "'type = \"trend\"' is not defined for trendless fits.",
+      i = paste0("Use 'type = \"link\"', 'type = \"expected\"' ",
+                 "or 'type = \"response\"' (the default).")
+    )), call. = FALSE)
+  }
   if (is.null(component)) {
     return(NULL)
   }

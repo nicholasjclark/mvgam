@@ -148,9 +148,10 @@ validate_supported_family <- function(family) {
 
 #' Validate observation data shape for a closure-unit family
 #'
-#' Closure-unit families (`nmix()` and `occ()`) take long-format data
-#' with one row per visit. Rows sharing a `(series, time)` pair are
-#' replicate visits to one closure unit. The checks:
+#' Closure-unit families (`nmix()`, `occ()` and `distsamp()`) take
+#' long-format data with one row per visit, or per band of a visit.
+#' Rows sharing a `(series, time)` pair are replicate visits to one
+#' closure unit. The checks:
 #'   - the response holds non-negative integers, in {0, 1} for a
 #'     binary family;
 #'   - `cap` holds positive integers, constant within a unit and at
@@ -166,6 +167,12 @@ validate_supported_family <- function(family) {
 #'     its unbounded state leaving lambda and p on one isocurve
 #'     (Solymos et al. 2012);
 #'   - more than 30% of units visited once warns once per session.
+#'
+#' A `distsamp()` row is a distance band on a visit. Its visit rules
+#' count visits. The distances identify detection. A single visit with
+#' no covariate is then identified. Only `phi` needs repeated visits.
+#' `availability = TRUE` with no repeated visit is refused. It warns
+#' when more than 30% of units are visited once.
 #'
 #' @param data Long-format observation data frame
 #' @param family The detection family, which sets the binary check, the
@@ -293,7 +300,15 @@ validate_closure_unit_data <- function(data,
   # builder uses too. A unit whose responses are all missing holds no
   # visit. The cap check covers every unit the frame names.
   idx <- closure_unit_index(data, unit_grouping_vars, response_var)
-  rep_counts <- idx$n_rep[idx$n_rep > 0L]
+  design <- distsamp_design(family)
+  rep_counts <- if (is.null(design)) {
+    idx$n_rep[idx$n_rep > 0L]
+  } else {
+    refuse_bad_distance_bands(data, idx$unit, idx$observed)
+    n_visit <- unit_visit_counts(idx$unit, frame_visits(data),
+                                 idx$observed, length(idx$levels))
+    n_visit[n_visit > 0L]
+  }
   n_unit <- length(rep_counts)
   if (!is.null(cap_int)) {
     refuse_unit_varying(
@@ -322,6 +337,21 @@ validate_closure_unit_data <- function(data,
         "however many visits it has."
       )
     )), call. = FALSE)
+  }
+
+  if (!is.null(design)) {
+    if (design$availability && all(rep_counts == 1L)) {
+      stop(insight::format_error(c(
+        "'availability = TRUE' needs repeated visits.",
+        x = "Every closure unit has a single visit.",
+        i = paste0("Only repeat visits to a unit separate availability ",
+                   "from abundance (Chandler et al. 2011). Use ",
+                   "'availability = FALSE'.")
+      )), call. = FALSE)
+    }
+    if (!design$availability) {
+      return(invisible(TRUE))
+    }
   }
 
   any_covariates <- has_obs_covariates || has_det_covariates
@@ -1518,8 +1548,17 @@ validate_regular_time_intervals <- function(time_values, time_var = "time") {
   checkmate::assert_string(time_var)
 
   # Spacing is a property of the sorted distinct times, whatever order
-  # the time index takes them in.
-  intervals <- diff(sort(unique(time_values)))
+  # the time index takes them in. A trend over one time has no step to
+  # take.
+  times <- sort(unique(time_values))
+  if (length(times) < 2L) {
+    stop(insight::format_error(c(
+      paste0("The trend needs at least two times in '", time_var, "'."),
+      x = paste0("Every row has ", time_var, " = ", times[1L], "."),
+      i = "Remove 'trend_formula', or add rows for the other times."
+    )), call. = FALSE)
+  }
+  intervals <- diff(times)
 
   # Regular intervals, allowing a small numerical tolerance
   tolerance <- 1e-10

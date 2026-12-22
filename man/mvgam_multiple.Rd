@@ -111,6 +111,7 @@ summary(fit_pooled)
 \code{\link[=mvgam]{mvgam()}}, \code{\link[=summary.mvgam_pooled]{summary.mvgam_pooled()}}
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam}()},

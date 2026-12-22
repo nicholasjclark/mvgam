@@ -123,6 +123,7 @@ original. \code{\link[=stancode.mvgam]{stancode.mvgam()}} shows the compiled mod
 compares competing models by their forecasts.
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam}()},

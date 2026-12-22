@@ -553,7 +553,16 @@ test_that("each nmix() variant carries its response type and cap rule", {
     )
     expect_identical(attr(fam, "mvgam_predict_types", exact = TRUE),
                      c("latent_state", "detection"))
+    # The prediction paths take `p` from the family. A table keyed on
+    # the family name once held `nmix` alone.
+    expect_identical(get_family_dpars(fam), "p", label = type)
+    expect_true(models_latent_count(fam), label = type)
   }
+  # The state is an abundance under distsamp() and a presence under
+  # occ(). A multi-response family holds no latent state.
+  expect_true(models_latent_count(distsamp()))
+  expect_false(models_latent_count(occ()))
+  expect_false(models_latent_count(multi()))
   # Poisson-Poisson detection is a rate per visit, with a log link and
   # no upper bound
   ppm <- nmix("poisson_poisson")
@@ -730,4 +739,85 @@ test_that("only mvn and mvt carry a per-component residual scale", {
     mvgam:::family_has_component_scale, logical(1L)
   )
   expect_false(any(others))
+})
+
+test_that("distsamp_bin_prob() integrates each key over each transect", {
+  # The detection functions, written out apart from the key table
+  keys <- list(
+    halfnormal = function(x, s, b) exp(-x^2 / (2 * s^2)),
+    negexp = function(x, s, b) exp(-x / s),
+    hazard = function(x, s, b) 1 - exp(-(x / s)^(-b))
+  )
+  # A near band, one past the shoulder, and a far band where the
+  # half-normal line form cancels without upper-tail probabilities
+  cases <- data.frame(lo = c(0, 30, 160), hi = c(10, 55, 200), w = 200,
+                      sigma = c(40, 25, 12), shape = c(1.5, 6, 3))
+  for (key in names(keys)) {
+    for (transect in c("line", "point")) {
+      f <- if (transect == "line") function(x, w) 1 / w else
+        function(x, w) 2 * x / w^2
+      truth <- with(cases, mapply(function(lo, hi, w, s, b) {
+        stats::integrate(function(x) keys[[key]](x, s, b) * f(x, w), lo, hi,
+                         rel.tol = 1e-12, abs.tol = 0)$value
+      }, lo, hi, w, sigma, shape))
+      got <- with(cases, distsamp_bin_prob(
+        lo, hi, w, sigma, shape, list(key = key, transect = transect)
+      ))
+      # Each band to its own relative precision, the far one included.
+      # The closed forms are exact. Eight quadrature nodes per piece hold
+      # the hazard rate within 1e-7.
+      expect_equal(got / truth, rep(1, nrow(cases)),
+                   tolerance = if (key == "hazard") 1e-7 else 1e-10,
+                   label = paste(key, transect))
+    }
+  }
+})
+
+test_that("log_lik_detection() sums a distance unit's abundance exactly", {
+  # Unit 1 has three visits, the first band of unit 2 starts at 5 and
+  # unit 3 is surveyed once. Each draw takes its own parameters.
+  d <- make_distsamp_data(n_unit = 3, n_visit = 3, breaks = c(0, 10, 25))
+  d$dist_lo[d$series == "2" & d$dist_lo == 0] <- 5
+  d <- d[d$series != "3" | d$visit == 1L, ]
+  fam <- distsamp("point", "hazard", availability = TRUE)
+  arrays <- build_closure_unit_arrays(d, response_var = "y", family = fam)
+  visit <- distsamp_visit_groups(arrays)$row_unit
+  # `sigma` differs by visit and by draw
+  det <- list(sigma = rbind(12 + visit, 30 + 2 * visit),
+              phi = matrix(c(0.4, 0.8), 2, nrow(d)),
+              shape = matrix(c(2, 4), 2, nrow(d)))
+  lam <- rbind(c(6, 9, 4), c(15, 3, 8))
+  ll <- log_lik_detection(log(lam[, arrays$row_unit]), "log", d$y,
+                          list(closure_arrays = arrays, detection = det,
+                               family = fam), NULL)
+  brute <- sapply(1:3, function(g) sapply(1:2, function(s) {
+    r <- which(arrays$row_unit == g)
+    cell <- det$phi[s, r] * mapply(function(lo, hi, sig) {
+      stats::integrate(function(x) {
+        (1 - exp(-(x / sig)^(-det$shape[s, 1L]))) * 2 * x / 25^2
+      }, lo, hi, rel.tol = 1e-12, abs.tol = 0)$value
+    }, d$dist_lo[r], d$dist_hi[r], det$sigma[s, r])
+    v <- d$visit[r]
+    terms <- sapply(arrays$Y_max[g]:arrays$K_max[g], function(M) {
+      dpois(M, lam[s, g], log = TRUE) + sum(sapply(unique(v), function(t) {
+        on <- v == t
+        dmultinom(c(d$y[r][on], M - sum(d$y[r][on])),
+                  prob = c(cell[on], 1 - sum(cell[on])), log = TRUE)
+      }))
+    })
+    max(terms) + log(sum(exp(terms - max(terms))))
+  }))
+  expect_equal(ll, brute, tolerance = 1e-8)
+
+  # One sigma over the rows computes each distinct band once
+  flat <- utils::modifyList(det, list(sigma = matrix(c(12, 30), 2, nrow(d))))
+  by_draw <- function(x) matrix(x, 2, length(x), byrow = TRUE)
+  expect_equal(
+    distsamp_cell_probs(fam, flat, arrays),
+    flat$phi * distsamp_bin_prob(
+      by_draw(d$dist_lo), by_draw(d$dist_hi),
+      by_draw(arrays$strip_w[arrays$row_unit]), flat$sigma, flat$shape,
+      distsamp_design(fam)
+    )
+  )
 })

@@ -16,14 +16,15 @@
 #'
 #'   * `"response"`: the expected value of each row of the data, on
 #'     the scale `scale` sets.
-#'   * `"latent_state"`, for `nmix()` and `occ()` only: the latent
-#'     state of each closure unit given its detections. That is the
-#'     abundance `N` for `nmix()` and the probability of occupancy
-#'     `P(z = 1 | y)` for `occ()`. [predict.mvgam()] returns the same
-#'     with `type = "latent_state"`.
-#'   * `"detection"`, for `nmix()` and `occ()` only: the detection
-#'     probability of each visit, as `type = "detection"` of
-#'     [predict.mvgam()] returns it.
+#'   * `"latent_state"`, for `nmix()`, `occ()` and `distsamp()` only:
+#'     the latent state of each closure unit given its detections. That
+#'     is the abundance `N` for `nmix()` and `distsamp()` and the
+#'     probability of occupancy `P(z = 1 | y)` for `occ()`.
+#'     [predict.mvgam()] returns the same with
+#'     `type = "latent_state"`.
+#'   * `"detection"`, for `nmix()`, `occ()` and `distsamp()` only:
+#'     the detection probability of each visit, as `type = "detection"`
+#'     of [predict.mvgam()] returns it.
 #'
 #'   The argument matches `components` of `flocker::fitted_flocker()`.
 #' @param unit_level Logical or `NULL` (default). When `TRUE` for a

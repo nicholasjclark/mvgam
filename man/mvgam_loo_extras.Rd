@@ -185,8 +185,8 @@ are the brms aliases of \code{\link[=loo.mvgam]{loo.mvgam()}} and \code{\link[=w
 
 The weights and the predictions describe the observation the
 likelihood scored. For most families that is a row of the data. The
-detection families (\code{\link[=occ]{occ()}}, \code{\link[=nmix]{nmix()}}) write their likelihood per
-closure unit, marginalising its visits. \code{loo_predict()},
+detection families (\code{\link[=occ]{occ()}}, \code{\link[=nmix]{nmix()}}, \code{\link[=distsamp]{distsamp()}}) write their
+likelihood per closure unit, marginalising its visits. \code{loo_predict()},
 \code{loo_epred()}, \code{loo_predictive_interval()} and \code{loo_R2()} then sum a
 unit's visits and return one value per unit, in the column order of
 \code{\link[=log_lik.mvgam]{log_lik.mvgam()}}. \code{loo_linpred()} is refused for them. A sum of

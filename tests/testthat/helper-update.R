@@ -29,7 +29,7 @@ make_update_stub <- function(n_iter = 50L, n_chains = 2L) {
       data = dat,
       standata = list(X = X, K = ncol(X), Kc = ncol(X) - 1L),
       stancode = paste0("data { int N; } parameters { real mu; } ",
-                        "model { mu ~ normal(0,1); }"),
+                        "model { mu ~ std_normal(); }"),
       backend = "cmdstanr",
       algorithm = "sampling",
       call = call("mvgam", formula = y ~ x)

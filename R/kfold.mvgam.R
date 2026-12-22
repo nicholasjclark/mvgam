@@ -32,8 +32,8 @@
 #'   Without `group`, `K` defaults to 10.
 #' @param group Optional character vector of training-data columns
 #'   whose combinations define the groups. `NULL` (the default) takes
-#'   the closure unit of an [occ()] or [nmix()] model and the row
-#'   otherwise.
+#'   the closure unit of an [occ()], [nmix()] or [distsamp()] model
+#'   and the row otherwise.
 #' @param folds Optional integer vector of one fold per training row,
 #'   replacing `K` and `fold_split`. Each fold is then held out and
 #'   scored as one group. A fold never splits a group, which is a

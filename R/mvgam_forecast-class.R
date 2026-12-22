@@ -36,14 +36,18 @@
 #'   \item `forecasts` Named list of posterior forecast draw matrices when
 #'     produced by `forecast()`, otherwise `NULL`.
 #'
-#'   \item `site_units` `TRUE` when the fit came from [jsdgam()]. Its
-#'     units are sites, which `plot()` refuses to draw along a time
-#'     axis.
+#'   \item `site_units` `TRUE` when the fit's time column keys sites,
+#'     as in a single-season detection model or a [jsdgam()] fit.
+#'     `plot()` refuses to draw those sites along a time axis.
 #'
 #'   \item `component` The state components of the trend the draws hold,
 #'     such as `"slope"`, or `NULL` for the summed trend. Set through
 #'     the `component` argument of [hindcast.mvgam()] and
 #'     [forecast.mvgam()].
+#'
+#'   \item `state_label` The axis label of a closure-unit family's
+#'     latent state for `type = "latent_state"`, such as
+#'     `"Latent abundance (N)"`, otherwise `NULL`.
 #' }
 #'
 #' @section Methods:

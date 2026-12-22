@@ -2,7 +2,7 @@
 title: "Integrated distribution models with mvgam"
 author: "Nicholas J Clark"
 description: "Fit integrated distribution models in R with mvgam, linking counts, occupancy surveys and sightings to one shared model of abundance."
-date: "2026-11-27"
+date: "2026-12-22"
 output:
   rmarkdown::html_document:
     toc: yes
@@ -177,28 +177,28 @@ summary(mod_joint)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> count_Intercept     1.03      0.14     0.74     1.29 1.00     4339     3068
-#> pa_Intercept       -0.23      0.15    -0.54     0.05 1.00     5266     3110
-#> po_Intercept        0.33      0.10     0.11     0.51 1.00     3800     2524
+#> count_Intercept     1.03      0.15     0.74     1.31 1.00     2924     2669
+#> pa_Intercept       -0.23      0.16    -0.56     0.07 1.00     3227     2451
+#> po_Intercept        0.33      0.11     0.10     0.52 1.00     2769     2212
 #> 
 #> == Trend Model ==
 #> Smoothing Spline Hyperparameters:
 #>             Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sds(senv_1)     2.07      1.21     0.46     5.02 1.00     1271     1591
+#> sds(senv_1)     1.99      1.19     0.45     4.93 1.00     1273     1984
 #> 
 #> Regression Coefficients:
 #>        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> senv_1    -0.92      3.58    -9.16     5.08 1.00     1875     1143
+#> senv_1    -0.64      3.40    -8.39     5.30 1.00     1699     1673
 #> 
 #> Trend Specific Parameters:
 #>                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sigma_trend[species1]     0.34      0.09     0.18     0.53 1.00     1460
-#> ar1_trend[species1]       0.13      0.25    -0.38     0.60 1.00     1579
-#> ar12_trend[species1]     -0.11      0.30    -0.66     0.45 1.00     1476
+#> sigma_trend[species1]     0.35      0.09     0.18     0.54 1.00     1306
+#> ar1_trend[species1]       0.14      0.23    -0.32     0.57 1.00     1218
+#> ar12_trend[species1]     -0.08      0.30    -0.64     0.48 1.00     1380
 #>                       Tail_ESS
-#> sigma_trend[species1]     2235
-#> ar1_trend[species1]       1548
-#> ar12_trend[species1]      2361
+#> sigma_trend[species1]     2166
+#> ar1_trend[species1]       1799
+#> ar12_trend[species1]      1951
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -233,8 +233,8 @@ constants <- hypothesis(mod_joint, c(
 constants
 #> Hypothesis Tests for class :
 #>     Hypothesis Estimate Est.Error CI.Lower CI.Upper Evid.Ratio Post.Prob Star
-#> 1     log area    -1.26      0.19    -1.63    -0.89         NA        NA    *
-#> 2 log thinning    -0.70      0.16    -1.01    -0.39         NA        NA    *
+#> 1     log area    -1.26      0.20    -1.66    -0.86         NA        NA    *
+#> 2 log thinning    -0.70      0.16    -1.02    -0.39         NA        NA    *
 #> ---
 #> 'CI': 90%-CI for one-sided and 95%-CI for two-sided hypotheses.
 #> '*': For one-sided hypotheses, the posterior probability exceeds 95%;
@@ -345,9 +345,9 @@ After month 24, the counts-alone model has no data on abundance. Its
 estimates come only from the autoregression and the environmental
 index. Its intervals grow wider over time. Across the 72
 unsurveyed months, its 95% intervals have a median width of
-13.9 individuals. The joint model still has sightings and
+12.8 individuals. The joint model still has sightings and
 occupancy records in those months. Its intervals have a median width
-of 4.8 individuals.
+of 4.9 individuals.
 
 The extra data also sharpen the estimated response to env. To compare
 the two estimates of $f$, we predict each model's linear predictor
@@ -401,7 +401,7 @@ ggplot(curves, aes(env)) +
 The 95% intervals of both models contain the simulated response across
 the whole range of env. With six more years of
 sightings and occupancy records, the joint model's 95% interval is on
-average 43% narrower.
+average 44% narrower.
 
 ## Forecasts
 
@@ -482,8 +482,10 @@ Related articles:
   compares the latent state recovered by joint and separate fits.
 - [N-mixture models](nmix.html)
   estimate detection from repeated visits in a single survey.
+- [Distance sampling](distance.html)
+  estimates detection from the distances of the animals counted.
 - [Joint species distribution models](jsdgam.html)
-  share latent factors among many species.
+  fit latent factors to many species.
 - [Forecast evaluation](forecast_evaluation.html)
   covers scoring rules and leave-future-out cross-validation.
 

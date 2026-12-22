@@ -44,7 +44,7 @@ test_that("the Stan wrapper does not shadow Stan's own beta_neg_binomial", {
 # ---- registration --------------------------------------------------
 
 test_that("beta_nb() is registered everywhere the dispatchers look", {
-  expect_identical(mvgam:::get_family_dpars("beta_nb"), c("shape", "mtail"))
+  expect_identical(mvgam:::get_family_dpars(beta_nb()), c("shape", "mtail"))
   expect_true(mvgam:::family_uses_integers("beta_nb"))
   expect_true(mvgam:::is_beta_nb_family(beta_nb()))
   expect_false(mvgam:::is_beta_nb_family(poisson()))
@@ -52,7 +52,7 @@ test_that("beta_nb() is registered everywhere the dispatchers look", {
   expect_invisible(mvgam:::validate_supported_family(beta_nb()))
   # Both dpars must be reachable as arguments of the sampler, or
   # posterior_predict() errors only once someone fits the model
-  expect_true(all(mvgam:::get_family_dpars("beta_nb") %in%
+  expect_true(all(mvgam:::get_family_dpars(beta_nb()) %in%
                     names(formals(mvgam:::sample_from_family))))
 })
 

@@ -89,13 +89,15 @@ variables.mvgam <- function(x, ...) {
 #' `mcmc_plot()` and `pairs()` both start here. The set holds the
 #' parameters a user interprets. These are the population block with
 #' the basis coefficients brms writes for it, the family's parameters,
-#' the trend's dynamics and loadings, the smoothing and
-#' Gaussian-process scales and the group-level scales. The set leaves
-#' out three groups. The per-level and per-basis coefficients (`r_*`,
-#' `s_*`, `zs_*`, `zgp_*`) run to hundreds on a spline or hierarchical
-#' fit. The trend's states are latent quantities. `b_Intercept`
-#' reports brms's centred intercept on the data's scale. Naming any of
-#' those in `variable` still selects it.
+#' the trend's dynamics and the prior scales of its loadings, the
+#' smoothing and Gaussian-process scales and the group-level scales.
+#' The set leaves out four groups. The per-level and per-basis
+#' coefficients (`r_*`, `s_*`, `zs_*`, `zgp_*`) run to hundreds on a
+#' spline or hierarchical fit. The factor loadings grow with the series
+#' as well. `ordinate()` and `residual_cor()` draw them. The trend's
+#' states are latent quantities. `b_Intercept` reports brms's centred
+#' intercept on the data's scale. Naming any of those in `variable`
+#' still selects it.
 #'
 #' @param x A fitted `mvgam` object
 #' @return Character vector of the parameter names to plot
@@ -103,9 +105,44 @@ variables.mvgam <- function(x, ...) {
 default_plot_variables <- function(x) {
   checkmate::assert_class(x, "mvgam")
   pars <- names(mvgam_user_pars(x))
-  shown <- c("beta", "basis", "simplex", "family", "dynamics", "loading",
-             "loadings_prior", "smooth_sd", "gp", "ranef_sd")
-  pars[mvgam_par_kind(pars) %in% shown]
+  pars[mvgam_par_kind(pars) %in% names(PLOT_PANEL_OF_KIND)]
+}
+
+
+# The panel of a default `mcmc_plot()` each kind of parameter takes, in
+# panel order. Each panel has its own axis. A detection scale in metres
+# then leaves the coefficients readable.
+PLOT_PANEL_OF_KIND <- c(
+  beta = "Coefficients", basis = "Coefficients", simplex = "Coefficients",
+  family = "Family", smooth_sd = "Variance components",
+  gp = "Variance components", ranef_sd = "Variance components",
+  dynamics = "Trend", loadings_prior = "Trend"
+)
+
+
+#' The default parameters of `mcmc_plot()`, split into its panels
+#'
+#' The coefficients of a distributional parameter's own formula, such
+#' as `b_sigma_wind`, take a panel of their own. They describe another
+#' scale than the coefficients of the mean.
+#'
+#' @param object A fitted `mvgam` object
+#' @param variable The names `default_plot_variables()` returns
+#' @return Named list of character vectors, one per panel, in order
+#' @noRd
+default_plot_panels <- function(object, variable) {
+  checkmate::assert_character(variable)
+  panel <- unname(PLOT_PANEL_OF_KIND[mvgam_par_kind(variable)])
+  dpars <- unique(unlist(lapply(response_formulas(object),
+                                function(f) names(f$pforms))))
+  for (dp in dpars) {
+    own <- panel == "Coefficients" &
+      grepl(paste0("^(b|bs|bsp|bcs|simo)_", dp, "_"), variable)
+    panel[own] <- paste("Coefficients of", dp)
+  }
+  levels <- unique(c("Coefficients",
+                     paste("Coefficients of", dpars), PLOT_PANEL_OF_KIND))
+  split(variable, factor(panel, levels = levels), drop = TRUE)
 }
 
 

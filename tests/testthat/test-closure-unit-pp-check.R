@@ -14,7 +14,7 @@ test_that(
     nrow = 5L, ncol = nrow(d)
   )
   res <- closure_unit_pp_check_setup(
-    obj, newdata = d, yrep = yrep, type = "bars"
+    obj, newdata = d, y = d$y, yrep = yrep, type = "bars", vars = "elev"
   )
   expect_identical(res$arrays$N_unit, 4L)
   # Each unit's observed and replicated values are the sums of its own
@@ -29,6 +29,13 @@ test_that(
   # Each unit occupies three consecutive rows of the grid. Its first
   # visit is its first row.
   expect_identical(res$first_visits, c(1L, 4L, 7L, 10L))
+
+  # A per-visit `x` moves the check to the rows
+  by_row <- closure_unit_pp_check_setup(
+    obj, newdata = d, y = d$y, yrep = yrep, type = "bars", vars = "tod"
+  )
+  expect_identical(by_row[c("y", "yrep", "first_visits")],
+                   list(y = d$y, yrep = yrep, first_visits = NULL))
 })
 
 test_that(
@@ -38,7 +45,7 @@ test_that(
   # residuals.mvgam returns [ndraws x N_unit]; mimic that shape.
   per_unit_resid <- matrix(rnorm(7L * 4L), nrow = 7L, ncol = 4L)
   res <- closure_unit_pp_check_setup(
-    obj, newdata = d,
+    obj, newdata = d, y = d$y,
     yrep = per_unit_resid, type = "resid_hist"
   )
   # The per-unit residuals pass through untouched
@@ -46,6 +53,13 @@ test_that(
   # y is zeros at unit length for resid_* (bayesplot's
   # ppc_error_hist receives y = 0 + (-1)*resid).
   expect_identical(res$y, rep(0, 4L))
+  # A residual belongs to its unit
+  expect_error(
+    closure_unit_pp_check_setup(obj, newdata = d, y = d$y,
+                                yrep = per_unit_resid, type = "resid_hist",
+                                vars = "tod"),
+    "'tod' varies within a closure unit", fixed = TRUE
+  )
 })
 
 # ------------------------------------------------------------
@@ -296,6 +310,18 @@ test_that(
     env    = rnorm(6L)
   )
   expect_identical(mvgam:::complete_closure_unit_newdata(stub, real), real)
+
+  # A distance frame surveyed once names no visit. Its bands mark it as
+  # real data.
+  ds <- stub_with_family(distsamp())
+  ds$data$dist_lo <- c(0, 0, 0, 20, 20, 20)
+  ds$data$dist_hi <- c(20, 20, 20, 60, 60, 60)
+  bands <- ds$data[names(ds$data) != "visit"]
+  expect_identical(mvgam:::complete_closure_unit_newdata(ds, bands), bands)
+  # A grid row takes one band over the widest fitted strip
+  grid <- mvgam:::complete_closure_unit_newdata(ds, make_stripped_grid(2L))
+  expect_identical(grid[c("dist_lo", "dist_hi")],
+                   data.frame(dist_lo = c(0, 0), dist_hi = c(60, 60)))
 })
 
 test_that(

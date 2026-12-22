@@ -415,8 +415,10 @@ Related articles:
   compares the latent state recovered by joint and separate fits.
 - [N-mixture models](nmix.html)
   estimate detection from repeated visits in a single survey.
+- [Distance sampling](distance.html)
+  estimates detection from the distances of the animals counted.
 - [Joint species distribution models](jsdgam.html)
-  share latent factors among many species.
+  fit latent factors to many species.
 - [Forecast evaluation](forecast_evaluation.html)
   covers scoring rules and leave-future-out cross-validation.
 

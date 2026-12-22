@@ -14,7 +14,7 @@ mvgam_data(
   plot = TRUE,
   newdata = NULL,
   series = NULL,
-  lines = TRUE,
+  lines = NULL,
   n_bins = NULL,
   log_scale = FALSE
 )
@@ -26,7 +26,9 @@ also needs each row's series: a \code{series} column, the column
 the trend constructor's \code{series} argument names, or the \code{gr}
 and \code{subgr} columns of a hierarchical trend. Closure-unit
 families (\code{occ()}, \code{nmix()}) always require \code{series} and
-\code{visit} columns. A family without a default \code{cap} also requires
+\code{visit} columns. \code{\link[=distsamp]{distsamp()}} requires \code{series} and the band edges
+\code{dist_lo} and \code{dist_hi}. It needs \code{visit} only when a unit is
+surveyed more than once. A family without a default \code{cap} also requires
 a \code{cap} column.}
 
 \item{y}{Optional name of the response column. \code{NULL} (default)
@@ -81,7 +83,10 @@ series of multi-series data and the one series otherwise. Data
 without a series column plot as one series named after the
 response.}
 
-\item{lines}{Logical. Plot lines (default) or points.}
+\item{lines}{Logical, or \code{NULL} (the default). \code{TRUE} joins the
+occasions with a line, through their mean where several units
+share an occasion. \code{FALSE} draws points alone. \code{NULL} draws a line
+where each occasion holds one value and points otherwise.}
 
 \item{n_bins}{Optional histogram bin count.}
 
@@ -136,6 +141,7 @@ mvgam_data(gappy, family = poisson(), trend_formula = ~ CAR(),
 \code{\link[=get_prior.mvgam_formula]{get_prior.mvgam_formula()}}.
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam}()},

@@ -43,9 +43,10 @@
 #' @param summary Logical. `TRUE` (the default) summarises each entry:
 #'   the point estimate, spread, credible interval and posterior sign
 #'   probabilities. `FALSE` returns the arrays of draws.
-#' @param prob_threshold The posterior probability of its sign a
-#'   correlation needs to count as supported, at least 0.5 and below 1.
-#'   Defaults to 0.95. It sets `sig_cor`, the `sig` column of
+#' @param prob_threshold A cutoff on the posterior probability of a
+#'   correlation's sign, at least 0.5 and below 1. Set it to suit your
+#'   own question. Defaults to 0.95. It sets `sig_cor`,
+#'   the `sig` column of
 #'   [summary.mvgam_residcor()] and the pairs [plot.mvgam_residcor()]
 #'   outlines.
 #' @param ... Unused. Anything passed here is refused.

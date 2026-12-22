@@ -15,7 +15,7 @@ MVGAM_SITE_URL <- "https://nicholasjclark.github.io/mvgam/"
 #' @noRd
 mvgam_article <- function(name, text) {
   checkmate::assert_choice(name, c(
-    "mvgam_overview", "data", "dfm", "forecast_evaluation",
+    "mvgam_overview", "data", "dfm", "distance", "forecast_evaluation",
     "hierarchical_var", "idm", "jsdgam", "mvbf", "nmix", "var"
   ))
   checkmate::assert_string(text, min.chars = 1L)

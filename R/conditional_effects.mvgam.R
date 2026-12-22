@@ -11,15 +11,20 @@
 #'   object that `conditional_effects()` returns.
 #' @param effects Optional character vector of effects to plot. If
 #'   `NULL` (the default), all main effects and interactions in the
-#'   formula are detected automatically.
+#'   formulas are detected automatically. A panel of the detection
+#'   probability, the latent state or a `dpar` takes only the effects
+#'   of that quantity's own formulas. The state's formulas include the
+#'   trend formula.
 #' @param type Scale of predictions. One of `"response"` (outcome
 #'   scale with observation-process noise), `"link"` (link-scale
 #'   linear predictor), `"expected"` (E\[Y\]; default), or one of
 #'   the family-specific scales handled by [predict.mvgam()]:
-#'   `"variance"`, `"latent_state"`, `"detection"`. For [occ()] and
-#'   [nmix()], `"latent_state"` plots the state apart from detection:
-#'   the probability of occupancy `psi`, or the expected abundance
-#'   `lambda`. `"detection"` plots the detection probability `p`.
+#'   `"variance"`, `"latent_state"`, `"detection"`. For [occ()],
+#'   [nmix()] and [distsamp()], `"latent_state"` plots the state apart
+#'   from detection: the probability of occupancy `psi`, or the
+#'   expected abundance `lambda`. `"detection"` plots the detection
+#'   probability: `p`, or the probability of recording an individual
+#'   in a [distsamp()] strip.
 #' @param points Logical or numeric. If `TRUE` (or a non-zero alpha
 #'   between 0 and 1), raw observations are overlaid on the plot.
 #'   The overlay applies where the drawn quantity shares the
@@ -47,6 +52,12 @@
 #'   default) and `"response"` draw it on its own scale, `"link"` on its
 #'   link scale. The parameter is off the observations' scale. `points`
 #'   and `rug` then draw nothing.
+#' @param conditions Optional named list of values at which to hold
+#'   other covariates, such as `list(area = 1)`. Each panel predicts at
+#'   these values in place of the covariate's mean or most common
+#'   level. A covariate given several values draws a line for each, as
+#'   a second effect does. An offset held at 1 puts a density on a
+#'   per-unit scale.
 #' @inheritParams forecast.mvgam
 #' @param ... For `conditional_effects()`, further arguments of
 #'   [marginaleffects::plot_predictions()]. A name that function does
@@ -118,10 +129,13 @@ conditional_effects.mvgam <- function(x,
                                       series = NULL,
                                       resp = NULL,
                                       dpar = NULL,
-                                      ...) {
+                                      ...,
+                                      conditions = NULL) {
   checkmate::assert_class(x, "mvgam")
   require_fitted_model(x, "conditional_effects")
   checkmate::assert_character(effects, null.ok = TRUE)
+  checkmate::assert_list(conditions, names = "unique", min.len = 1L,
+                         null.ok = TRUE)
   checkmate::assert_logical(process_error, len = 1L)
   # `resp` selects one response of a multivariate fit. Univariate fits
   # ignore it.
@@ -189,7 +203,20 @@ conditional_effects.mvgam <- function(x,
   # formula and of the shared trend formula
   detected <- detect_conditional_effects(x, resp = resp)
   cond_labs <- if (is.null(effects)) {
-    detected
+    drawn <- drawn_effects(x, detected, type, dpar, resp)
+    # A response of a multivariate fit with no such effect returns an
+    # empty result, which the fan-out above leaves out
+    if (!length(drawn) && length(detected) &&
+          !inherits(x$formula, "mvbrmsformula")) {
+      stop(insight::format_error(c(
+        "The quantity drawn is constant over the model's covariates.",
+        x = paste0("The formulas of ",
+                   paste0("'", attr(drawn, "dpars"), "'", collapse = ", "),
+                   " hold an intercept alone."),
+        i = "summary() reports its estimate."
+      )), call. = FALSE)
+    }
+    drawn
   } else {
     lapply(as.character(effects), function(e) {
       with_series_grouping(strsplit(e, ":")[[1L]], detected,
@@ -320,10 +347,31 @@ conditional_effects.mvgam <- function(x,
         !is.na(rows) & rows == series_mode$level, , drop = FALSE
       ]
     }
+    shown <- pp_args$condition
+    held <- intersect(names(conditions), shown)
+    if (length(held)) {
+      stop(insight::format_error(c(
+        "A variable is both drawn and held in 'conditions'.",
+        x = paste0("Both: ", paste0("'", held, "'", collapse = ", "), "."),
+        i = "Remove it from 'conditions'."
+      )), call. = FALSE)
+    }
+    # marginaleffects draws a variable given NULL over its range and
+    # holds a variable given values at them. A variable held at several
+    # values joins the drawn ones. One held at a single value comes last
+    # and takes no aesthetic.
+    several <- lengths(conditions) > 1L
+    if (!is.null(conditions)) {
+      pp_args$condition <- c(
+        stats::setNames(vector("list", length(shown)), shown),
+        conditions[several], conditions[!several]
+      )
+    }
     p <- style_effect_panel(
       do.call(marginaleffects::plot_predictions,
               c(list(model), pp_args, list(...))),
-      pp_args$condition, series_var
+      c(shown, names(conditions)[several]), series_var,
+      fixed = names(conditions)[!several]
     )
     # marginaleffects labels the y axis with the model's first
     # response. A closure-unit state or detection axis takes its own
@@ -493,6 +541,44 @@ as.data.frame.mvgam_conditional_effects <- function(x,
 }
 
 
+#' The default effects that move the drawn quantity
+#'
+#' A detection probability, a latent state or a distributional
+#' parameter takes the covariates of its own formulas. A covariate of
+#' another formula would draw a flat line. Those effects are dropped.
+#' Other types draw the response, which every formula moves.
+#'
+#' @param x A fitted `mvgam` object
+#' @param detected The groupings `detect_conditional_effects()` returns
+#' @param type The prediction type
+#' @param dpar The distributional parameter drawn, or `NULL`
+#' @param resp One response of a multivariate fit, or `NULL`
+#' @return The groupings of `detected` that reach the drawn quantity.
+#'   Its `dpars` attribute names the parameters drawn.
+#' @noRd
+drawn_effects <- function(x, detected, type, dpar, resp) {
+  dpars <- if (!is.null(dpar)) {
+    dpar
+  } else if (identical(type, "detection")) {
+    detection_dpars(x$family)
+  } else if (identical(type, "latent_state")) {
+    "mu"
+  }
+  if (is.null(dpars)) {
+    return(detected)
+  }
+  used <- dpar_covariates(x, dpars, resp)
+  # A derived trait column is drawn through the columns it comes from
+  used <- c(used, unlist(derived_column_sources(x$trait_columns)[used]))
+  series_var <- axis_vars(x)$series_var
+  out <- Filter(function(g) {
+    vars <- setdiff(g, series_var)
+    any((if (length(vars)) vars else g) %in% used)
+  }, detected)
+  structure(out, dpars = dpars)
+}
+
+
 # The variable groupings `conditional_effects()` draws, one panel
 # each, from the observation formula and the trend formula. `resp`
 # limits the observation terms to one response of a multivariate fit.
@@ -634,10 +720,13 @@ resolve_series_arg <- function(series, x) {
 #' @param p The `plot_predictions()` panel
 #' @param condition The conditioning variables, in order
 #' @param series_var The series column
+#' @param fixed Variables held at one value, which take no colour, fill
+#'   or facet
 #' @return The styled panel
 #' @noRd
-style_effect_panel <- function(p, condition, series_var) {
+style_effect_panel <- function(p, condition, series_var, fixed = NULL) {
   set_color_scheme_local()
+  p <- drop_fixed_aesthetics(p, fixed)
   group_var <- if (length(condition) >= 2L) condition[[2L]] else NULL
   by_series <- identical(group_var, series_var)
   colour_var <- if (by_series && length(condition) >= 3L) {
@@ -689,6 +778,50 @@ style_effect_panel <- function(p, condition, series_var) {
     )
   }
   p + mvgam_theme()
+}
+
+
+#' Remove the aesthetics and facets marginaleffects gave held variables
+#'
+#' @param p A `plot_predictions()` panel
+#' @param fixed Names of the variables held at one value
+#' @return `p` without a colour, fill or facet on those variables
+#' @noRd
+drop_fixed_aesthetics <- function(p, fixed) {
+  if (!length(fixed)) {
+    return(p)
+  }
+  # marginaleffects maps through the `.data[["x"]]` pronoun, which
+  # `as_label()` names `x`
+  on_fixed <- function(m) {
+    !is.null(m) && any(c(rlang::as_label(m),
+                         all.vars(rlang::quo_get_expr(m))) %in% fixed)
+  }
+  dropped <- FALSE
+  # Layers are environments, changed in place. The plot is a value.
+  for (layer in p$layers) {
+    for (aes in c("colour", "fill")) {
+      if (on_fixed(layer$mapping[[aes]])) {
+        layer$mapping[[aes]] <- NULL
+        dropped <- TRUE
+      }
+    }
+  }
+  for (aes in c("colour", "fill")) {
+    if (on_fixed(p$mapping[[aes]])) {
+      p$mapping[[aes]] <- NULL
+      dropped <- TRUE
+    }
+  }
+  if (dropped) {
+    p$labels[intersect(c("colour", "fill"), names(p$labels))] <- NULL
+  }
+  facet_vars <- names(c(p$facet$params$facets, p$facet$params$rows,
+                        p$facet$params$cols))
+  if (length(facet_vars) && all(facet_vars %in% fixed)) {
+    p <- p + ggplot2::facet_null()
+  }
+  p
 }
 
 

@@ -89,7 +89,7 @@ test_that("get_prior on a fit is the table prior_summary reports", {
   # caught error that fell back to the stored table. The two accessors
   # could then describe different models.
   stored <- c(
-    brms::prior(normal(0, 1), class = b),
+    brms::prior(std_normal(), class = b),
     brms::prior(exponential(2), class = sigma_trend)
   )
   stub <- structure(
@@ -136,7 +136,7 @@ test_that("merge_default_priors() passes both sides through untouched", {
   expect_equal(
     nrow(mvgam:::merge_default_priors(defaults, NULL)), 1L
   )
-  user <- brms::prior("normal(0, 1)", class = "b")
+  user <- brms::prior("std_normal()", class = "b")
   merged <- mvgam:::merge_default_priors(defaults, user)
   expect_identical(merged$class, c("shape", "b"))
 })
@@ -210,7 +210,7 @@ test_that("suffix_trend_prior_classes carries both guards", {
   # The rule was written twice and the copies drifted: one turned an
   # empty class into "_trend", the other suffixed an already-suffixed
   # class twice.
-  empty_class <- brms::prior_string("normal(0, 1)", class = "b")
+  empty_class <- brms::prior_string("std_normal()", class = "b")
   empty_class$class <- ""
   expect_equal(suffix_trend_prior_classes(empty_class)$class, "")
 
@@ -249,13 +249,13 @@ test_that("loadings traits answer once for every consumer", {
 
 test_that("add_trend_suffix_to_priors leaves other classes alone", {
   trend_priors <- rbind(
-    brms::prior_string("normal(0, 1)", class = "b"),
+    brms::prior_string("std_normal()", class = "b"),
     brms::prior_string("student_t(3, 0, 2.5)", class = "sds")
   )
   out <- add_trend_suffix_to_priors(trend_priors)
   expect_equal(sort(out$class), c("b_trend", "sds_trend"))
   expect_equal(sort(out$prior),
-               sort(c("normal(0, 1)", "student_t(3, 0, 2.5)")))
+               sort(c("std_normal()", "student_t(3, 0, 2.5)")))
 })
 
 test_that("a coef-scoped sigma row is not mistaken for the bookkeeping one", {
@@ -330,7 +330,7 @@ test_that("trend priors are checked against the table get_prior() shows", {
   expect_error(check(brms::set_prior("gamma(2, 0.1)", class = "nu_trend")),
                "class = nu_trend")
   expect_error(
-    check(brms::set_prior("normal(0, 1)", class = "lscale_trend",
+    check(brms::set_prior("std_normal()", class = "lscale_trend",
                           coef = "gpx")),
     "class = lscale_trend, coef = gpx"
   )

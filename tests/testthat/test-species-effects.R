@@ -28,4 +28,10 @@ test_that("summary and print report each species and effect's own cell", {
   shown <- capture.output(print(x))
   expect_true(any(grepl("^ x\\s+1\\s+1\\s+2", shown)))
   expect_true(any(grepl("^ z\\s+1\\s+0\\s+2", shown)))
+  # One covariate draws each species' interval, ordered by estimate
+  one <- arr[, , "x", drop = FALSE]
+  x$species <- mvgam:::summarise_signed_array(
+    one, FALSE, c(0.025, 0.975), 0.95, dimnames(one)[2:3]
+  )
+  expect_identical(levels(plot(x)$data$row), c("b", "a"))
 })

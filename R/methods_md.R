@@ -266,8 +266,10 @@ describe_data_dimensions <- function(obj) {
 
 #' The number of closure units and of visits per unit
 #'
-#' Only the occupancy and N-mixture families have repeat visits. A
-#' multi-response family holds one vector observation per unit.
+#' Only the detection families have repeat visits. A multi-response
+#' family holds one vector observation per unit. A `distsamp()` visit
+#' holds one row per distance band. Its visits and bands are counted
+#' apart.
 #'
 #' @param obj An `mvgam` object
 #' @return Character vector of Markdown phrases, empty for other
@@ -280,11 +282,22 @@ closure_unit_data_dimensions <- function(obj) {
   keys <- fit_closure_unit_keys(obj)
   assert_closure_unit_columns(data, keys)
   index <- closure_unit_index(data, keys)
-  visits <- index$n_rep
+  distance <- !is.null(distsamp_design(obj$family))
+  visits <- if (distance) {
+    unit_visit_counts(index$unit, frame_visits(data), index$observed,
+                      length(index$levels))
+  } else {
+    index$n_rep
+  }
   c(
     paste0("$G = ", length(index$levels), "$ closure units"),
     paste0("$\\bar J = ", round(mean(visits), 2L), "$ visits per unit ",
-           "(range ", min(visits), "-", max(visits), ")")
+           "(range ", min(visits), "-", max(visits), ")"),
+    if (distance) {
+      bands <- unique(data[DISTSAMP_EDGES])
+      paste0("$B = ", nrow(bands), "$ distance bands from ",
+             min(bands$dist_lo), " to ", max(bands$dist_hi))
+    }
   )
 }
 
@@ -365,6 +378,10 @@ family_data_label <- function(family) {
     nmix_poisson_poisson = paste0(
       "per-visit counts (", seasons, " N-mixture, Poisson abundance + ",
       "Poisson encounter rate, Neyman Type A marginal)"
+    ),
+    distsamp = paste0(
+      "counts by distance band per visit (", seasons, " ",
+      distsamp_design(family)$transect, "-transect distance sampling)"
     ),
     mvn = "joint multivariate normal observations per unit",
     mvt = "joint multivariate Student-t observations per unit",
@@ -1734,12 +1751,12 @@ family_distribution_text <- function(fam_name, mu, obj) {
 }
 
 
-#' The occupancy or N-mixture variant of a family
+#' The detection family of a model
 #'
 #' @param obj An `mvgam` object
 #' @return `"occ"`, `"nmix_pb"` (Poisson-binomial), `"nmix_rn"`
-#'   (Royle-Nichols), `"nmix_ppm"` (Poisson-Poisson), or `NULL` for any
-#'   other family
+#'   (Royle-Nichols), `"nmix_ppm"` (Poisson-Poisson), `"distsamp"`, or
+#'   `NULL` for any other family
 #' @noRd
 closure_unit_family_kind <- function(obj) {
   if (!is_closure_unit_family(obj$family)) return(NULL)
@@ -1750,6 +1767,7 @@ closure_unit_family_kind <- function(obj) {
     nmix_poisson_binomial  = "nmix_pb",
     nmix_royle_nichols     = "nmix_rn",
     nmix_poisson_poisson   = "nmix_ppm",
+    distsamp               = "distsamp",
     NULL
   )
 }
@@ -1762,12 +1780,15 @@ closure_unit_family_kind <- function(obj) {
 #' `N ~ Poisson(lambda)`. They observe it as `Binomial(N, p)`, as
 #' `Bernoulli(1 - (1 - p)^N)` (Royle-Nichols) or as `Poisson(N p)`
 #' (Poisson-Poisson). Every variant names its detection parameter `p`,
-#' as brms names the distributional parameter. A closure unit is a
-#' series `i` at time `t`. A multi-season unit is a series `i` at site
-#' `s` in season `t`. Visit `j` indexes the observations of a unit.
+#' as brms names the distributional parameter. `distsamp_spec()` gives
+#' the distance-sampling observation. A closure unit is a series `i` at
+#' time `t`. A multi-season unit is a series `i` at site `s` in season
+#' `t`. Visit `j` indexes the observations of a unit.
 #'
 #' @param obj An `mvgam` object
-#' @return List of LaTeX pieces, or `NULL` for any other family
+#' @return List of LaTeX pieces, or `NULL` for any other family. `rows`
+#'   holds statements that define the observation's terms. `detection`
+#'   holds the glossary bullets of the observation.
 #' @noRd
 closure_unit_spec <- function(obj) {
   kind <- closure_unit_family_kind(obj)
@@ -1780,7 +1801,7 @@ closure_unit_spec <- function(obj) {
   latent <- paste0(if (occ) "z" else "N", "_", unit)
   state <- paste0(if (occ) "\\psi" else "\\lambda", "_", unit)
   p <- paste0("p_", visit)
-  list(
+  spec <- list(
     kind = kind,
     unit = unit,
     visit = visit,
@@ -1792,21 +1813,97 @@ closure_unit_spec <- function(obj) {
     latent_rhs = paste0(
       if (occ) "\\text{Bernoulli}(" else "\\text{Poisson}(", state, ")"
     ),
-    obs_rhs = switch(
-      kind,
-      occ = paste0("\\text{Bernoulli}(", latent, " \\cdot ", p, ")"),
-      nmix_pb = paste0("\\text{Binomial}(", latent, ", ", p, ")"),
-      nmix_rn = paste0("\\text{Bernoulli}(1 - (1 - ", p, ")^{", latent,
-                       "})"),
-      nmix_ppm = paste0("\\text{Poisson}(", latent, " \\cdot ", p, ")")
-    ),
-    detection = switch(
-      kind,
-      nmix_rn = "\\in (0, 1)$: per-individual detection probability",
-      nmix_ppm = "> 0$: per-visit encounter rate",
-      "\\in (0, 1)$: per-visit detection probability"
-    )
+    obs_lhs = paste0("y_", visit),
+    rows = list()
   )
+  if (identical(kind, "distsamp")) {
+    return(distsamp_spec(obj, spec))
+  }
+  spec$obs_rhs <- switch(
+    kind,
+    occ = paste0("\\text{Bernoulli}(", latent, " \\cdot ", p, ")"),
+    nmix_pb = paste0("\\text{Binomial}(", latent, ", ", p, ")"),
+    nmix_rn = paste0("\\text{Bernoulli}(1 - (1 - ", p, ")^{", latent,
+                     "})"),
+    nmix_ppm = paste0("\\text{Poisson}(", latent, " \\cdot ", p, ")")
+  )
+  spec$detection <- paste0("- $", p, " ", switch(
+    kind,
+    nmix_rn = "\\in (0, 1)$: per-individual detection probability",
+    nmix_ppm = "> 0$: per-visit encounter rate",
+    "\\in (0, 1)$: per-visit detection probability"
+  ))
+  spec
+}
+
+#' The distance-sampling observation of a `distsamp()` model
+#'
+#' The counts of visit `j` over its bands, with the individuals not
+#' counted as a last cell, are multinomial in the unit's abundance. A
+#' band's cell is the availability `phi` times the probability `pi`
+#' that an individual of the strip is detected in the band. `pi`
+#' integrates the detection function `g` against the placement density
+#' of the strip, `1 / w` along a line and `2 x / w^2` around a point.
+#' A parameter with a formula carries the visit index. The key's `tex`
+#' entry in `distsamp_key_table()` writes `g`.
+#'
+#' @param obj An `mvgam` object with a `distsamp()` family
+#' @param spec The list `closure_unit_spec()` builds
+#' @return `spec` with the observation, its rows and its glossary
+#' @noRd
+distsamp_spec <- function(obj, spec) {
+  design <- distsamp_design(obj$family)
+  key <- distsamp_key_table()[[design$key]]
+  sym <- function(dp) {
+    base <- family_par_symbol(dp)
+    if (has_dpar_formula(obj, dp)) paste0(base, "_", spec$visit) else base
+  }
+  link <- function(dp) paste0(dpar_link(obj$family, dp), " link")
+  g <- if (any(vapply(c("sigma", "shape"), has_dpar_formula, logical(1L),
+                      obj = obj))) {
+    paste0("g_", spec$visit, "(x)")
+  } else {
+    "g(x)"
+  }
+  pi <- paste0("\\boldsymbol{\\pi}_", spec$visit)
+  w <- paste0("w_", spec$unit)
+  placement <- if (design$transect == "line") {
+    paste0("\\frac{1}{", w, "}")
+  } else {
+    paste0("\\frac{2x}{", w, "^2}")
+  }
+  available <- if (design$availability) paste0(sym("phi"), " \\, ")
+  spec$obs_lhs <- paste0("\\mathbf{y}_", spec$visit)
+  spec$obs_rhs <- paste0("\\text{Multinomial}(", spec$latent, ", ",
+                         available, pi, ")")
+  spec$rows <- list(
+    list(lhs = paste0("\\pi_", index_braces(c(spec$visit_index, "b"))),
+         op = "=",
+         rhs = paste0("\\int_{a_b}^{c_b} ", g, " \\, ", placement,
+                      " \\, dx")),
+    list(lhs = g, op = "=", rhs = key$tex(sym("sigma"), sym("shape")))
+  )
+  spec$detection <- c(
+    "- $b$ indexes the distance bands $[a_b, c_b)$ of a visit",
+    gloss(spec$obs_lhs, "counts of visit $j$ by band. The last cell ",
+          "holds the individuals present but uncounted"),
+    gloss(pi, "probability of detecting an individual of the strip in ",
+          "each band"),
+    gloss(w, "strip width, the outer edge of the unit's widest band"),
+    gloss(g, key$label, " detection function at distance $x$ along a ",
+          design$transect, " transect"),
+    gloss(paste0(sym("sigma"), " > 0"), "scale of the detection ",
+          "function, ", link("sigma")),
+    if (key$shape) {
+      gloss(paste0(sym("shape"), " > 0"), "shape of the hazard rate, ",
+            link("shape"))
+    },
+    if (design$availability) {
+      gloss(paste0(sym("phi"), " \\in (0, 1)"), "probability that an ",
+            "individual present is available on a visit, ", link("phi"))
+    }
+  )
+  spec
 }
 
 #' The likelihood rows of an occupancy or N-mixture model
@@ -1822,12 +1919,15 @@ closure_unit_spec <- function(obj) {
 closure_unit_likelihood_rows <- function(obj) {
   spec <- closure_unit_spec(obj)
   if (is.null(spec)) return(list())
-  list(
-    list(lhs = paste0("y_", spec$visit, " \\mid ", spec$latent), op = "\\sim",
-         rhs = spec$obs_rhs),
-    list(lhs = spec$latent, op = "\\sim", rhs = spec$latent_rhs),
-    list(lhs = link_application(spec$link, spec$state), op = "=",
-         rhs = linear_predictor_rhs(obj))
+  c(
+    list(list(lhs = paste0(spec$obs_lhs, " \\mid ", spec$latent),
+              op = "\\sim", rhs = spec$obs_rhs)),
+    spec$rows,
+    list(
+      list(lhs = spec$latent, op = "\\sim", rhs = spec$latent_rhs),
+      list(lhs = link_application(spec$link, spec$state), op = "=",
+           rhs = linear_predictor_rhs(obj))
+    )
   )
 }
 
@@ -1936,7 +2036,7 @@ closure_unit_glossary <- function(obj) {
   c(
     paste0("- $j$ indexes the visits to closure unit $", tuple, "$"),
     state,
-    paste0("- $p_", spec$visit, " ", spec$detection)
+    spec$detection
   )
 }
 
@@ -4735,9 +4835,9 @@ family_call_text <- function(family) {
 #' The settings of an mvgam family that differ from its defaults
 #'
 #' Each family records its settings as it was built: the Tweedie series
-#' truncation `M`, the N-mixture `type`, `multi_season` and the link of
-#' `com_binomial()`. A setting with a choice of values defaults to its
-#' first choice.
+#' truncation `M`, the N-mixture `type`, `multi_season`, the link of
+#' `com_binomial()` and the `distsamp()` design. A setting with a
+#' choice of values defaults to its first choice.
 #'
 #' @param family A family built by one of `mvgam_family_constructors()`
 #' @param ctor Its constructor
@@ -4745,12 +4845,12 @@ family_call_text <- function(family) {
 #' @noRd
 mvgam_family_settings <- function(family, ctor) {
   defaults <- formals(ctor)
-  settings <- list(
+  settings <- c(list(
     M = attr(family, "mvgam_stanvars")$M$sdata,
     type = attr(family, "mvgam_nmix_type"),
     multi_season = is_multi_season_family(family),
     link = family$link
-  )
+  ), distsamp_design(family))
   settings <- settings[intersect(names(settings), names(defaults))]
   Filter(Negate(is.null), Map(function(value, name) {
     if (!identical(value, eval(defaults[[name]])[1L])) value

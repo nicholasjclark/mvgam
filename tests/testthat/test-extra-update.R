@@ -105,7 +105,7 @@ test_that("update() refits a jsdgam through jsdgam()", {
   dat$x <- rnorm(nrow(dat))
   with_prior <- jsdgam(y ~ x, data = dat, unit = week, species = species,
                        family = poisson(), n_lv = 2L,
-                       priors = brms::prior(normal(0, 1), class = b),
+                       priors = brms::prior(std_normal(), class = b),
                        run_model = FALSE, silent = 2, validate = FALSE)
   joined <- jsdgam_update_call(
     with_prior, NULL, NULL,

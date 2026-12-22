@@ -97,10 +97,10 @@ test_that("tweedie() supports brms distributional regression on mphi", {
   # A user prior on that intercept replaces the default.
   own <- paste(unlist(stancode(
     mf, data = dat, family = tweedie(),
-    prior = brms::prior(normal(0, 1), class = Intercept, dpar = mphi),
+    prior = brms::prior(std_normal(), class = Intercept, dpar = mphi),
     validate = FALSE
   )), collapse = "\n")
-  expect_true(grepl("lprior += normal_lpdf(Intercept_mphi | 0, 1);", own,
+  expect_true(grepl("lprior += std_normal_lpdf(Intercept_mphi);", own,
                     fixed = TRUE))
   expect_false(grepl("student_t_lpdf(Intercept_mphi", own, fixed = TRUE))
 

@@ -13,7 +13,8 @@ latent_N_saturation(
 )
 }
 \arguments{
-\item{object}{A fitted \code{mvgam} with an \code{\link[=nmix]{nmix()}} or \code{\link[=occ]{occ()}} family}
+\item{object}{A fitted \code{mvgam} with an \code{\link[=nmix]{nmix()}}, \code{\link[=occ]{occ()}} or
+\code{\link[=distsamp]{distsamp()}} family}
 
 \item{newdata}{Optional \code{data.frame} of visits. \code{NULL} takes the
 training data, whose units take their fitted latent trend.}
@@ -61,5 +62,5 @@ saturation[saturation$saturated, ]
 
 }
 \seealso{
-\code{\link[=nmix]{nmix()}}, \code{\link[=occ]{occ()}}
+\code{\link[=nmix]{nmix()}}, \code{\link[=occ]{occ()}}, \code{\link[=distsamp]{distsamp()}}
 }

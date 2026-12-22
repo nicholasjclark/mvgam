@@ -261,16 +261,16 @@ log_lik_single_response <- function(object, newdata, linpred, resp,
     }
     # The accessor resolves the unit key and the family's caps.
     arrays <- closure_unit_arrays_for(object, newdata)
-    # The detection probability per visit, a scalar or a predictor of
-    # its own under `bf(p ~ ...)`, as `resolve_family_pars()` gives it.
-    p_mat <- extract_p_for_closure_unit(
+    # Each detection parameter per row, a scalar or a predictor of its
+    # own under `bf(p ~ ...)`, as `resolve_family_pars()` gives it
+    detection <- closure_unit_detection_pars(
       object   = object,
       newdata  = newdata,
       draw_ids = draw_ids,
       n_visit  = ncol(linpred),
       ndraws   = nrow(linpred)
     )
-    family_pars_cu <- list(closure_arrays = arrays, p = p_mat,
+    family_pars_cu <- list(closure_arrays = arrays, detection = detection,
                            family = family_obj)
     return(dispatch_closure_unit_method(family_obj, "log_lik")(
       linpred     = linpred,
@@ -301,7 +301,7 @@ log_lik_single_response <- function(object, newdata, linpred, resp,
     # predicted by a formula of its own.
     family_pars <- resolve_family_pars(
       object,
-      dpar_names = get_family_dpars(family_name),
+      dpar_names = get_family_dpars(family_obj),
       ndraws = nrow(linpred),
       nobs = ncol(linpred),
       draw_ids = draw_ids,

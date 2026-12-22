@@ -32,7 +32,8 @@ hindcast <- function(object, ...) {
 #' @param type The scale of the draws, as in [forecast.mvgam()], or
 #'   `"latent_state"` for a closure-unit family. `"latent_state"`
 #'   returns the occupancy probability `psi` of an [occ()] model or the
-#'   abundance `N` of an [nmix()] model at each closure unit, as an
+#'   abundance `N` of an [nmix()] or [distsamp()] model at each closure
+#'   unit, as an
 #'   `mvgam_latent_state` object. Its `print()` gives the range of the
 #'   unit medians. `summary()` and `as.data.frame()` return one row per
 #'   unit, with its key columns (`series`, `time` and the `site` of a
@@ -40,8 +41,8 @@ hindcast <- function(object, ...) {
 #'   `plot()` draws them per series, as a line with ribbons over time or
 #'   as points with interval bars over units without an order. A
 #'   multi-season fit holds several sites in each season. Its plot draws
-#'   the mean over those sites in each draw: the expected share of sites
-#'   occupied, or the mean abundance per site.
+#'   the mean over those sites in each draw: the expected proportion of
+#'   sites occupied, or the mean abundance per site.
 #' @param process_error Logical. `FALSE` (the default) takes the
 #'   fitted latent state of each draw. `type = "response"` then adds
 #'   the observation noise alone. `TRUE` replaces the fitted states
@@ -200,16 +201,10 @@ hindcast_latent_state <- function(object, ndraws = NULL,
   # The key values of each unit, in the order of the draw columns
   unit_df <- closure_unit_meta(object, closure_unit_arrays_for(object))
 
-  # `time` is a time axis when a multi-season fit indexes seasons by
-  # it, or when a trend evolves along it. A single-season fit without
-  # a temporal trend uses it only to identify closure units.
-  has_time <- is_multi_season_family(object$family) ||
-    !get_trend_type(object) %in% c("None", "ZMVN")
-
   new_mvgam_latent_state(
     draws       = draws,
     unit        = unit_df,
     family      = object$family,
-    has_time    = has_time
+    has_time    = time_is_axis(object)
   )
 }

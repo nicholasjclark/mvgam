@@ -2,7 +2,7 @@
 title: "Joint species distribution models with mvgam"
 author: "Nicholas J Clark"
 description: "Fit joint species distribution models in R with mvgam, using latent factors for residual species correlations and ordination."
-date: "2026-11-27"
+date: "2026-12-22"
 output:
   rmarkdown::html_document:
     toc: yes
@@ -146,13 +146,13 @@ mod_env <- jsdgam(
   chains = 4, seed = 2025, silent = 2
 )
 fixef(mod_env, trend_effects = TRUE)
-#>                                Estimate Est.Error       Q2.5     Q97.5
-#> Bare.ground:.trend1_trend   0.135920869 0.2246674 -0.3161984 0.5727267
-#> Bare.ground:.trend2_trend   0.138474012 0.2402835 -0.3471773 0.5986654
-#> .trend1:Canopy.cover_trend  0.409699649 0.3950048 -0.4941376 1.0748073
-#> .trend2:Canopy.cover_trend  0.540998805 0.4532449 -0.5594951 1.2252004
-#> .trend1:Shrub.cover_trend  -0.007575108 0.2152181 -0.4332874 0.4147369
-#> .trend2:Shrub.cover_trend   0.099059212 0.2335979 -0.3686123 0.5473352
+#>                               Estimate Est.Error       Q2.5     Q97.5
+#> Bare.ground:.trend1_trend   0.14965399 0.2196317 -0.2882700 0.5743736
+#> Bare.ground:.trend2_trend   0.14799538 0.2412444 -0.3392141 0.5947688
+#> .trend1:Canopy.cover_trend  0.39962106 0.3542080 -0.3703361 1.0261020
+#> .trend2:Canopy.cover_trend  0.58088138 0.4424341 -0.5632464 1.2409565
+#> .trend1:Shrub.cover_trend  -0.01727280 0.2196022 -0.4395489 0.4176590
+#> .trend2:Shrub.cover_trend   0.09705056 0.2289041 -0.3580461 0.5441978
 ```
 
 `fixef()` reports the slopes in the same rotated basis as the
@@ -176,10 +176,10 @@ plot(se)
 
 
 
-Under denser canopy 8 of the 41 species become more abundant and
-9 less abundant, each with a posterior probability above 0.95.
-The mean responses run from -0.98 for Monomorium rothsteini to
-1.93 for Aphaenogaster longiceps. `summary(se)` lists every species'
+Under denser canopy 9 of the 41 species become more abundant and
+10 less abundant, each with a posterior probability above 0.95.
+The mean responses run from -1.01 for Monomorium rothsteini to
+1.91 for Aphaenogaster longiceps. `summary(se)` lists every species'
 estimate and interval.
 
 ## Trait-informed loadings
@@ -254,13 +254,13 @@ loo_cmp <- loo_compare(list(uninformed = loo(mod_base),
 loo_cmp
 #>           model elpd_diff se_diff p_worse diag_diff       diag_elpd
 #>  trait-informed       0.0     0.0      NA           18 k_psis > 0.7
-#>      uninformed     -33.3     7.5    1.00           22 k_psis > 0.7
+#>      uninformed     -30.7     7.0    1.00           20 k_psis > 0.7
 ```
 
 
 
 Leave-one-out ranks the trait-informed prior first. The other trails
-it by 33.3 (SE 7.5) in expected log predictive density.
+it by 30.7 (SE 7.0) in expected log predictive density.
 
 ## Residual correlations
 
@@ -310,10 +310,10 @@ plot(cm)
 
 
 
-Expected richness barely changes, from 22.4 species at the
-most open sites to 21.8 under the densest canopy. The
+Expected richness barely changes, from 24.2 species at the
+most open sites to 23.6 under the densest canopy. The
 posterior probability that dense canopy holds fewer species is
-0.60.
+0.61.
 
 Richness counts species without regard to how common they are. Each
 species weighs into diversity and traits by its expected count. A Hill
@@ -332,7 +332,7 @@ plot(cm, type = "diversity")
 </div>
 
 The exponential of Shannon entropy, the Hill number of order one,
-peaks at 26 species near a canopy cover of
+peaks at 24 species near a canopy cover of
 -0.1 and falls to 18 under the
 densest canopy. Dense canopy keeps a list of species as long as open
 ground does, while a few of them come to dominate the counts.
@@ -389,9 +389,9 @@ the earlier models fixed.
 
 The trait prior and column shrinkage tested two assumptions of the
 first ant community models: independent loadings and two factors.
-Leave-one-out ranked the trait-informed prior first, by 33.3 in
+Leave-one-out ranked the trait-informed prior first, by 30.7 in
 expected log predictive density against a standard error of
-7.5. Given a ceiling of 6 factors, the shrinkage prior kept
+7.0. Given a ceiling of 6 factors, the shrinkage prior kept
 2 active, against the 2 the first models assumed. Each
 extension is one argument to a single `jsdgam()` call, as are the
 environmental slopes that gave all 41 species a canopy response from
@@ -404,7 +404,8 @@ Each function used here has a help page, such as `?jsdgam`,
 `how_to_cite()` writes a methods paragraph for a fitted model, naming
 the architecture it used. `jsdgam()` also takes a phylogeny through
 `phylo`, trait-mediated environmental responses through
-`trait_slopes` and imperfect detection through the `occ()` family.
+`trait_slopes` and imperfect detection through the `occ()`, `nmix()`
+and `distsamp()` families.
 
 Related articles:
 
@@ -412,6 +413,8 @@ Related articles:
   give the factors dynamics over time.
 - [N-mixture models](nmix.html)
   cover the closure-unit families that `occ()` belongs to.
+- [Distance sampling](distance.html)
+  fits `jsdgam()` to a bird community counted by distance band.
 - [mvgam overview](mvgam_overview.html)
   introduces the observation and trend formulas.
 

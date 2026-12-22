@@ -36,10 +36,10 @@ species_effects(object, ...)
 \item{variables}{Character vector of the covariates to report, each
 a column of the data that a formula of the model uses.}
 
-\item{prob_threshold}{The posterior probability of its sign an effect
-needs to count as supported, at least 0.5 and below 1. Defaults to
-0.95. It sets the \code{sig} column of \code{summary()} and the effects
-\code{plot()} outlines.}
+\item{prob_threshold}{A cutoff on \code{prob_nonzero}, at least 0.5 and
+below 1. Defaults to 0.95. It sets the \code{sig} column of \code{summary()},
+the counts \code{print()} shows and the effects \code{plot()} outlines.
+Set it to suit your own question.}
 
 \item{probs}{Two probabilities for the lower and upper bounds of the
 credible interval. Defaults to \code{c(0.025, 0.975)}.}
@@ -66,11 +66,13 @@ panel, or \code{"traits"} for the trait by covariate panel of a
 }
 \value{
 An object of class \code{mvgam_species_effects}. \code{print()} counts
-the supported positive and negative responses to each covariate.
-\code{summary()} returns a tibble of each effect's estimate, interval and
-sign probabilities, with \code{sig} marking the supported ones.
+the positive and negative responses to each covariate whose
+\code{prob_nonzero} exceeds \code{prob_threshold}. \code{summary()} returns a
+tibble of each effect's estimate, interval and sign probabilities,
+with \code{sig} marking those above \code{prob_threshold}.
 \code{plot()} draws a heatmap of species by covariate, or of trait by
-covariate with \code{type = "traits"}. The \code{species} element holds the
+covariate with \code{type = "traits"}. A single effect draws each
+species' estimate and interval, ordered by estimate. The \code{species} element holds the
 summary matrices, \verb{[species, effect]}. The \code{draws} element holds
 the \verb{[draws, species, effect]} array. A \code{trait_slopes} fit adds a
 \code{traits} element of the same form.
@@ -117,9 +119,8 @@ the fitted rows. A factor trait gives one effect per level, its
 difference from the reference level. A covariate of \code{factor_formula}
 reaches no trait. Its trait effects are zero.
 
-\emph{Support}. \code{prob_nonzero} is the larger of the posterior
-probabilities that an effect is positive and that it is negative. An
-effect is supported when \code{prob_nonzero} exceeds \code{prob_threshold}.
+\emph{Sign probability}. \code{prob_nonzero} is the larger of the posterior
+probabilities that an effect is positive and that it is negative.
 }
 \examples{
 \dontrun{

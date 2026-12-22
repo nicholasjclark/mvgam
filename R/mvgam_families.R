@@ -10,6 +10,8 @@
 #' Pass a family as you would to `brms::brm()` or `stats::glm()`, for
 #' example `mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix())`.
 #' The `r mvgam_article("nmix", "N-mixture article")` fits [nmix()].
+#' The `r mvgam_article("distance", "distance sampling article")` fits
+#' [distsamp()].
 #' The `r mvgam_article("jsdgam", "JSDM article")` fits a joint species
 #' distribution model.
 #'
@@ -27,6 +29,8 @@
 #'     `"poisson_binomial"`, `"royle_nichols"` or
 #'     `"poisson_poisson"`; `multi_season` \cr
 #'   [occ()] \tab logit (state and detection) \tab `multi_season` \cr
+#'   [distsamp()] \tab log (state and `sigma`), logit (`phi`) \tab
+#'     `transect`, `key`, `availability`, `multi_season` \cr
 #'   [diri()] \tab softmax over each unit's categories \tab none \cr
 #'   [multi()] \tab softmax over each unit's categories \tab none \cr
 #'   [categ()] \tab softmax over each unit's categories \tab none \cr
@@ -72,7 +76,9 @@
 #'     negative binomial reaches.}
 #'   \item{Repeat visits to a site}{[nmix()] estimates latent
 #'     abundance from repeated counts. [occ()] estimates latent
-#'     occupancy from repeated detection histories.}
+#'     occupancy from repeated detection histories. [distsamp()]
+#'     estimates latent abundance from counts binned by distance,
+#'     from one survey or several.}
 #'   \item{Several responses measured together}{[mvn()] and [mvt()],
 #'     whose residual correlations come from a latent factor
 #'     structure.}
@@ -87,14 +93,19 @@
 #' gives.
 #'
 #' @section Data layout:
-#' [nmix()] and [occ()] are closure-unit families. A closure unit is a
-#' site, or a site in one season, whose true occupancy or abundance
-#' holds across its repeat visits. The families expect several rows
-#' per closure unit, one per visit. They model the state and the
+#' [nmix()], [occ()] and [distsamp()] are closure-unit families. A
+#' closure unit is a site, or a site in one season, whose true
+#' occupancy or abundance holds across its repeat visits. The families
+#' expect several rows per closure unit, one per visit. [distsamp()]
+#' takes one row per distance band of each visit, with the band edges
+#' in `dist_lo` and `dist_hi`. They model the state and the
 #' detection process with separate linear predictors. `bf()` supplies
-#' the second, as in `bf(y ~ elev, p ~ tod)`.
+#' the second, as in `bf(y ~ elev, p ~ tod)`. A [distsamp()] fit names
+#' its detection scale instead, as in `bf(y ~ elev, sigma ~ tod)`.
 #' [sim_closure_unit_data()] simulates the layout they take.
 #' [pivot_detection_array()] reshapes a site-by-visit array into it.
+#' [bin_distances()] counts a table of detection distances into
+#' bands.
 #' [diri()], [multi()], [categ()], [mvn()] and [mvt()] also take
 #' several rows per unit, one per category or response.
 #'

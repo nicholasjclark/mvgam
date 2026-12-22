@@ -167,7 +167,8 @@ axis_nouns <- function(x) {
 #' A family whose `family` element holds the name mvgam records
 #'
 #' `brms::custom_family()` stores the placeholder `"custom"` in that
-#' element for `occ()`, `nmix()`, `tweedie()`, `com_binomial()` and
+#' element for `occ()`, `nmix()`, `distsamp()`, `tweedie()`,
+#' `com_binomial()` and
 #' `diri()`. Other packages call `family()` to learn the family name.
 #' The stored object keeps the placeholder brms expects.
 #'

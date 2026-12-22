@@ -234,6 +234,14 @@ test_that("time regularity is gated on the trend's own rules", {
     ),
     "Gaps between times range from 1 to 3"
   )
+  # One time has no step for the trend to take
+  dat$time <- 4L
+  expect_error(
+    suppressMessages(
+      mvgam_data(dat, trend_formula = ~ AR(p = 1), family = poisson())
+    ),
+    "Every row has time = 4."
+  )
   # A model without a trend has no dynamics to space evenly
   expect_silent(suppressMessages(mvgam_data(dat, family = poisson())))
 })

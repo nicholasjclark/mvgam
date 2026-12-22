@@ -57,7 +57,8 @@ test_that("Returns mvgam_forecast with 12 contractual fields", {
   required <- c("family", "family_pars", "type", "series_names",
                 "train_observations", "train_times",
                 "test_observations", "test_times",
-                "hindcasts", "forecasts", "site_units", "component")
+                "hindcasts", "forecasts", "site_units", "component",
+                "state_label")
   expect_equal(sort(names(fc)), sort(required))
   # Held-out data stored by `mvgam(newdata = )` drive the horizon
   # when `forecast()` is given none.

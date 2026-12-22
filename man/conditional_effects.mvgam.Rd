@@ -17,7 +17,8 @@
   series = NULL,
   resp = NULL,
   dpar = NULL,
-  ...
+  ...,
+  conditions = NULL
 )
 
 \method{plot}{mvgam_conditional_effects}(x, plot = TRUE, ask = FALSE, ...)
@@ -33,16 +34,21 @@ object that \code{conditional_effects()} returns.}
 
 \item{effects}{Optional character vector of effects to plot. If
 \code{NULL} (the default), all main effects and interactions in the
-formula are detected automatically.}
+formulas are detected automatically. A panel of the detection
+probability, the latent state or a \code{dpar} takes only the effects
+of that quantity's own formulas. The state's formulas include the
+trend formula.}
 
 \item{type}{Scale of predictions. One of \code{"response"} (outcome
 scale with observation-process noise), \code{"link"} (link-scale
 linear predictor), \code{"expected"} (E[Y]; default), or one of
 the family-specific scales handled by \code{\link[=predict.mvgam]{predict.mvgam()}}:
-\code{"variance"}, \code{"latent_state"}, \code{"detection"}. For \code{\link[=occ]{occ()}} and
-\code{\link[=nmix]{nmix()}}, \code{"latent_state"} plots the state apart from detection:
-the probability of occupancy \code{psi}, or the expected abundance
-\code{lambda}. \code{"detection"} plots the detection probability \code{p}.}
+\code{"variance"}, \code{"latent_state"}, \code{"detection"}. For \code{\link[=occ]{occ()}},
+\code{\link[=nmix]{nmix()}} and \code{\link[=distsamp]{distsamp()}}, \code{"latent_state"} plots the state apart
+from detection: the probability of occupancy \code{psi}, or the
+expected abundance \code{lambda}. \code{"detection"} plots the detection
+probability: \code{p}, or the probability of recording an individual
+in a \code{\link[=distsamp]{distsamp()}} strip.}
 
 \item{points}{Logical or numeric. If \code{TRUE} (or a non-zero alpha
 between 0 and 1), raw observations are overlaid on the plot.
@@ -84,6 +90,13 @@ and \code{rug} then draw nothing.}
 \code{\link[marginaleffects:plot_predictions]{marginaleffects::plot_predictions()}}. A name that function does
 not take is refused. The \code{plot()} and \code{print()} methods ignore
 them. \code{as.data.frame()} refuses them.}
+
+\item{conditions}{Optional named list of values at which to hold
+other covariates, such as \code{list(area = 1)}. Each panel predicts at
+these values in place of the covariate's mean or most common
+level. A covariate given several values draws a line for each, as
+a second effect does. An offset held at 1 puts a density on a
+per-unit scale.}
 
 \item{plot}{Logical. If \code{TRUE} (default), draws each plot;
 otherwise returns the list invisibly so callers can post-process.}

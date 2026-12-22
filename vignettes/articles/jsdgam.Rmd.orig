@@ -391,7 +391,8 @@ Each function used here has a help page, such as `?jsdgam`,
 `how_to_cite()` writes a methods paragraph for a fitted model, naming
 the architecture it used. `jsdgam()` also takes a phylogeny through
 `phylo`, trait-mediated environmental responses through
-`trait_slopes` and imperfect detection through the `occ()` family.
+`trait_slopes` and imperfect detection through the `occ()`, `nmix()`
+and `distsamp()` families.
 
 Related articles:
 
@@ -399,6 +400,8 @@ Related articles:
   give the factors dynamics over time.
 - [N-mixture models](nmix.html)
   cover the closure-unit families that `occ()` belongs to.
+- [Distance sampling](distance.html)
+  fits `jsdgam()` to a bird community counted by distance band.
 - [mvgam overview](mvgam_overview.html)
   introduces the observation and trend formulas.
 

@@ -103,18 +103,18 @@ argument, as \code{\link[brms:brm]{brms::brm()}} allows, is not supported; the f
 belongs to the response that names it. A single family given here
 applies to every response that does not name one of its own.
 Closure-unit and multi-response families (\code{\link[=occ]{occ()}}, \code{\link[=nmix]{nmix()}},
-\code{\link[=mvn]{mvn()}}, \code{\link[=mvt]{mvt()}}, \code{\link[=diri]{diri()}}, \code{\link[=multi]{multi()}}, \code{\link[=categ]{categ()}}) lay their data
-out by unit. Each models its response alone and cannot be one
-response of a multivariate model.}
+\code{\link[=distsamp]{distsamp()}}, \code{\link[=mvn]{mvn()}}, \code{\link[=mvt]{mvt()}}, \code{\link[=diri]{diri()}}, \code{\link[=multi]{multi()}}, \code{\link[=categ]{categ()}})
+lay their data out by unit. Each models its response alone and
+cannot be one response of a multivariate model.}
 
 \item{threads}{Positive integer number of threads per chain, or
 \code{NULL} (the default) for none. The model is compiled with
 \code{cpp_options$stan_threads = TRUE}. cmdstanr then samples with
-\code{threads_per_chain = threads}. The closure-unit families (\code{nmix()},
-\code{occ()}) and the multi-response families (\code{diri()}, \code{mvn()},
-\code{mvt()}, \code{multi()}, \code{categ()}) split their likelihood over units
-with \code{reduce_sum}, in about eight chunks. With 50 or more closure
-units, \code{threads = 4} samples about a third faster. Fewer units can
+\code{threads_per_chain = threads}. The closure-unit families
+(\code{nmix()}, \code{occ()}, \code{distsamp()}) and the multi-response families
+(\code{diri()}, \code{mvn()}, \code{mvt()}, \code{multi()}, \code{categ()}) split their likelihood
+over units with \code{reduce_sum}, in about eight chunks. With 50 or more
+closure units, \code{threads = 4} samples about a third faster. Fewer units can
 sample slower, the threading overhead outweighing the gain. A
 brms family without a \code{trend_formula} uses the threading brms
 writes.
@@ -181,6 +181,13 @@ stall at a poor starting point or fill warmup with divergences. On
 a model that already warms up cleanly it adds about a second and
 lowers effective samples per second.
 
+With \code{backend = "cmdstanr"}, \code{stanc_options = list("O1")} compiles the
+program with the Stan compiler's first optimisation level. It rearranges
+the gradient's memory and leaves its value unchanged. A model whose
+likelihood integrates over distance, as a \code{\link[=distsamp]{distsamp()}} hazard-rate fit
+does, then takes about a quarter less time per gradient. \code{cpp_options}
+passes C++ compiler options to cmdstanr in the same way.
+
 Five arguments shape the Stan program and reach brms unchanged:
 \itemize{
 \item \code{knots} gives knot positions by covariate name, for the
@@ -221,7 +228,7 @@ a full analysis.
 A factor trend loads each series on a few latent factors through the
 matrix \code{Z}. By default each entry of \code{Z} takes an independent
 \code{student_t(3, 0, 0.5)} prior. The static factors of \code{ZMVN()} take
-\code{normal(0, 1)}, as \code{\link[=jsdgam]{jsdgam()}} describes. Both scales widen with the
+\code{std_normal()}, as \code{\link[=jsdgam]{jsdgam()}} describes. Both scales widen with the
 responses' spread on their link scale. \code{loadings_prior} replaces the
 default with the
 structured prior of Heaps and Jermyn (2024). Each column of \code{Z}
@@ -298,7 +305,7 @@ the draws.}
 after them. See \code{\link[=hindcast.mvgam]{hindcast.mvgam()}} and \code{\link[=forecast.mvgam]{forecast.mvgam()}}.}
 \item{Closure unit}{A site, or a site in one season, whose true
 occupancy or abundance holds across its repeat visits. See
-\code{\link[=occ]{occ()}} and \code{\link[=nmix]{nmix()}}.}
+\code{\link[=occ]{occ()}}, \code{\link[=nmix]{nmix()}} and \code{\link[=distsamp]{distsamp()}}.}
 \item{ELPD, Pareto k}{The expected log predictive density scores
 predictions of held-out data. Higher is better. A Pareto k
 above 0.7 marks an observation whose leave-one-out approximation
@@ -449,6 +456,7 @@ ties several observation families to one latent process. The
 functions on one page.
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam_data}()},

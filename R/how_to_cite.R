@@ -904,6 +904,80 @@ reference_db <- function() {
         sep = "\n"
       )
     ),
+    buckland_distance_2001 = list(
+      text = paste0(
+        "Buckland ST, Anderson DR, Burnham KP, Laake JL, Borchers DL and ",
+        "Thomas L (2001). Introduction to Distance Sampling: Estimating ",
+        "Abundance of Biological Populations. Oxford University Press, ",
+        "Oxford."
+      ),
+      bibtex = paste(
+        "@book{buckland2001distance,",
+        paste0(
+          "  title = {Introduction to Distance Sampling: Estimating ",
+          "Abundance of Biological Populations},"
+        ),
+        paste0(
+          "  author = {Buckland, Stephen T. and Anderson, David R. and ",
+          "Burnham, Kenneth P. and Laake, Jeffrey L. and Borchers, ",
+          "David L. and Thomas, Len},"
+        ),
+        "  publisher = {Oxford University Press},",
+        "  address = {Oxford},",
+        "  year = {2001}",
+        "}",
+        sep = "\n"
+      )
+    ),
+    royle_distsamp_2004 = list(
+      text = paste0(
+        "Royle JA, Dawson DK and Bates S (2004). Modeling abundance ",
+        "effects in distance sampling. Ecology, 85(6), 1591-1597. ",
+        "https://doi.org/10.1890/03-3127"
+      ),
+      bibtex = paste(
+        "@article{royle2004distance,",
+        "  title = {Modeling abundance effects in distance sampling},",
+        paste0(
+          "  author = {Royle, J. Andrew and Dawson, Deanna K. and ",
+          "Bates, Scott},"
+        ),
+        "  journal = {Ecology},",
+        "  volume = {85},",
+        "  number = {6},",
+        "  pages = {1591--1597},",
+        "  year = {2004},",
+        "  doi = {10.1890/03-3127}",
+        "}",
+        sep = "\n"
+      )
+    ),
+    chandler_gdistsamp_2011 = list(
+      text = paste0(
+        "Chandler RB, Royle JA and King DI (2011). Inference about ",
+        "density and temporary emigration in unmarked populations. ",
+        "Ecology, 92(7), 1429-1435. https://doi.org/10.1890/10-2433.1"
+      ),
+      bibtex = paste(
+        "@article{chandler2011inference,",
+        paste0(
+          "  title = {Inference about density and temporary emigration ",
+          "in unmarked populations},"
+        ),
+        paste0(
+          "  author = {Chandler, Richard B. and Royle, J. Andrew and ",
+          "King, David I.},"
+        ),
+        "  journal = {Ecology},",
+        "  volume = {92},",
+        "  number = {7},",
+        "  pages = {1429--1435},",
+        "  year = {2011},",
+        "  doi = {10.1890/10-2433.1}",
+        "}",
+        sep = "\n"
+      )
+    ),
     mackenzie_occu_2002 = list(
       text = "MacKenzie DI, Nichols JD, Lachman GB, Droege S, Royle JA and Langtimm CA (2002). Estimating site occupancy rates when detection probabilities are less than one. Ecology, 83(8), 2248-2255. https://doi.org/10.1890/0012-9658(2002)083[2248:ESORWD]2.0.CO;2",
       bibtex = paste(
@@ -1530,6 +1604,26 @@ how_to_cite.mvgam <- function(object, ...) {
         "mackenzie_occu_2002",
         "royle_dorazio_2008"
       )
+    ),
+    list(
+      detect = "distsamp" %in% family_names,
+      text = paste0(
+        " Counts by distance band were modelled with hierarchical",
+        " distance sampling (Royle et al. 2004). A detection function",
+        " of distance (Buckland et al. 2001) gave the probability of",
+        " recording an individual in each band. The latent abundance",
+        " of each closure unit was marginalised analytically."
+      ),
+      refs = c("royle_distsamp_2004", "buckland_distance_2001")
+    ),
+    list(
+      detect = any_family(function(f) isTRUE(distsamp_design(f)$availability)),
+      text = paste0(
+        " Repeated surveys of each unit separated the probability",
+        " that an individual was available for detection from its",
+        " abundance (Chandler et al. 2011)."
+      ),
+      refs = "chandler_gdistsamp_2011"
     ),
     list(
       detect = any_family(is_closure_unit_family) &&

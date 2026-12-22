@@ -263,7 +263,7 @@ test_that("normalise_prior_arg_alias() renames 'priors' to 'prior'", {
   # downstream that takes `prior = NULL`.
   fake_prior <- structure(
     data.frame(
-      prior = "normal(0, 1)", class = "b",
+      prior = "std_normal()", class = "b",
       coef = "", group = "", resp = "", dpar = "",
       nlpar = "a", lb = NA, ub = NA, tag = "",
       source = "user", stringsAsFactors = FALSE

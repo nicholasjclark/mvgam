@@ -66,6 +66,7 @@ head(long)
 }
 \seealso{
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam}()},

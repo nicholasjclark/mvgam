@@ -29,6 +29,10 @@
 #     "multi":     obs = [J, K, T_seasons]      unit_covs list of K df[J]
 #     "augmented": obs = [L, K, N_species]      unit_covs df[L]
 #
+#   unmarked / spAbundance (distance sampling):
+#     y = matrix[J sites, B bands]                      (distsamp / DS)
+#     y = array[N species, J sites, B bands]            (msDS)
+#
 #   Hmsc (multi-species single-visit JSDM):
 #     Y       = matrix[J sites, N species]
 #     XData   = data.frame[J, p]
@@ -45,10 +49,12 @@
 #' Occupancy and N-mixture packages such as \pkg{unmarked},
 #' \pkg{ubms}, \pkg{flocker} and \pkg{spOccupancy} store detection
 #' histories as matrices or arrays, with one dimension for sites and
-#' one for visits. [mvgam()] and [jsdgam()] with [occ()] or [nmix()]
+#' one for visits. [mvgam()] and [jsdgam()] with [occ()], [nmix()] or
+#' [distsamp()]
 #' take a long data frame instead, with one row per species, site,
 #' season and visit. This function converts the one to the other and
-#' copies the covariates onto the matching rows.
+#' copies the covariates onto the matching rows. With `dist_breaks`,
+#' counts by distance band convert to the layout of [distsamp()].
 #'
 #' Data from one season give `time = site`. Each site is then one
 #' closure unit. Data from several seasons take one of two layouts,
@@ -88,7 +94,13 @@
 #'       `[1, J, T, K]` array.
 #'   }
 #'   `NA` entries mark missing visits / seasons and are dropped
-#'   from the output.
+#'   from the output. With `dist_breaks`, the last dimension of `y`
+#'   holds the distance bands. The layouts are then a `[J_sites, B]`
+#'   matrix (the `unmarked::unmarkedFrameDS` and `spAbundance` `DS`
+#'   `y` slot), a `[N_species, J_sites, B]` array (`spAbundance`
+#'   `msDS`), a `[N_species, J_sites, K_max_visits, B]` array or a
+#'   `[N_species, J_sites, T_seasons, K_max_visits, B]` array, the
+#'   `y_array` of [sim_closure_unit_data()].
 #' @param site_covs Optional `data.frame` of site-level covariates
 #'   with `nrow == J_sites`. Broadcast across visits, seasons and
 #'   species. The `unmarked::unmarkedFrameOccu` `siteCovs` slot,
@@ -129,6 +141,9 @@
 #' @param y_col Name of the detection / count column. Defaults to
 #'   `"y"`. This and the other `*_col` arguments must each name a
 #'   different output column.
+#' @param dist_breaks Optional numeric, increasing edges of the
+#'   distance bands for [distsamp()] data, one more than the bands.
+#'   `NULL` (the default) takes `y` as detections by visit.
 #' @param multi_season `"fused"` (the default) or `"hierarchical"`,
 #'   the layout for data from several seasons. The Description explains
 #'   both. Data from one season ignore it: a matrix, a
@@ -136,9 +151,11 @@
 #'
 #' @return A long `data.frame` with the columns `series`, `site`,
 #'   `season`, `visit`, `time` and `y`, followed by the covariates.
-#'   Data from one species have no `series` column. Data from one
-#'   season have no `season` column. Rows where `y` is `NA` are
-#'   dropped. Units may then differ in their number of visits.
+#'   Data from one species take the single level `sp1`, or the name
+#'   in `species`. Data from one season have no `season` column. With
+#'   `dist_breaks`, each visit holds one row per band, with its edges
+#'   in `dist_lo` and `dist_hi`. Rows where `y` is `NA` are dropped.
+#'   Units may then differ in their number of visits.
 #'
 #' @examples
 #' # Detections of one species at four sites over three visits, laid out
@@ -161,10 +178,17 @@
 #' y3 <- array(rbinom(36, size = 1, prob = 0.4), dim = c(3, 4, 3))
 #' head(pivot_detection_array(y3, species = c("owl", "hawk", "kite")))
 #'
+#' # Counts at five points in three distance bands, as the `y` slot of
+#' # an unmarked distance-sampling frame
+#' yd <- matrix(c(4, 2, 1, 3, 3, 0, 5, 1, 2, 2, 2, 1, 6, 0, 0),
+#'              nrow = 5, byrow = TRUE)
+#' head(pivot_detection_array(yd, dist_breaks = c(0, 25, 50, 100)))
+#'
 #' # Next, fit the long frame with mvgam(family = occ())
 #'
-#' @seealso [occ()] and [nmix()] for the families that take this
-#'   layout. [pivot_species_matrix()] converts a site-by-species
+#' @seealso [occ()], [nmix()] and [distsamp()] for the families that
+#'   take this layout. [bin_distances()] builds the distance layout from
+#'   one row per detection. [pivot_species_matrix()] converts a site-by-species
 #'   matrix.
 #' @author Nicholas J Clark
 #' @family model fitting
@@ -181,6 +205,7 @@ pivot_detection_array <- function(y,
                                     time_col = "time",
                                     series_col = "series",
                                     y_col = "y",
+                                    dist_breaks = NULL,
                                     multi_season = c("fused",
                                                        "hierarchical")) {
   checkmate::assert_string(site_col)
@@ -190,6 +215,9 @@ pivot_detection_array <- function(y,
   checkmate::assert_string(series_col)
   checkmate::assert_string(y_col)
   multi_season <- match.arg(multi_season)
+  checkmate::assert_numeric(dist_breaks, lower = 0, finite = TRUE,
+                            any.missing = FALSE, min.len = 2L,
+                            sorted = TRUE, unique = TRUE, null.ok = TRUE)
 
   # Each of these arguments names a separate output column. A name
   # used twice overwrites one column with another. The returned
@@ -208,24 +236,32 @@ pivot_detection_array <- function(y,
     )), call. = FALSE)
   }
 
-  # Coerce `y` to a canonical 4D `[N, J, T, K]` array. Single-species
-  # and single-season cases slot in via singleton axes that drop /
-  # reduce trivially in the output.
-  resolved <- resolve_y_layout(y, species)
+  # Coerce `y` to a canonical `[N, J, T, K, B]` array. Single-species,
+  # single-season, single-visit and band-free cases slot in via
+  # singleton axes that drop / reduce trivially in the output.
+  resolved <- if (is.null(dist_breaks)) {
+    resolve_y_layout(y, species)
+  } else {
+    resolve_band_layout(y, species, length(dist_breaks) - 1L)
+  }
   y_arr <- resolved$y_arr
-  drop_species_axis <- resolved$drop_species_axis
+  if (length(dim(y_arr)) == 4L) {
+    y_arr <- array(y_arr, c(dim(y_arr), 1L))
+  }
   species <- resolved$species
 
   N <- dim(y_arr)[1L]
   J <- dim(y_arr)[2L]
   T_ <- dim(y_arr)[3L]
   K <- dim(y_arr)[4L]
+  B <- dim(y_arr)[5L]
   # Local flag for the "is there >1 season in the data?" question.
   # Distinct from the user-facing `multi_season` mode arg.
   is_multi_season <- T_ > 1L
 
   reserved_cols <- c(series_col, site_col, season_col, visit_col,
-                      time_col, y_col)
+                      time_col, y_col,
+                      if (!is.null(dist_breaks)) DISTSAMP_EDGES)
 
   # Validate covariate layouts before constructing the long grid.
   if (!is.null(site_covs)) {
@@ -254,9 +290,10 @@ pivot_detection_array <- function(y,
     assert_no_reserved_cols(names(obs_covs), reserved_cols, "obs_covs")
   }
 
-  # (species, site, season, visit) grid, site-major to match the
+  # (species, site, season, visit, band) grid, site-major to match the
   # mvgam canonical `arrange(time, series)` layout.
   grid <- expand.grid(
+    band    = seq_len(B),
     visit   = seq_len(K),
     series  = seq_len(N),
     season  = seq_len(T_),
@@ -264,7 +301,7 @@ pivot_detection_array <- function(y,
     KEEP.OUT.ATTRS   = FALSE,
     stringsAsFactors = FALSE
   )
-  grid <- grid[, c("series", "site", "season", "visit"),
+  grid <- grid[, c("series", "site", "season", "visit", "band"),
                 drop = FALSE]
 
   out <- data.frame(matrix(NA, nrow = nrow(grid), ncol = 0L))
@@ -287,8 +324,12 @@ pivot_detection_array <- function(y,
   } else {
     (grid$site - 1L) * T_ + grid$season
   }
+  if (!is.null(dist_breaks)) {
+    out$dist_lo <- dist_breaks[grid$band]
+    out$dist_hi <- dist_breaks[grid$band + 1L]
+  }
   out[[y_col]]      <- y_arr[cbind(grid$series, grid$site,
-                                     grid$season, grid$visit)]
+                                     grid$season, grid$visit, grid$band)]
 
   if (!is.null(site_covs)) {
     for (col in colnames(site_covs)) {
@@ -315,9 +356,6 @@ pivot_detection_array <- function(y,
   out <- out[!is.na(out[[y_col]]), , drop = FALSE]
   rownames(out) <- NULL
 
-  if (drop_species_axis) {
-    out[[series_col]] <- NULL
-  }
   if (!is_multi_season) {
     out[[season_col]] <- NULL
   }
@@ -326,18 +364,15 @@ pivot_detection_array <- function(y,
 
 
 # Resolve any of the four accepted `y` layouts to a canonical
-# `[N, J, T, K]` 4D array. Returns the array, the resolved species
-# vector and a logical that is `TRUE` when the output drops the
-# species axis.
+# `[N, J, T, K]` 4D array. Returns the array and the resolved species
+# vector.
 #
 # @noRd
 resolve_y_layout <- function(y, species) {
-  drop_species_axis <- FALSE
   resolved_species <- species
 
   if (is.matrix(y)) {
     # Single-species single-season: [J, K] -> [1, J, 1, K].
-    drop_species_axis <- TRUE
     y_arr <- array(y, dim = c(1L, nrow(y), 1L, ncol(y)))
   } else if (is.array(y) && length(dim(y)) == 3L) {
     # Multi-species single-season: [N, J, K] -> [N, J, 1, K].
@@ -404,11 +439,41 @@ resolve_y_layout <- function(y, species) {
   checkmate::assert_character(
     resolved_species, len = N, any.missing = FALSE, unique = TRUE
   )
-  list(
-    y_arr = y_arr,
-    species = resolved_species,
-    drop_species_axis = drop_species_axis
+  list(y_arr = y_arr, species = resolved_species)
+}
+
+
+# Resolve a `y` whose last axis holds `n_band` distance bands to a
+# canonical `[N, J, T, K, B]` array: `[J, B]`, `[N, J, B]`,
+# `[N, J, K, B]` or `[N, J, T, K, B]`.
+#
+# @noRd
+resolve_band_layout <- function(y, species, n_band) {
+  d <- dim(y)
+  if (!is.array(y) || !length(d) %in% 2:5 || d[length(d)] != n_band) {
+    stop(insight::format_error(c(
+      "'y' must hold the distance bands on its last dimension.",
+      x = paste0("Got dim ", paste(d %||% length(y), collapse = " x "),
+                 " for ", n_band, " bands."),
+      i = paste0("Accepted: '[J, B]', '[N, J, B]', '[N, J, K, B]' or ",
+                 "'[N, J, T, K, B]', with B one fewer than ",
+                 "'dist_breaks'.")
+    )), call. = FALSE)
+  }
+  shape <- switch(
+    length(d) - 1L,
+    c(1L, d[1L], 1L, 1L, d[2L]),
+    c(d[1L], d[2L], 1L, 1L, d[3L]),
+    c(d[1L], d[2L], 1L, d[3L], d[4L]),
+    d
   )
+  N <- shape[1L]
+  species <- species %||%
+    (if (length(d) > 2L) dimnames(y)[[1L]]) %||%
+    paste0("sp", seq_len(N))
+  checkmate::assert_character(species, len = N, any.missing = FALSE,
+                              unique = TRUE)
+  list(y_arr = array(y, shape), species = species)
 }
 
 
@@ -495,6 +560,165 @@ assert_no_reserved_cols <- function(nms, reserved, arg_name) {
     )), call. = FALSE)
   }
   invisible(TRUE)
+}
+
+
+#' Count detections by distance band for distance sampling
+#'
+#' @description
+#' Field data for distance sampling usually hold one row per detection,
+#' with its distance from the line or point. [distsamp()] takes counts
+#' by distance band instead, with one row per species, survey and band.
+#' This function counts the detections in each band. Every survey keeps
+#' all of its bands: a band without a detection takes a count of zero.
+#'
+#' @param detections A `data.frame` with one row per detection. It holds
+#'   the distance, the columns that identify the survey and, for
+#'   several species, the species.
+#' @param surveys A `data.frame` with one row per survey, including the
+#'   surveys without a detection. Its other columns are copied to the
+#'   survey's rows, as covariates.
+#' @param dist_breaks Numeric, increasing edges of the distance bands.
+#'   Each band includes its lower edge. The last band also includes its
+#'   upper edge. A detection outside the first and last edges is dropped,
+#'   which truncates the data at those distances.
+#' @param by Character, the columns that identify a survey in both data
+#'   frames, such as `c("site", "visit")`. Defaults to the columns the
+#'   two frames share, other than the distance, species and count
+#'   columns.
+#' @param distance_col Name of the distance column in `detections`.
+#'   Defaults to `"distance"`.
+#' @param series_col Name of the species column. Defaults to
+#'   `"series"`. When `detections` has no such column, every detection
+#'   belongs to one species, labelled `sp1`.
+#' @param count_col Optional name of a column of `detections` holding
+#'   the number of individuals in each detection, such as a group size.
+#'   `NULL` (the default) counts each row as one individual.
+#' @param y_col Name of the count column in the output. Defaults to
+#'   `"y"`.
+#'
+#' @return A long `data.frame` with one row per survey, species and
+#'   band: the species in `series`, the survey columns, the band edges
+#'   in `dist_lo` and `dist_hi`, the count in `y`, then the other
+#'   columns of `surveys`. A factor species column keeps its level
+#'   order.
+#'
+#' @examples
+#' # Five detections at three points. Point 3 has none
+#' detections <- data.frame(
+#'   site = c(1, 1, 1, 2, 2),
+#'   distance = c(12, 30, 61, 8, 140)
+#' )
+#' surveys <- data.frame(site = 1:3, forest = c(0.2, 0.7, 0.4))
+#' # The 140 m detection is beyond the last edge and is dropped
+#' binned <- bin_distances(detections, surveys,
+#'                         dist_breaks = c(0, 25, 50, 100))
+#' binned
+#'
+#' # Each point is one closure unit, keyed on time
+#' binned$time <- binned$site
+#'
+#' @seealso [distsamp()] for the family. [pivot_detection_array()]
+#'   converts counts already held as a sites-by-bands matrix. The
+#'   `r mvgam_article("distance", "distance sampling article")` fits
+#'   binned counts.
+#' @author Nicholas J Clark
+#' @family model fitting
+#' @export
+bin_distances <- function(detections,
+                          surveys,
+                          dist_breaks,
+                          by = NULL,
+                          distance_col = "distance",
+                          series_col = "series",
+                          count_col = NULL,
+                          y_col = "y") {
+  checkmate::assert_data_frame(detections)
+  checkmate::assert_data_frame(surveys, min.rows = 1L)
+  checkmate::assert_numeric(dist_breaks, lower = 0, finite = TRUE,
+                            any.missing = FALSE, min.len = 2L,
+                            sorted = TRUE, unique = TRUE)
+  checkmate::assert_string(distance_col)
+  checkmate::assert_string(series_col)
+  checkmate::assert_string(count_col, null.ok = TRUE)
+  checkmate::assert_string(y_col)
+  own_cols <- c(distance_col, series_col, count_col)
+  by <- by %||% setdiff(intersect(names(detections), names(surveys)),
+                        own_cols)
+  checkmate::assert_character(by, min.len = 1L, any.missing = FALSE,
+                              unique = TRUE)
+  checkmate::assert_names(names(detections),
+                          must.include = c(by, distance_col, count_col))
+  checkmate::assert_names(names(surveys), must.include = by)
+  assert_no_reserved_cols(names(surveys),
+                          c(series_col, y_col, DISTSAMP_EDGES), "surveys")
+  checkmate::assert_numeric(detections[[distance_col]], lower = 0,
+                            any.missing = FALSE,
+                            .var.name = distance_col)
+  weight <- if (is.null(count_col)) {
+    rep(1L, nrow(detections))
+  } else {
+    checkmate::assert_integerish(detections[[count_col]], lower = 0,
+                                 any.missing = FALSE,
+                                 .var.name = count_col)
+  }
+
+  survey_key <- row_keys(surveys, by)
+  if (anyDuplicated(survey_key)) {
+    stop(insight::format_error(c(
+      "Each row of 'surveys' must be one survey.",
+      x = paste0("Rows sharing their ",
+                 paste(sprintf("'%s'", by), collapse = ", "), ": ",
+                 sum(duplicated(survey_key)), "."),
+      i = "Add the column that separates them to 'by'."
+    )), call. = FALSE)
+  }
+  survey <- match(row_keys(detections, by), survey_key)
+  if (anyNA(survey)) {
+    stop(insight::format_error(c(
+      "Every detection must belong to a row of 'surveys'.",
+      x = paste0("Detections outside 'surveys': ", sum(is.na(survey)),
+                 ", first at row ", which(is.na(survey))[1L], "."),
+      i = "Add the missing surveys to 'surveys'."
+    )), call. = FALSE)
+  }
+
+  species_raw <- detections[[series_col]] %||%
+    factor(rep("sp1", nrow(detections)), levels = "sp1")
+  checkmate::assert_atomic_vector(species_raw, any.missing = FALSE,
+                                  .var.name = series_col)
+  species <- levels(species_raw) %||% sort(unique(as.character(species_raw)))
+  sp <- match(as.character(species_raw), species)
+
+  B <- length(dist_breaks) - 1L
+  N <- length(species)
+  J <- nrow(surveys)
+  band <- findInterval(detections[[distance_col]], dist_breaks,
+                       rightmost.closed = TRUE)
+  inside <- band >= 1L & band <= B
+  if (!all(inside)) {
+    message(insight::format_message(paste0(
+      "Dropped ", sum(!inside), " detection(s) outside the distance ",
+      "bands [", dist_breaks[1L], ", ", dist_breaks[B + 1L], "]."
+    )))
+  }
+  cell <- ((survey - 1L) * N + (sp - 1L)) * B + band
+  y <- tabulate(rep(cell[inside], weight[inside]), nbins = J * N * B)
+
+  # Band runs fastest, then species, then survey
+  grid <- expand.grid(band = seq_len(B), series = seq_len(N),
+                      survey = seq_len(J), KEEP.OUT.ATTRS = FALSE)
+  out <- data.frame(series = factor(species[grid$series],
+                                    levels = species))
+  names(out) <- series_col
+  out[by] <- surveys[grid$survey, by, drop = FALSE]
+  out$dist_lo <- dist_breaks[grid$band]
+  out$dist_hi <- dist_breaks[grid$band + 1L]
+  out[[y_col]] <- y
+  covs <- setdiff(names(surveys), by)
+  out[covs] <- surveys[grid$survey, covs, drop = FALSE]
+  rownames(out) <- NULL
+  out
 }
 
 

@@ -23,11 +23,54 @@ test_that("2D matrix y pivots to (time, visit, y) long format", {
   expect_s3_class(out, "data.frame")
   expect_equal(nrow(out), 5L * 4L)
   expect_true(all(c("site", "visit", "time", "y") %in% colnames(out)))
-  # Single-season, single-species drops series and season columns.
-  expect_false("series" %in% colnames(out))
+  # One species keeps a one-level series, which the families need.
+  # One season drops the season column.
+  expect_identical(levels(out$series), "sp1")
   expect_false("season" %in% colnames(out))
   # time == site for single-season.
   expect_equal(out$time, out$site)
+})
+
+test_that("a [J, B] band matrix pivots to the distsamp() layout", {
+  # The `y` slot of unmarked's distance frame: four points, three bands
+  y <- matrix(c(4L, 2L, 1L, 3L, 3L, 0L, 5L, 1L, 2L, 2L, 2L, 1L),
+              nrow = 4L, byrow = TRUE)
+  out <- pivot_detection_array(y, dist_breaks = c(0, 25, 50, 100))
+  expect_identical(out$y, as.vector(t(y)))
+  expect_identical(out$dist_lo, rep(c(0, 25, 50), 4L))
+  expect_identical(out$dist_hi, rep(c(25, 50, 100), 4L))
+  expect_identical(out$time, rep(1:4, each = 3L))
+  # The frame passes the family's own checks
+  expect_true(validate_closure_unit_data(out, distsamp(), "y"))
+  expect_error(pivot_detection_array(y, dist_breaks = c(0, 50, 100)),
+               "distance bands on its last dimension", fixed = TRUE)
+})
+
+test_that("bin_distances() counts detections by band and survey", {
+  detections <- data.frame(
+    site = c(1L, 1L, 1L, 2L, 2L, 2L),
+    series = factor(c("wren", "wren", "kite", "wren", "kite", "kite"),
+                    levels = c("wren", "kite")),
+    # 25 opens the second band and 100 closes the last. 140 is dropped
+    distance = c(25, 3, 100, 60, 140, 10),
+    group = c(1L, 2L, 3L, 1L, 4L, 2L)
+  )
+  surveys <- data.frame(site = 1:3, time = 1:3, forest = c(0.2, 0.7, 0.4))
+  expect_message(
+    out <- bin_distances(detections, surveys, dist_breaks = c(0, 25, 100),
+                         count_col = "group"),
+    "Dropped 1 detection(s)", fixed = TRUE
+  )
+  # Site 3 has no detections and keeps its four zero cells
+  expect_identical(out$y, c(2L, 1L, 0L, 3L, 0L, 1L, 2L, 0L, 0L, 0L, 0L, 0L))
+  expect_identical(levels(out$series), c("wren", "kite"))
+  expect_identical(out$forest, rep(surveys$forest, each = 4L))
+  expect_true(validate_closure_unit_data(out, distsamp(), "y"))
+  detections$series[1L] <- NA
+  expect_error(bin_distances(detections, surveys, c(0, 100)),
+               "'series' failed: Contains missing values", fixed = TRUE)
+  expect_error(bin_distances(detections, surveys[-2L, ], c(0, 100)),
+               "Detections outside 'surveys': 3", fixed = TRUE)
 })
 
 test_that("3D array y pivots to (series, site, visit, y) long format", {

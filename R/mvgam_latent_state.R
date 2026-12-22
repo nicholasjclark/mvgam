@@ -52,42 +52,30 @@ new_mvgam_latent_state <- function(draws, unit, family,
 
 #' Axis labels of a closure-unit family's state and detection
 #'
-#' An `nmix()` variant holds a latent abundance `N`. `occ()` holds a
-#' probability of occupancy. `nmix("poisson_poisson")` models an
-#' encounter rate per individual. The other families model a
-#' probability of detection.
+#' An `nmix()` variant and `distsamp()` hold a latent abundance `N`.
+#' `occ()` holds a probability of occupancy. `nmix("poisson_poisson")`
+#' models an encounter rate per individual. `distsamp()` models the
+#' probability of recording an individual in the strip on a visit. The
+#' other families model a probability of detection.
 #'
 #' @param family A closure-unit family object
 #' @return List with the state's axis `label`, its `short` name and
 #'   the `detection` axis label
 #' @noRd
 closure_unit_labels <- function(family) {
-  detection <- if (identical(attr(family, "mvgam_nmix_type"),
-                             "poisson_poisson")) {
+  detection <- if (!is.null(distsamp_design(family))) {
+    "Detection probability in the strip"
+  } else if (identical(attr(family, "mvgam_nmix_type"), "poisson_poisson")) {
     "Encounter rate (p)"
   } else {
     "Detection probability (p)"
   }
-  c(closure_unit_state_labels(resolve_family_name(family)),
-    list(detection = detection))
-}
-
-
-#' Axis labels of a closure-unit family's state, from the family's name
-#'
-#' A forecast records its family by name alone. The `nmix()` variants
-#' hold a latent abundance. `occ()` holds a probability of occupancy.
-#'
-#' @param family_name The name `resolve_family_name()` gives.
-#' @return List with the state's axis `label` and its `short` name.
-#' @noRd
-closure_unit_state_labels <- function(family_name) {
-  checkmate::assert_string(family_name)
-  if (startsWith(family_name, "nmix")) {
+  state <- if (models_latent_count(family)) {
     list(label = "Latent abundance (N)", short = "abundance")
   } else {
     list(label = "Occupancy probability", short = "occupancy")
   }
+  c(state, list(detection = detection))
 }
 
 
@@ -184,35 +172,37 @@ plot.mvgam_latent_state <- function(x, series = NULL, ...) {
     smry <- smry[smry$series %in% keep, , drop = FALSE]
     smry$series <- droplevels(smry$series)
   }
-  p <- ggplot2::ggplot(smry, ggplot2::aes(x = .data$time))
-  p <- if (x$has_time) {
-    p +
-      ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lower_95,
-                                        ymax = .data$upper_95),
-                           fill = mvgam_colour("light"), alpha = 0.8) +
-      ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lower_50,
-                                        ymax = .data$upper_50),
-                           fill = mvgam_colour("mid"), alpha = 0.9) +
-      ggplot2::geom_line(ggplot2::aes(y = .data$median),
-                         colour = mvgam_colour("dark_highlight"),
-                         linewidth = 0.7)
-  } else {
-    p +
-      ggplot2::geom_linerange(ggplot2::aes(ymin = .data$lower_95,
-                                           ymax = .data$upper_95),
-                              colour = mvgam_colour("light"),
-                              linewidth = 0.8) +
-      ggplot2::geom_linerange(ggplot2::aes(ymin = .data$lower_50,
-                                           ymax = .data$upper_50),
-                              colour = mvgam_colour("mid"),
-                              linewidth = 1.6) +
-      ggplot2::geom_point(ggplot2::aes(y = .data$median),
-                          colour = mvgam_colour("dark_highlight"),
-                          size = 1.5)
+  if (x$has_time) {
+    return(
+      ggplot2::ggplot(smry, ggplot2::aes(x = .data$time)) +
+        mvgam_quantile_ribbons(
+          list(c("lower_95", "upper_95"), c("lower_50", "upper_50")),
+          "median"
+        ) +
+        mvgam_facet_series() +
+        scale_x_steps("Time", whole = all(smry$time == round(smry$time))) +
+        ggplot2::labs(y = x$state_label) +
+        mvgam_theme()
+    )
   }
-  x_lab <- if (x$has_time) "Time" else "Closure-unit index"
-  p +
+  # Units keyed by `time` have no order. Each series ranks its own by
+  # their median.
+  smry$rank <- stats::ave(smry$median, smry$series,
+                          FUN = function(m) rank(m, ties.method = "first"))
+  ggplot2::ggplot(smry, ggplot2::aes(x = .data$rank)) +
+    ggplot2::geom_linerange(ggplot2::aes(ymin = .data$lower_95,
+                                         ymax = .data$upper_95),
+                            colour = mvgam_colour("light"),
+                            linewidth = 0.8) +
+    ggplot2::geom_linerange(ggplot2::aes(ymin = .data$lower_50,
+                                         ymax = .data$upper_50),
+                            colour = mvgam_colour("mid"),
+                            linewidth = 1.6) +
+    ggplot2::geom_point(ggplot2::aes(y = .data$median),
+                        colour = mvgam_colour("dark_highlight"),
+                        size = 1.5) +
     mvgam_facet_series() +
-    ggplot2::labs(x = x_lab, y = x$state_label) +
+    scale_x_steps("Unit rank") +
+    ggplot2::labs(y = x$state_label) +
     mvgam_theme()
 }

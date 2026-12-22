@@ -60,6 +60,23 @@ test_that("plot_mvgam_series multi-series default is faceted ggplot", {
   fit <- .make_stub_fit(n_series = 3L)
   p <- mvgam:::plot_mvgam_series(fit)
   expect_true(inherits(p$facet, "FacetWrap"))
+  # Units sharing an occasion each take a point. 'lines = TRUE' adds
+  # the line through their observed means.
+  shared <- data.frame(time = c(1, 1, 2, 2), y = c(0, 2, 4, 6),
+                       series = "a", data = "train")
+  shared <- rbind(shared, transform(shared, series = "b", y = y + 1))
+  geoms <- function(p) {
+    unname(vapply(p$layers, function(l) class(l$geom)[1L], ""))
+  }
+  expect_identical(geoms(mvgam:::series_obs_plot(shared, "y", c("a", "b"))),
+                   "GeomPoint")
+  with_mean <- mvgam:::series_obs_plot(shared, "y", c("a", "b"),
+                                       lines = TRUE)
+  expect_equal(with_mean$layers[[2L]]$data$y, c(1, 2, 5, 6))
+  # Sites without an order give each series its proportion above zero
+  by_site <- mvgam:::series_obs_plot(shared, "y", c("a", "b"),
+                                     time_axis = FALSE)
+  expect_equal(by_site[[1L]]$data$above, c(0.75, 1))
 })
 
 test_that("plot_mvgam_series auto-fetches object$test_data", {

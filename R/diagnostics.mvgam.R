@@ -65,7 +65,9 @@
 #'   [species_effects()] gives each species' full response.
 #'   `vcov()` returns the covariance matrix of the coefficients.
 #'   `rhat()` and `neff_ratio()` return a named vector with one value
-#'   per parameter. `nuts_params()` and `log_posterior()` return the
+#'   per parameter. They leave out a parameter that holds one value in
+#'   every draw, such as a factor loading fixed at zero, as `summary()`
+#'   does. `nuts_params()` and `log_posterior()` return the
 #'   long data frames of \pkg{bayesplot}. The counting methods return
 #'   an integer.
 #'
@@ -371,11 +373,29 @@ rhat.mvgam <- function(x, pars = NULL, ...) {
   checkmate::assert_class(x, "mvgam")
   checkmate::assert_character(pars, null.ok = TRUE)
   rlang::check_dots_empty()
-  drws <- as_draws_array(x, variable = pars)
+  drws <- diagnosed_draws(x, pars)
   summ <- posterior::summarise_draws(drws, rhat = posterior::rhat)
   out <- summ$rhat
   names(out) <- summ$variable
   out
+}
+
+
+#' The draws whose convergence a diagnostic reports
+#'
+#' A parameter that holds one value in every draw, such as a loading
+#' that identification fixes at zero, has no Rhat or effective sample
+#' size. It is left out, as `summary()` leaves it out.
+#'
+#' @param x A fitted `mvgam` object
+#' @param pars Parameter names, or `NULL` for all
+#' @return A `draws_array`
+#' @noRd
+diagnosed_draws <- function(x, pars) {
+  drws <- as_draws_array(x, variable = pars)
+  posterior::subset_draws(
+    drws, variable = varying_pars(drws, posterior::variables(drws))
+  )
 }
 
 
@@ -387,7 +407,7 @@ neff_ratio.mvgam <- function(object, pars = NULL, ...) {
   checkmate::assert_class(object, "mvgam")
   checkmate::assert_character(pars, null.ok = TRUE)
   rlang::check_dots_empty()
-  drws <- as_draws_array(object, variable = pars)
+  drws <- diagnosed_draws(object, pars)
   summ <- without_ess_cap_notice(posterior::summarise_draws(
     drws,
     ess_bulk = posterior::ess_bulk,

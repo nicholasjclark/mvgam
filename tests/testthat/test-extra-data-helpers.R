@@ -30,17 +30,10 @@ test_that("2D single-species pivot composes with mvgam(family = occ())", {
   long <- pivot_detection_array(y, site_covs = sc)
   # `time` is the closure-unit identifier the helper writes itself.
   expect_identical(names(long),
-                   c("site", "visit", "time", "y", "env"))
-  # The helper drops `series` for single-species input, and mvgam
-  # adds it as a constant level when fitting. A single series is
-  # added here because the codegen path requires one.
-  long$series <- factor("only")
-  mf <- mvgam_formula(y ~ 1)
-  # Codegen alone, with no fit, is enough to confirm the frame is
-  # accepted.
+                   c("series", "site", "visit", "time", "y", "env"))
+  # The frame assembles as it comes, with its one-level series
   expect_no_error(
-    stancode(
-      mf, data = long, family = occ(), validate = FALSE
-    )
+    stancode(mvgam_formula(y ~ 1), data = long, family = occ(),
+             validate = FALSE)
   )
 })

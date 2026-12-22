@@ -615,6 +615,12 @@ test_that("a component request is checked against the trend and type", {
     "not supported for a 'AR()' trend", fixed = TRUE
   )
   expect_match(conditionMessage(err), "'LLT()'", fixed = TRUE)
+  # A fit without a trend has no latent state for 'trend' to name, in
+  # hindcast() and plot() as in forecast()
+  trendless <- make_mock_mvgam()
+  trendless$mv_spec$trend_specs <- NULL
+  expect_error(resolve_trend_component(trendless, NULL, "trend"),
+               "not defined for trendless fits")
 })
 
 

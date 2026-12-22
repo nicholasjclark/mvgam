@@ -1,5 +1,8 @@
 # mvgam (development version)
 
+* `distsamp()` fits hierarchical distance sampling models to counts binned by distance from a line or point, with half-normal, negative exponential or hazard-rate detection, availability from repeated visits and a latent trend on abundance. `detection_function()` plots the fitted curve and `bin_distances()` bins raw distances. Two datasets come with it: `bird_distances` (point counts of 16 species in distance bands) and `warbler_counts` (repeated counts of 12 species for `nmix()`)
+* `conditional_effects()` takes `conditions`, holding other covariates at chosen values. An offset held at 1 draws a density per unit of area
+* `mvgam_data()` plots a detection family's data as unit totals. Sites without an order take the proportion of units above zero and the mean per unit, as the plot of a fit does
 * The observation formula takes `se()`, giving each observation a known standard error, as in a Fay-Herriot model of survey estimates
 * The observation formula takes `rate()`, scaling a count's mean by an exposure
 * `negbinomial2` draws take brms's size `1 / sigma`. Its log-likelihood, residuals and truncated mean run too

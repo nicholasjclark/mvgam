@@ -47,14 +47,15 @@ on the link scale via \code{\link[=posterior_linpred.mvgam]{posterior_linpred.mv
 \itemize{
 \item \code{"response"}: the expected value of each row of the data, on
 the scale \code{scale} sets.
-\item \code{"latent_state"}, for \code{nmix()} and \code{occ()} only: the latent
-state of each closure unit given its detections. That is the
-abundance \code{N} for \code{nmix()} and the probability of occupancy
-\code{P(z = 1 | y)} for \code{occ()}. \code{\link[=predict.mvgam]{predict.mvgam()}} returns the same
-with \code{type = "latent_state"}.
-\item \code{"detection"}, for \code{nmix()} and \code{occ()} only: the detection
-probability of each visit, as \code{type = "detection"} of
-\code{\link[=predict.mvgam]{predict.mvgam()}} returns it.
+\item \code{"latent_state"}, for \code{nmix()}, \code{occ()} and \code{distsamp()} only:
+the latent state of each closure unit given its detections. That
+is the abundance \code{N} for \code{nmix()} and \code{distsamp()} and the
+probability of occupancy \code{P(z = 1 | y)} for \code{occ()}.
+\code{\link[=predict.mvgam]{predict.mvgam()}} returns the same with
+\code{type = "latent_state"}.
+\item \code{"detection"}, for \code{nmix()}, \code{occ()} and \code{distsamp()} only:
+the detection probability of each visit, as \code{type = "detection"}
+of \code{\link[=predict.mvgam]{predict.mvgam()}} returns it.
 }
 
 The argument matches \code{components} of \code{flocker::fitted_flocker()}.}

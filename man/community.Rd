@@ -58,7 +58,8 @@ multi-season \code{\link[=occ]{occ()}} fit.}
 \item{threshold}{A species counts as present when its response
 exceeds \code{threshold}. \code{NULL} (the default) takes zero, which a count
 or binary family needs. A continuous family needs a value, such as
-a biomass. Under \code{\link[=nmix]{nmix()}} it applies to the latent abundance.}
+a biomass. Under \code{\link[=nmix]{nmix()}} and \code{\link[=distsamp]{distsamp()}} it applies to the
+latent abundance.}
 
 \item{traits}{Species traits for community-weighted means: a data
 frame with one row per species, matched as \code{\link[=jsdgam]{jsdgam()}} matches its
@@ -80,10 +81,11 @@ it to zero, a typical site. See \emph{Latent state}.}
 
 \item{resp}{The response to report, needed on a model with several.}
 
-\item{prob_threshold}{The posterior probability of its sign a pair's
-excess co-occurrence needs to count as supported, at least 0.5 and
-below 1. Defaults to 0.95. It sets the \code{sig} column of the
-co-occurrence table and the pairs \code{plot()} outlines.}
+\item{prob_threshold}{A cutoff on the posterior probability of the
+sign of a pair's excess co-occurrence, at least 0.5 and below 1.
+Defaults to 0.95. It sets the \code{sig} column of the co-occurrence
+table and the pairs \code{plot()} outlines. Set it to suit your own
+question.}
 
 \item{probs}{Interval probabilities of the tables. Defaults to
 \code{c(0.025, 0.975)}.}
@@ -98,7 +100,9 @@ of the communities. \code{"diversity"} draws each diversity measure.
 outlining a pair whose \code{prob_nonzero} exceeds \code{prob_threshold}.}
 
 \item{along}{The column of the communities to draw along. \code{NULL}
-takes the first numeric column that varies.}
+takes time where the fit has a time axis. Otherwise it takes the
+first numeric covariate that varies over the communities, such as
+the habitat of the sites a single-season survey visited.}
 
 \item{supported_only}{Logical, for \code{type = "cooccurrence"}. \code{TRUE}
 leaves blank every pair whose \code{prob_nonzero} is at most
@@ -143,7 +147,8 @@ changes along it.
 giving the expected number present. A count family's probability is
 one less its probability of a zero, which covers zero inflation and
 hurdles. Under \code{\link[=occ]{occ()}} it is the occupancy probability and under
-\code{\link[=nmix]{nmix()}} the probability that the latent abundance exceeds
+\code{\link[=nmix]{nmix()}} or \code{\link[=distsamp]{distsamp()}} the probability that the latent abundance
+exceeds
 \code{threshold}. Richness counts the species the model holds.
 
 \emph{Latent state}. Species share their latent factors or trends, which
@@ -165,11 +170,11 @@ in the forecast state, which grows with the horizon.
 
 \emph{Diversity}. A family with an abundance, such as a count or a
 biomass, weights each species by its expected value. Under \code{\link[=nmix]{nmix()}}
-the weight is the latent abundance. Hill numbers of order one and two
-(the exponential of Shannon entropy and inverse Simpson) follow from
-the relative weights. A binary or occupancy family has no abundance.
-Its weight is the probability of presence, which gives the expected
-trait of the species present. Hill numbers are then left out. Each
+and \code{\link[=distsamp]{distsamp()}} the weight is the latent abundance. Hill numbers
+of order one and two (the exponential of Shannon entropy and inverse
+Simpson) follow from the relative weights. A binary or occupancy family has
+no abundance. Its weight is the probability of presence, which gives the
+expected trait of the species present. Hill numbers are then left out. Each
 measure is averaged over the latent states, giving the expected value
 at one site. Under a count family the weights confound abundance
 with detection.

@@ -39,13 +39,14 @@
 #'   freedom. With `K = 2` the two residuals are exactly antithetic.
 #'   Judge a QQ-plot or an ACF at the unit grain.
 #'
-#' @section Closure-unit families (`nmix()`, `occ()`):
+#' @section Closure-unit families (`nmix()`, `occ()`, `distsamp()`):
 #'   Visits within a closure unit (site by season) share the latent state,
-#'   `N` for `nmix()` and `z` for `occ()`. The visits are independent
-#'   given that state, but dependent marginally. Because residuals per
-#'   visit would carry that dependence into every diagnostic,
-#'   `residuals()` returns one residual per closure unit. The observed
-#'   counts or detections are summed within each unit. The visit-level
+#'   `N` for `nmix()` and `distsamp()` and `z` for `occ()`. The visits are
+#'   independent given that state, but dependent marginally. Because residuals
+#'   per visit would carry that dependence into every diagnostic, `residuals()`
+#'   returns one residual per closure unit. The observed
+#'   counts or detections are summed within each unit, over every visit
+#'   and every distance band. The visit-level
 #'   [posterior_predict.mvgam()] draws are summed the same way. Columns
 #'   (`summary = FALSE`) or rows (`summary = TRUE`) are labelled by the
 #'   unit's grouping values joined with `_`.
@@ -96,7 +97,8 @@
 #'   `categ()`.
 #'
 #'   Every other family takes the empirical route, among them the
-#'   zero-inflated, hurdle and mixture families, `occ()` and `nmix()`.
+#'   zero-inflated, hurdle and mixture families, `occ()`, `nmix()` and
+#'   `distsamp()`.
 #'   Under the model the observation and the `n` pooled
 #'   [posterior_predict.mvgam()] draws are exchangeable. The rank of the
 #'   observation among those `n + 1` values, with ties broken at random,
@@ -234,8 +236,7 @@ residuals.mvgam <- function(object,
 #' support is coarse when a unit has few visits. A once-per-session
 #' warning reports that case.
 #'
-#' @param object Fitted `mvgam` object with an `occ()` or `nmix()`
-#'   family
+#' @param object Fitted `mvgam` object with a closure-unit family
 #' @param newdata Data frame of new data, or `NULL` for the training
 #'   data
 #' @param type Character residual type, `"quantile"` or `"ordinary"`
@@ -387,7 +388,7 @@ analytic_pit_bounds <- function(object, y, pp_args, d,
   } else {
     resolve_family_pars(
       object,
-      dpar_names = get_family_dpars(family_name),
+      dpar_names = get_family_dpars(family_obj),
       ndraws = nrow(linpred),
       nobs = ncol(linpred),
       draw_ids = draw_ids,

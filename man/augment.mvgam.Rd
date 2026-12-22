@@ -52,7 +52,7 @@ of the residual.
 \item \code{.resid.lower}, \code{.resid.upper} -- the residual credible
 interval bounds. Present only when \code{conf.int = TRUE}.
 \item \code{.unit} -- only for closure-unit families (\code{nmix()},
-\code{occ()}): the closure-unit ID this row belongs to. Rows
+\code{occ()}, \code{distsamp()}): the closure-unit ID this row belongs to. Rows
 sharing the same \code{.unit} share the same \verb{.resid*} columns
 (see below).
 }
@@ -61,10 +61,11 @@ sharing the same \code{.unit} share the same \verb{.resid*} columns
 The training data with posterior summaries of the fitted value and
 residual of each row, under \pkg{broom}'s column names.
 }
-\section{Closure-unit families (\code{nmix()}, \code{occ()})}{
+\section{Closure-unit families (\code{nmix()}, \code{occ()}, \code{distsamp()})}{
 
-\code{.fitted} is the expected count of each visit: \code{psi * p} for
-\code{\link[=occ]{occ()}} and \code{lambda * p} for \code{\link[=nmix]{nmix()}}. \code{\link[=residuals.mvgam]{residuals.mvgam()}}
+\code{.fitted} is the expected count of each row: \code{psi * p} for
+\code{\link[=occ]{occ()}}, \code{lambda * p} for \code{\link[=nmix]{nmix()}} and \code{lambda} times the band's
+cell probability for \code{\link[=distsamp]{distsamp()}}. \code{\link[=residuals.mvgam]{residuals.mvgam()}}
 computes one residual per closure unit, a site in a season, from
 the PIT of the summed visit counts. Each visit row of a unit
 repeats that residual. The \code{.unit} column names the unit.

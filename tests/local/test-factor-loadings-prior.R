@@ -403,7 +403,8 @@ test_that("birds: every post-fit method answers on this fit", {
   expect_identical(length(ic$diagnostics$pareto_k), n_obs)
   expect_true(all(grepl("Pareto", seen)))
 
-  expect_drawn(plot(fit, type = "factors"))
+  # Sites carry no order, so the factors are drawn by ordinate()
+  expect_error(plot(fit, type = "factors"), "ordinate")
   expect_drawn(ordinate(fit, alpha = 0.7))
   expect_drawn(pp_check(fit, ndraws = 30L))
   # `y ~ 1` with a factor trend leaves no covariate to draw

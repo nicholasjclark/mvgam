@@ -491,7 +491,7 @@ dpar_posterior_linpred <- function(object, dpar, transform = FALSE,
   resolve_resp(object, resp, required = TRUE, caller = "dpar")
   family <- model_families(object, resp)
   family_name <- resolve_family_name(family)
-  valid <- get_family_dpars(family_name)
+  valid <- get_family_dpars(family)
   if (!dpar %in% valid) {
     stop(insight::format_error(c(
       paste0("'dpar' must be a distributional parameter of family '",

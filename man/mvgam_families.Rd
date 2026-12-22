@@ -13,6 +13,8 @@ and counts whose dispersion a negative binomial cannot reach.
 Pass a family as you would to \code{brms::brm()} or \code{stats::glm()}, for
 example \code{mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix())}.
 The \href{https://nicholasjclark.github.io/mvgam/articles/nmix.html}{N-mixture article} fits \code{\link[=nmix]{nmix()}}.
+The \href{https://nicholasjclark.github.io/mvgam/articles/distance.html}{distance sampling article} fits
+\code{\link[=distsamp]{distsamp()}}.
 The \href{https://nicholasjclark.github.io/mvgam/articles/jsdgam.html}{JSDM article} fits a joint species
 distribution model.
 }
@@ -31,6 +33,8 @@ compound Poisson sum \cr
 \code{"poisson_binomial"}, \code{"royle_nichols"} or
 \code{"poisson_poisson"}; \code{multi_season} \cr
 \code{\link[=occ]{occ()}} \tab logit (state and detection) \tab \code{multi_season} \cr
+\code{\link[=distsamp]{distsamp()}} \tab log (state and \code{sigma}), logit (\code{phi}) \tab
+\code{transect}, \code{key}, \code{availability}, \code{multi_season} \cr
 \code{\link[=diri]{diri()}} \tab softmax over each unit's categories \tab none \cr
 \code{\link[=multi]{multi()}} \tab softmax over each unit's categories \tab none \cr
 \code{\link[=categ]{categ()}} \tab softmax over each unit's categories \tab none \cr
@@ -78,7 +82,9 @@ zero-inflated and hurdle counterparts (see
 negative binomial reaches.}
 \item{Repeat visits to a site}{\code{\link[=nmix]{nmix()}} estimates latent
 abundance from repeated counts. \code{\link[=occ]{occ()}} estimates latent
-occupancy from repeated detection histories.}
+occupancy from repeated detection histories. \code{\link[=distsamp]{distsamp()}}
+estimates latent abundance from counts binned by distance,
+from one survey or several.}
 \item{Several responses measured together}{\code{\link[=mvn]{mvn()}} and \code{\link[=mvt]{mvt()}},
 whose residual correlations come from a latent factor
 structure.}
@@ -97,14 +103,19 @@ gives.
 
 \section{Data layout}{
 
-\code{\link[=nmix]{nmix()}} and \code{\link[=occ]{occ()}} are closure-unit families. A closure unit is a
-site, or a site in one season, whose true occupancy or abundance
-holds across its repeat visits. The families expect several rows
-per closure unit, one per visit. They model the state and the
+\code{\link[=nmix]{nmix()}}, \code{\link[=occ]{occ()}} and \code{\link[=distsamp]{distsamp()}} are closure-unit families. A
+closure unit is a site, or a site in one season, whose true
+occupancy or abundance holds across its repeat visits. The families
+expect several rows per closure unit, one per visit. \code{\link[=distsamp]{distsamp()}}
+takes one row per distance band of each visit, with the band edges
+in \code{dist_lo} and \code{dist_hi}. They model the state and the
 detection process with separate linear predictors. \code{bf()} supplies
-the second, as in \code{bf(y ~ elev, p ~ tod)}.
+the second, as in \code{bf(y ~ elev, p ~ tod)}. A \code{\link[=distsamp]{distsamp()}} fit names
+its detection scale instead, as in \code{bf(y ~ elev, sigma ~ tod)}.
 \code{\link[=sim_closure_unit_data]{sim_closure_unit_data()}} simulates the layout they take.
 \code{\link[=pivot_detection_array]{pivot_detection_array()}} reshapes a site-by-visit array into it.
+\code{\link[=bin_distances]{bin_distances()}} counts a table of detection distances into
+bands.
 \code{\link[=diri]{diri()}}, \code{\link[=multi]{multi()}}, \code{\link[=categ]{categ()}}, \code{\link[=mvn]{mvn()}} and \code{\link[=mvt]{mvt()}} also take
 several rows per unit, one per category or response.
 }
@@ -148,6 +159,7 @@ Other observation families:
 \code{\link{categ}()},
 \code{\link{com_binomial}()},
 \code{\link{diri}()},
+\code{\link{distsamp}()},
 \code{\link{multi}()},
 \code{\link{mvn}()},
 \code{\link{mvt}()},

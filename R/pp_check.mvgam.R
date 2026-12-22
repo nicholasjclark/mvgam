@@ -2,8 +2,8 @@
 #'
 #' Compares the observed response with replicates drawn from the fitted
 #' model through the \pkg{bayesplot} `ppc_*` functions. Further types
-#' plot randomised quantile residuals and, for `nmix()` and `occ()`
-#' fits, a discrepancy statistic. Returns a \pkg{ggplot2} object.
+#' plot randomised quantile residuals and, for `nmix()`, `occ()` and
+#' `distsamp()` fits, a discrepancy statistic. Returns a \pkg{ggplot2} object.
 #'
 #' @aliases pp_check
 #'
@@ -21,12 +21,13 @@
 #'   mvgam adds: `"resid_hist"`, `"resid_hist_grouped"`,
 #'   `"resid_ribbon"`, `"resid_ribbon_grouped"`, `"resid_qq"`,
 #'   `"resid_vs_fitted"`, `"resid_acf"`, `"resid_pacf"` and
-#'   `"resid_variogram"`. Type
-#'   `"fit_stat"` serves `nmix()` and `occ()` fits. A bernoulli or
-#'   ordinal response defaults to `"bars"`. Another discrete response,
-#'   such as a count, defaults to `"rootogram"`. A continuous response
-#'   defaults to `"dens_overlay"`. Multi-response families take the
-#'   defaults under "Multi-response families".
+#'   `"resid_variogram"`. Type `"fit_stat"` serves `nmix()`, `occ()`
+#'   and `distsamp()` fits. A bernoulli or ordinal response defaults to
+#'   `"bars"`. Another discrete response, such as a count, defaults to
+#'   `"rootogram"`, or to `"ecdf_overlay"` where its values average
+#'   fewer than two observations each. A continuous response defaults
+#'   to `"dens_overlay"`. Multi-response families take the defaults
+#'   under "Multi-response families".
 #'
 #' @param ndraws Number of posterior draws to plot. `NULL` (the default)
 #'   takes the default of the type, listed under Details.
@@ -97,7 +98,7 @@
 #' rows. A `group`, such as `group = "series"`, draws one panel per
 #' group through the `_grouped` variant of the type, so
 #' `pp_check(fit, type = "dens_overlay", group = "series")` draws
-#' `"dens_overlay_grouped"`. `"fit_stat"` sums the units of each group.
+#' `"dens_overlay_grouped"`. `"fit_stat"` sums each group's rows.
 #' The single-series residual types (`"resid_qq"`, `"resid_vs_fitted"`,
 #' `"resid_acf"`, `"resid_pacf"`, `"resid_variogram"`) ignore `group`.
 #' Any other type without a grouped variant refuses it.
@@ -111,17 +112,26 @@
 #'   for `mvn()` and `mvt()`. Passing a column of `newdata` as `group`
 #'   draws the pooled plot.
 #'
-#' @section Detection families (`nmix()`, `occ()`):
+#' @section Detection families (`nmix()`, `occ()`, `distsamp()`):
 #'   The visits of a closure unit share one latent state. `pp_check()`
-#'   sums the observed and replicated visits of each unit and compares
+#'   sums the observed and replicated rows of each unit and compares
 #'   the sums. The count types (`bars`, `rootogram`, `hist`,
 #'   `freqpoly`), the density and ECDF overlays, the statistic types,
 #'   `intervals`, `ribbon`, `resid_hist` and `resid_qq` apply. Types
 #'   that plot rows, residuals against fitted values or residuals over
-#'   time are refused. A `group` or `x` column must be constant within
-#'   each unit. `type = "fit_stat"` computes the chi-squared or
-#'   Freeman-Tukey discrepancy of Gelman et al. (1996) from the unit
-#'   sums.
+#'   time are refused.
+#'
+#'   A `group` or `x` that varies within units, such as `"visit"` or the
+#'   band column `"dist_lo"`, moves the comparison to the rows. The
+#'   residual types refuse it. Their residuals belong to the
+#'   unit.
+#'
+#'   `type = "fit_stat"` computes the chi-squared or Freeman-Tukey
+#'   discrepancy of Gelman et al. (1996). Its cells are the units, or
+#'   the levels of `group` summed over every unit. `group = "dist_lo"`
+#'   checks the detection function against the count in each distance
+#'   band (Buckland et al. 2001). `group = "visit"` checks the counts of
+#'   each survey occasion.
 #'
 #' @seealso [residuals.mvgam()] returns the residuals the residual types
 #'   plot. [CAR()] models series observed at unevenly spaced times.
@@ -134,6 +144,10 @@
 #' @export pp_check
 #'
 #' @references
+#' Buckland, S. T., Anderson, D. R., Burnham, K. P., Laake, J. L.,
+#' Borchers, D. L. and Thomas, L. (2001). \emph{Introduction to
+#' Distance Sampling}. Oxford University Press.
+#'
 #' Diggle, P. J., Heagerty, P., Liang, K.-Y. and Zeger, S. L. (2002).
 #' \emph{Analysis of Longitudinal Data}, 2nd edition. Oxford
 #' University Press.
@@ -292,8 +306,13 @@ pp_check.mvgam <- function(
   )
 
   if (type_missing && is.null(mv_cat)) {
-    type <- default_ppc_type(model_families(object, resp), valid_types,
-                             grouped = !is.null(group))
+    fam <- model_families(object, resp)
+    type <- default_ppc_type(
+      fam, valid_types, grouped = !is.null(group),
+      y = if (prefix == "ppc" && identical(fam$type, "int")) {
+        observed_check_values(object, newdata, resp, c(group, x))
+      }
+    )
   }
   if (!type %in% valid_types) {
     stop(insight::format_error(c(
@@ -373,7 +392,7 @@ pp_check.mvgam <- function(
         "Family '", resolve_family_name(object$family),
         "' records one observation per row."
       ),
-      i = "Use family = occ() or family = nmix() for this check."
+      i = "Use family = occ(), nmix() or distsamp() for this check."
     )), call. = FALSE)
   }
 
@@ -492,19 +511,17 @@ pp_check.mvgam <- function(
     ))
   }
 
-  # A detection family compares unit sums. Residuals arrive per unit
-  # already. `group` and `x` take each unit's first visit.
+  # A detection family compares unit sums. It compares rows where
+  # `group` or `x` varies within units. Residuals arrive per unit.
   closure_unit_lookup <- NULL
   if (closure_unit) {
     cu <- closure_unit_pp_check_setup(
-      object = object, newdata = newdata, yrep = yrep, type = type
+      object = object, newdata = newdata, y = y, yrep = yrep, type = type,
+      vars = c(group, x)
     )
     y <- cu$y
     yrep <- cu$yrep
     closure_unit_lookup <- cu$first_visits
-    for (v in c(group, x)) {
-      refuse_unit_varying(newdata[[v]], cu$arrays, v, PP_CHECK_UNIT_REASON)
-    }
   }
 
   # Missing responses are dropped at the grain `y` now has: the unit for
@@ -816,22 +833,32 @@ pp_check_mv_category <- function(object, newdata) {
 #' A density overlay of a discrete response draws smooth curves that
 #' ripple between the integers. Bars show the share of each value of a
 #' binary or ordinal response. A rootogram compares the frequency of
-#' each count. The first preferred type that the installed bayesplot
-#' offers for this prefix wins. A grouped check needs the type's
-#' `_grouped` variant. bayesplot added `ppc_rootogram_grouped()` in
-#' 1.16.0. The `ppd_` module offers neither bars nor a rootogram.
+#' each count, which needs each value observed more than once. Counts
+#' spread so thinly that the values average fewer than two
+#' observations each take the ECDF overlay. The first preferred type
+#' that the installed bayesplot offers for this prefix wins. A grouped
+#' check needs the type's `_grouped` variant. bayesplot added
+#' `ppc_rootogram_grouped()` in 1.16.0. The `ppd_` module offers
+#' neither bars nor a rootogram.
 #'
 #' @param fam The response's family
 #' @param valid_types The types this prefix offers
 #' @param grouped Whether the caller passed a `group`
+#' @param y The observed values at the grain the check compares, or
+#'   `NULL`
 #' @return The type to draw, before its `_grouped` suffix
 #' @noRd
-default_ppc_type <- function(fam, valid_types, grouped) {
+default_ppc_type <- function(fam, valid_types, grouped, y = NULL) {
   checkmate::assert_character(valid_types, min.len = 1L)
   checkmate::assert_flag(grouped)
+  checkmate::assert_numeric(y, null.ok = TRUE)
+  y <- y[!is.na(y)]
+  sparse <- length(y) < 2L * length(unique(y))
   preferred <- if (identical(resolve_family_name(fam), "bernoulli") ||
                      is_ordinal_family(fam)) {
     "bars"
+  } else if (identical(fam$type, "int") && sparse) {
+    "ecdf_overlay"
   } else if (identical(fam$type, "int")) {
     c("rootogram", "bars")
   } else {
@@ -871,50 +898,91 @@ grouped_ppc_type <- function(type, valid_types, exempt = character(0L)) {
   grouped_type
 }
 
-# Why `pp_check()` refuses a `group` or `x` that varies within a unit
-PP_CHECK_UNIT_REASON <- "A closure-unit check plots one value per unit."
+# Why `pp_check()` refuses a residual `group` or `x` that varies within
+# a unit
+PP_CHECK_UNIT_REASON <- "Closure-unit residuals take one value per unit."
 
-#' Observations and replicates of a closure-unit fit at the unit grain
+#' Whether a closure-unit check compares rows in place of units
 #'
-#' A closure unit's visits share one latent state, making the unit the
-#' grain a posterior predictive check compares. A unit's observed value
-#' is the sum over its visits, the sufficient statistic for that state.
-#' Residual types arrive already aggregated by `residuals.mvgam()`.
-#' Those plots treat `y` as zero. The observed side then needs only
-#' zeros of unit length.
+#' A `group` or `x` that varies within units, such as a visit or a
+#' distance band, compares the rows.
+#'
+#' @param newdata Data frame of the prediction rows
+#' @param arrays The closure-unit arrays built over `newdata`
+#' @param vars The `group` and `x` columns, or `NULL`
+#' @return Logical scalar
+#' @noRd
+closure_unit_check_by_row <- function(newdata, arrays, vars) {
+  any(vapply(vars, function(v) any(units_varying(newdata[[v]], arrays)),
+             logical(1L)))
+}
+
+
+#' The observed values a check compares
+#'
+#' One per row, or one per closure unit for a detection family, as
+#' `closure_unit_pp_check_setup()` aggregates them.
+#'
+#' @param object Fitted `mvgam` object
+#' @param newdata Data frame of the prediction rows
+#' @param resp The response, or `NULL`
+#' @param vars The `group` and `x` columns, or `NULL`
+#' @return Numeric vector
+#' @noRd
+observed_check_values <- function(object, newdata, resp, vars) {
+  y <- as.numeric(newdata[[response_column(object, resp)]])
+  if (!is_closure_unit_family(object$family)) {
+    return(y)
+  }
+  arrays <- closure_unit_arrays_for(object, newdata)
+  if (closure_unit_check_by_row(newdata, arrays, vars)) {
+    return(y)
+  }
+  sum_within_closure_units(arrays, y)
+}
+
+
+#' Observations and replicates of a closure-unit fit at the grain checked
+#'
+#' A closure unit's visits share one latent state. A unit's observed
+#' value is the sum over its visits, the sufficient statistic for that
+#' state. The check compares unit sums. `group` and `x` take each
+#' unit's first row. A `group` or `x` that varies within units, such as
+#' a visit or a distance band, compares the rows instead. Any function
+#' of the data is a valid test quantity. Residual types arrive already
+#' aggregated by `residuals.mvgam()`. Those plots treat `y` as zero, at
+#' unit length. They refuse a variable that varies within a unit.
 #'
 #' @param object Fitted `mvgam` object with a closure-unit family
 #' @param newdata Data frame of the prediction rows
+#' @param y The observed response of each row, or `NULL`
 #' @param yrep Numeric matrix of replicates, one row per draw
 #' @param type Character `pp_check()` plot type
+#' @param vars The `group` and `x` columns, or `NULL`
 #' @return List holding `y`, `yrep`, `arrays` and `first_visits`. The
 #'   caller uses `first_visits` to keep one covariate value per unit.
+#'   It is `NULL` at the row grain.
 #' @noRd
-closure_unit_pp_check_setup <- function(object, newdata, yrep,
-                                          type) {
+closure_unit_pp_check_setup <- function(object, newdata, y, yrep, type,
+                                        vars = NULL) {
   checkmate::assert_class(object, "mvgam")
-  checkmate::assert(
-    checkmate::check_data_frame(newdata),
-    checkmate::check_list(newdata)
-  )
+  checkmate::assert_data_frame(newdata)
   checkmate::assert_matrix(yrep)
   checkmate::assert_string(type)
+  checkmate::assert_character(vars, null.ok = TRUE)
   arrays <- closure_unit_arrays_for(object, newdata)
+  out <- list(arrays = arrays, first_visits = closure_unit_first_rows(arrays))
   if (grepl("resid", type)) {
-    # `yrep` holds per-unit residuals. The observed side is zero.
-    y_unit <- rep(0, arrays$N_unit)
-    yrep_unit <- yrep
-  } else {
-    agg <- aggregate_closure_unit_visits(
-      object, newdata = newdata, yrep_visit = yrep
-    )
-    y_unit <- agg$y_unit
-    yrep_unit <- agg$yrep_unit
+    for (v in vars) {
+      refuse_unit_varying(newdata[[v]], arrays, v, PP_CHECK_UNIT_REASON)
+    }
+    return(c(out, list(y = rep(0, arrays$N_unit), yrep = yrep)))
   }
-  list(
-    y = y_unit, yrep = yrep_unit, arrays = arrays,
-    first_visits = closure_unit_first_rows(arrays)
-  )
+  if (closure_unit_check_by_row(newdata, arrays, vars)) {
+    return(list(y = y, yrep = yrep, arrays = arrays, first_visits = NULL))
+  }
+  agg <- aggregate_closure_unit_visits(object, newdata, yrep, arrays)
+  c(out, list(y = agg$y_unit, yrep = agg$yrep_unit))
 }
 
 
@@ -1185,17 +1253,19 @@ build_resid_vs_fitted_panel <- function(
 #' discrepancy is `D(y_obs, E[y | theta_s])`. The replicated
 #' discrepancy is `D(y_rep_s, E[y | theta_s])`. `D` is the
 #' chi-squared statistic `sum((y - e)^2 / (e + eps))` or the
-#' Freeman-Tukey statistic `sum((sqrt(y) - sqrt(e))^2)`. Replicates and
-#' expectations are summed to the unit grain with
-#' `aggregate_closure_unit_visits()`. A `group` column of unit-constant
-#' values sums them further by level. The Bayesian p-value is the
-#' posterior probability of `T_rep >= T_obs`.
+#' Freeman-Tukey statistic `sum((sqrt(y) - sqrt(e))^2)`. Observations,
+#' replicates and expectations are summed to cells: each closure unit,
+#' or each level of `group` over the recorded rows of every unit. A
+#' `group` constant within units sums the units of each level. A
+#' distance band as `group` gives the band frequency check of Buckland
+#' et al. (2001, ch. 3.5). The Bayesian p-value is the posterior
+#' probability of `T_rep >= T_obs`.
 #'
 #' @param object Fitted `mvgam` object with a closure-unit family
 #' @param newdata Data frame of the checked rows
 #' @param stat Character statistic, `"chi_squared"` or
 #'   `"freeman_tukey"`
-#' @param group Name of a unit-constant grouping column, or `NULL`
+#' @param group Name of a grouping column, or `NULL`
 #' @param draw_ids Integer vector of draw indices, or `NULL` for all
 #' @param in_sample Logical flag for a check of the training data
 #' @return A `mvgam_ppc_fit_stat` list holding the discrepancies
@@ -1219,33 +1289,25 @@ closure_unit_fit_stat_ppc <- function(object, newdata, stat, group,
   yrep_visit <- do.call(posterior_predict, args)
   epred_visit <- do.call(posterior_epred, args)
 
-  # The second call sums the expectations to the unit grain. Its
-  # `y_unit` repeats the first call's.
-  agg_y <- aggregate_closure_unit_visits(
-    object, newdata = newdata, yrep_visit = yrep_visit
-  )
-  agg_e <- aggregate_closure_unit_visits(
-    object, newdata = newdata, yrep_visit = epred_visit
-  )
-  y_unit     <- agg_y$y_unit
-  yrep_unit  <- agg_y$yrep_unit
-  epred_unit <- agg_e$yrep_unit
-  arrays     <- agg_y$arrays
-
-  if (!is.null(group)) {
-    refuse_unit_varying(newdata[[group]], arrays, group,
-                        PP_CHECK_UNIT_REASON)
-    group_keys <- as.character(
-      newdata[[group]][closure_unit_first_rows(arrays)]
-    )
-    unit_to_grp <- match(group_keys, unique(group_keys))
-    y_unit     <- as.numeric(tapply(y_unit, unit_to_grp, sum))
-    yrep_unit  <- t(rowsum(t(yrep_unit),  group = unit_to_grp))
-    epred_unit <- t(rowsum(t(epred_unit), group = unit_to_grp))
-    grain <- group
-  } else {
+  y <- as.numeric(newdata[[response_column(object)]])
+  if (is.null(group)) {
+    arrays <- closure_unit_arrays_for(object, newdata)
+    to_cells <- function(x) sum_within_closure_units(arrays, x)
     grain <- "closure unit"
+  } else {
+    rows <- which(!is.na(y))
+    level <- as.character(newdata[[group]][rows])
+    to_cells <- function(x) {
+      if (is.null(dim(x))) {
+        return(as.vector(rowsum(x[rows], level, reorder = FALSE)))
+      }
+      t(rowsum(t(x[, rows, drop = FALSE]), level, reorder = FALSE))
+    }
+    grain <- group
   }
+  y_unit     <- to_cells(y)
+  yrep_unit  <- to_cells(yrep_visit)
+  epred_unit <- to_cells(epred_visit)
 
   D <- if (identical(stat, "chi_squared")) {
     function(y, e) sum((y - e)^2 / (e + 1e-6))

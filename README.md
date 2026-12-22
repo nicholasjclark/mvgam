@@ -43,6 +43,8 @@ The models it fits include:
   target="_blank">Hierarchical occupancy models</a>
 - <a href="https://nicholasjclark.github.io/mvgam/articles/nmix.html"
   target="_blank">Hierarchical N-mixture models</a>
+- <a href="https://nicholasjclark.github.io/mvgam/articles/distance.html"
+  target="_blank">Hierarchical distance sampling</a>
 - <a href="https://www.youtube.com/watch?v=2POK_FVwCHk"
   target="_blank">Hierarchical generalized additive models</a>
 - <a href="https://nicholasjclark.github.io/mvgam/articles/jsdgam.html"
@@ -338,7 +340,7 @@ drafts
 ``` r
 how_to_cite(mod)
 #> Methods text skeleton
-#> We used the R package mvgam (version 2.0.0.9000; Clark & Wells, 2023) to
+#> We used the R package mvgam (version 2.0.0.9001; Clark & Wells, 2023) to
 #>   construct, fit and interrogate the model. mvgam fits Bayesian
 #>   state-space models that combine flexible predictor effects in both the
 #>   process and observation components, using functionality from the brms
@@ -421,7 +423,7 @@ i &\in \{1, \ldots, 4\} \\
 t &\in \{1, \ldots, 60\} \\
 \mathrm{captures}_{i,t} &\sim \text{Poisson}(\mu_{i,t}) \\
 \log \mu_{i,t} &= \mu^{(\eta)}_{i,t} + \eta_{i,t} \\
-\mu^{(\eta)}_{i,t} &= \beta^{(\eta)}_{\mathrm{series}[\mathrm{DM}]} \mathbb{1}[i = \mathrm{DM}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{DO}]} \mathbb{1}[i = \mathrm{DO}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PB}]} \mathbb{1}[i = \mathrm{PB}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PP}]} \mathbb{1}[i = \mathrm{PP}] + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDM\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesDM\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDO\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesDO\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPB\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesPB\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPP\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesPP\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{sndvi\_ma12\_1}} \mathrm{sndvi\_ma12\_1}_{i,t} + f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}(\mathrm{mintemp}_{i,t}) + f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}_{i,t}) \\
+\mu^{(\eta)}_{i,t} &= \beta^{(\eta)}_{\mathrm{series}[\mathrm{DM}]} \mathbb{1}[i = \mathrm{DM}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{DO}]} \mathbb{1}[i = \mathrm{DO}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PB}]} \mathbb{1}[i = \mathrm{PB}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PP}]} \mathbb{1}[i = \mathrm{PP}] + f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}(\mathrm{mintemp}_{i,t}) + f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}_{i,t}) \\
 f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}(\mathrm{mintemp}) &= \sum_{m=1}^{K_{\mathrm{mintemp}}} \beta^{(\mathrm{mintemp}, \eta)}_m B_m(\mathrm{mintemp}) \\
 f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}) &= \sum_{m=1}^{K_{\mathrm{ndvi\_ma12}}} \beta^{(\mathrm{ndvi\_ma12}, \eta)}_m B_m(\mathrm{ndvi\_ma12}) \\
 \eta_{i,t} &= \phi_{i,1} \eta_{i,t-1} + \epsilon^{(\eta)}_{i,t} \\
@@ -444,16 +446,6 @@ where:
   level $\mathrm{PB}$ of $\mathrm{series}$
 - $\beta^{(\eta)}_{\mathrm{series}[\mathrm{PP}]}$: population effect of
   level $\mathrm{PP}$ of $\mathrm{series}$
-- $\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDM\_1}}$: population
-  effect of $\mathrm{smintemp} \times \mathrm{seriesDM\_1}$
-- $\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDO\_1}}$: population
-  effect of $\mathrm{smintemp} \times \mathrm{seriesDO\_1}$
-- $\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPB\_1}}$: population
-  effect of $\mathrm{smintemp} \times \mathrm{seriesPB\_1}$
-- $\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPP\_1}}$: population
-  effect of $\mathrm{smintemp} \times \mathrm{seriesPP\_1}$
-- $\beta^{(\eta)}_{\mathrm{sndvi\_ma12\_1}}$: population effect of
-  $\mathrm{sndvi\_ma12\_1}$
 - $f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}$: thin plate
   regression spline in $\mathrm{mintemp}$, stratified by
   $\mathrm{series}$, basis size $K_{\mathrm{mintemp}} = 5$, smoothing SD
@@ -537,6 +529,8 @@ and the species of one assemblage then need no reshaping:
   detection
 - `occ()` for repeat detection and non-detection visits to a site of
   unknown occupancy
+- `distsamp()` for counts binned by distance from a line or point
+  transect, from one survey or several
 - `multi()` and `diri()` for compositional counts and proportions that
   sum within a unit
 - `categ()` for a single categorical outcome per unit

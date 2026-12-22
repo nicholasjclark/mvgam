@@ -112,9 +112,9 @@ species. Defaults to \code{series}, as in other mvgam models.}
 \code{get_prior()} of a model built with \code{run_model = FALSE} lists every
 class and coefficient with its default, the \code{trait_slopes} terms
 among them. See \emph{Trait-mediated responses} for their scales. Each
-loading in \code{Z} takes \code{normal(0, s)} by default. \code{s} is 1, widened
-as 'brms' widens its default scale priors for responses that
-spread far on their link scale. A binary response says little
+loading in \code{Z} takes \code{std_normal()} by default. A response that
+spreads far on its link scale widens it to \code{normal(0, s)}, as
+'brms' widens its default scale priors. A binary response says little
 about the size of a
 loading. The light tails keep chains from stalling at extreme
 values. \code{prior(student_t(3, 0, 1), class = "Z")} gives heavier
@@ -172,11 +172,11 @@ when it is installed and rstan when it is not.}
 \item{threads}{Positive integer number of threads per chain, or
 \code{NULL} (the default) for none. The model is compiled with
 \code{cpp_options$stan_threads = TRUE}. cmdstanr then samples with
-\code{threads_per_chain = threads}. The closure-unit families (\code{nmix()},
-\code{occ()}) and the multi-response families (\code{diri()}, \code{mvn()},
-\code{mvt()}, \code{multi()}, \code{categ()}) split their likelihood over units
-with \code{reduce_sum}, in about eight chunks. With 50 or more closure
-units, \code{threads = 4} samples about a third faster. Fewer units can
+\code{threads_per_chain = threads}. The closure-unit families
+(\code{nmix()}, \code{occ()}, \code{distsamp()}) and the multi-response families
+(\code{diri()}, \code{mvn()}, \code{mvt()}, \code{multi()}, \code{categ()}) split their likelihood
+over units with \code{reduce_sum}, in about eight chunks. With 50 or more
+closure units, \code{threads = 4} samples about a third faster. Fewer units can
 sample slower, the threading overhead outweighing the gain. A
 brms family without a \code{trend_formula} uses the threading brms
 writes.
@@ -362,8 +362,8 @@ models. \emph{Statistics and Computing}, 34:143.
 }
 \seealso{
 \code{\link[=sim_jsdgam]{sim_jsdgam()}} simulates data this function fits.
-\code{\link[=sim_closure_unit_data]{sim_closure_unit_data()}} simulates the \code{occ()} and \code{nmix()}
-case. \code{\link[=residual_cor]{residual_cor()}}, \code{\link[=ordinate]{ordinate()}}, \code{\link[=shared_variation]{shared_variation()}},
+\code{\link[=sim_closure_unit_data]{sim_closure_unit_data()}} simulates the \code{occ()}, \code{nmix()} and
+\code{distsamp()} case. \code{\link[=residual_cor]{residual_cor()}}, \code{\link[=ordinate]{ordinate()}}, \code{\link[=shared_variation]{shared_variation()}},
 \code{\link[=active_factors]{active_factors()}} and \code{\link[=compare_loadings]{compare_loadings()}} interpret the fitted
 factors. \code{\link[=species_effects]{species_effects()}} gives each species' response to the
 covariates. \code{\link[=community]{community()}} gives richness, diversity and
@@ -377,6 +377,7 @@ biplots and multiplicative gamma process shrinkage. The
 functions on one page.
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{mvgam}()},
 \code{\link{mvgam_data}()},

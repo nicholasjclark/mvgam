@@ -58,14 +58,18 @@ object, the corresponding test response vectors and time grids.
 \item \code{forecasts} Named list of posterior forecast draw matrices when
 produced by \code{forecast()}, otherwise \code{NULL}.
 
-\item \code{site_units} \code{TRUE} when the fit came from \code{\link[=jsdgam]{jsdgam()}}. Its
-units are sites, which \code{plot()} refuses to draw along a time
-axis.
+\item \code{site_units} \code{TRUE} when the fit's time column keys sites,
+as in a single-season detection model or a \code{\link[=jsdgam]{jsdgam()}} fit.
+\code{plot()} refuses to draw those sites along a time axis.
 
 \item \code{component} The state components of the trend the draws hold,
 such as \code{"slope"}, or \code{NULL} for the summed trend. Set through
 the \code{component} argument of \code{\link[=hindcast.mvgam]{hindcast.mvgam()}} and
 \code{\link[=forecast.mvgam]{forecast.mvgam()}}.
+
+\item \code{state_label} The axis label of a closure-unit family's
+latent state for \code{type = "latent_state"}, such as
+\code{"Latent abundance (N)"}, otherwise \code{NULL}.
 }
 }
 \section{Methods}{

@@ -271,7 +271,9 @@ compute_family_variance <- function(mu, family, sigma = NULL,
 #' distribution truncated to its bounds.
 #'
 #' The mean of an `nmix()` or `occ()` visit thins the latent abundance
-#' or occupancy by that visit's detection probability. A composition
+#' or occupancy by that visit's detection probability. The mean of a
+#' `distsamp()` row thins the abundance by its band's cell
+#' probability. A composition
 #' family normalises its means across the components of each unit.
 #'
 #' @template prediction-trend-state
@@ -512,7 +514,7 @@ epred_map <- function(object, newdata, draw_ids, resp, dims,
     object,
     dpar_names = if (truncated) {
       union(epred_extra_dpars(family),
-            get_family_dpars(resolve_family_name(family)))
+            get_family_dpars(family))
     } else {
       epred_extra_dpars(family)
     },

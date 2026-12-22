@@ -61,7 +61,8 @@ test_that("every detection family dispatches its units through reduce_sum", {
     expect_match(sc, "int<lower=1> N_unit;", fixed = TRUE, label = key)
     expect_match(sc, "array[N_unit] int<lower=1> n_rep;", fixed = TRUE,
                  label = key)
-    expect_match(sc, "array[N_unit, 3] int<lower=1> visit_idx;",
+    expect_match(sc, paste0("array[N_unit, ", case$max_rep %||% 3L,
+                            "] int<lower=1> visit_idx;"),
                  fixed = TRUE, label = key)
     y_max <- if (case$binary) "int<lower=0, upper=1>" else "int<lower=0>"
     expect_match(sc, paste0("array[N_unit] ", y_max, " Y_max;"),
@@ -343,10 +344,9 @@ test_that(
   skip_if_not_installed("V8")
   sc <- detection_stancode("nmix")
   expect_match(sc, "real nmix_lpmf\\(\\s*array\\[\\] int y,", fixed = FALSE)
-  # Log-space ratio recurrence: per-unit baseline at K_min_g plus
-  # the Horner accumulation inside the marginalisation loop. The
-  # recurrence avoids the per-k binomial_logit_lpmf re-evaluation
-  # that the naive log_sum_exp form pays.
+  # The first term of the sum over N, at K_min_g. The shared
+  # closure_count_tail() adds the rest by its ratio recurrence, which
+  # avoids re-evaluating binomial_logit_lpmf at every N.
   expect_match(sc, "poisson_log_lpmf(K_min_g | log_lam)", fixed = TRUE)
   expect_match(
     sc, "binomial_logit_lpmf(counts | K_min_g, lp_visits)",
@@ -361,10 +361,11 @@ test_that(
   expect_match(sc, "vector[num_elements(p)] log1m_p = log1m(p);",
                fixed = TRUE)
   expect_match(
-    sc,
-    "log_prob_n = log_sum_exp(0, log_prob_n + log_ff + log_k_obs - log_N);",
+    sc, "closure_count_tail(log_ff, K_min_g, K_max_g, counts,",
     fixed = TRUE
   )
+  expect_match(sc, "log_tail = log_sum_exp(0, log_tail + log_ratio);",
+               fixed = TRUE)
   # Scalar-p case: p declared as a bounded probability so the
   # lpdf's logit(p) call is well-defined even without a
   # `p ~ ...` sub-formula.
@@ -451,4 +452,81 @@ test_that(
                fixed = TRUE)
   expect_match(sc, "int kg_lo = k_start_ppm[g];", fixed = TRUE)
   expect_match(sc, "for (k in kg_lo : Kg)", fixed = TRUE)
+})
+
+test_that("standata under distsamp() carries the bands of the kept rows", {
+  d <- make_distsamp_data(n_unit = 3, n_visit = 3)
+  # Unit 1 misses its second visit, whose outer band was never
+  # surveyed. Unit 3 is surveyed once, out to 50.
+  missed <- d$series == "1" & d$visit == 2L
+  d$y[missed] <- NA
+  d$dist_hi[missed & d$dist_hi == 100] <- 250
+  d <- d[d$series != "3" | (d$visit == 1L & d$dist_hi <= 50), ]
+  sd <- standata(mvgam_formula(y ~ elev), data = d, family = distsamp())
+  kept <- d[!is.na(d$y), ]
+  # Each kept row indexes its band. Five distinct bands serve 17 rows.
+  # Unit 1's strip ends at 100, as its missed visit was never surveyed.
+  strip <- c(`1` = 100, `2` = 100, `3` = 50)[as.character(kept$series)]
+  b <- sd$band_of_row
+  expect_identical(
+    unname(cbind(sd$band_lo[b], sd$band_hi[b], sd$band_w[b])),
+    unname(cbind(kept$dist_lo, kept$dist_hi, strip))
+  )
+  expect_length(sd$band_lo, 5L)
+  expect_identical(as.integer(sd$n_visit), c(2L, 3L, 1L))
+  # Unit 1's third visit is the second it holds
+  expect_identical(as.integer(sd$visit_of_row[1L, 1:6]), rep(1:2, each = 3L))
+  # The floor of the abundance is the largest visit total, not the
+  # largest band count
+  totals <- stats::aggregate(y ~ series + visit, kept, sum)
+  expect_identical(as.integer(sd$Y_max),
+                   as.integer(tapply(totals$y, totals$series, max)))
+})
+
+test_that("get_prior() and the program agree on distsamp() defaults", {
+  d <- make_distsamp_data()
+  mf <- mvgam_formula(brms::bf(y ~ elev, sigma ~ wind))
+  fam <- distsamp("point", "hazard", availability = TRUE)
+  gp <- get_prior(mf, data = d, family = fam)
+  sc <- as.character(stancode(mf, data = d, family = fam, validate = FALSE))
+  # `sigma` centres on half the widest strip, log(100 / 2)
+  laws <- c(Intercept_sigma = "normal(3.912, 1)",
+            shape = "lognormal(0.693, 0.5)", phi = "beta(1, 1)")
+  rows <- list(Intercept_sigma = gp$class == "Intercept" & gp$dpar == "sigma",
+               shape = gp$class == "shape", phi = gp$class == "phi")
+  for (par in names(laws)) {
+    expect_identical(gp$prior[rows[[par]]], laws[[par]], label = par)
+    law <- sub("(", paste0("_lpdf(", par, " | "), laws[[par]], fixed = TRUE)
+    expect_match(sc, law, fixed = TRUE, label = par)
+  }
+})
+
+test_that("distsamp() refuses bands and visits its likelihood cannot take", {
+  d <- make_distsamp_data()
+  mf <- mvgam_formula(y ~ 1)
+  refused <- function(data, message, family = distsamp(), formula = mf) {
+    expect_error(standata(formula, data = data, family = family), message,
+                 fixed = TRUE)
+  }
+  text_edges <- d
+  text_edges$dist_lo <- as.character(text_edges$dist_lo)
+  refused(text_edges, "needs 0 <= 'dist_lo' < 'dist_hi'")
+  # get_prior() builds no unit arrays and checks the bands itself
+  expect_error(get_prior(mf, data = d[names(d) != "dist_hi"],
+                         family = distsamp()),
+               "Absent: 'dist_hi'", fixed = TRUE)
+  # Without `visit`, a unit's three surveys stack into one. mvgam_data()
+  # runs the same check.
+  refused(d[names(d) != "visit"], "Two distance bands of one visit overlap")
+  expect_error(mvgam_data(d[names(d) != "visit"], y = "y",
+                          family = distsamp(), plot = FALSE),
+               "Two distance bands of one visit overlap", fixed = TRUE)
+  part <- d
+  part$y[2L] <- NA
+  refused(part, "leaves others missing")
+  refused(make_distsamp_data(n_visit = 1L), "needs repeated visits",
+          family = distsamp(availability = TRUE))
+  d$tod <- seq_len(nrow(d))
+  refused(d, "'tod' varies within a visit",
+          formula = mvgam_formula(brms::bf(y ~ 1, sigma ~ tod)))
 })

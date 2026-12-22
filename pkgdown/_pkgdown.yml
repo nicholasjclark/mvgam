@@ -78,6 +78,7 @@ articles:
   contents:
   - articles/occupancy
   - articles/nmix
+  - articles/distance
 
 - title: Evaluating forecasts
   navbar: Evaluating forecasts
@@ -129,6 +130,7 @@ reference:
   - com_binomial
   - nmix
   - occ
+  - distsamp
   - diri
   - multi
   - categ
@@ -137,6 +139,7 @@ reference:
   - family.mvgam
   - check_tweedie_truncation
   - latent_N_saturation
+  - detection_function
 
 - title: Priors
   desc: >
@@ -156,6 +159,7 @@ reference:
   - check_newdata
   - series_to_mvgam
   - pivot_detection_array
+  - bin_distances
   - pivot_species_matrix
 
 - title: Simulation
@@ -310,6 +314,8 @@ reference:
   - portal_data
   - coral_surveys
   - lake_chemistry
+  - warbler_counts
+  - bird_distances
 
 - title: Re-exports
   desc: >

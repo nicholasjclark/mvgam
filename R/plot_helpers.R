@@ -462,6 +462,55 @@ mvgam_median_layer <- function(
   )
 }
 
+#' Nested ribbons and a median line from summarised quantiles
+#'
+#' The summarised form of `mvgam_band_layer()` and
+#' `mvgam_median_layer()`, for a frame that holds the quantiles in its
+#' columns. The widest interval takes the scheme's `light` fill and the
+#' next its `mid` fill.
+#'
+#' @param intervals List of `c(lower, upper)` column-name pairs, widest
+#'   first, at most two
+#' @param median Column name of the median
+#' @return List of ggplot2 layers that inherit the plot's `x` mapping
+#' @noRd
+mvgam_quantile_ribbons <- function(intervals, median) {
+  checkmate::assert_list(intervals, types = "character", min.len = 1L,
+                         max.len = 2L)
+  checkmate::assert_string(median)
+  fills <- c(light = 0.8, mid = 0.9)
+  c(
+    lapply(seq_along(intervals), function(i) {
+      ggplot2::geom_ribbon(
+        ggplot2::aes(ymin = .data[[intervals[[i]][1L]]],
+                     ymax = .data[[intervals[[i]][2L]]]),
+        fill = mvgam_colour(names(fills)[i]), alpha = fills[[i]]
+      )
+    }),
+    list(ggplot2::geom_line(ggplot2::aes(y = .data[[median]]),
+                            colour = mvgam_colour("dark_highlight"),
+                            linewidth = 0.7))
+  )
+}
+
+#' Points with a white outline
+#'
+#' A filled circle with a white rim, which separates overlapping points.
+#'
+#' @param ... Named arguments to [ggplot2::geom_point()], such as
+#'   `mapping`, `fill` and `position`
+#' @return A `geom_point` layer
+#' @noRd
+mvgam_outlined_points <- function(...) {
+  args <- utils::modifyList(
+    list(shape = 21L, colour = "white", stroke = 0.3, size = 1.8,
+         alpha = 0.8, na.rm = TRUE),
+    list(...)
+  )
+  do.call(ggplot2::geom_point, args)
+}
+
+
 #' Observation overlay of outlined points
 #'
 #' Each point is drawn twice: a larger point in the outline colour,
@@ -831,17 +880,16 @@ symmetric_limit <- function(values) {
 }
 
 
-#' A matrix of estimates for a heatmap, with the supported entries
-#' outlined
+#' A matrix of estimates for a heatmap, outlining the entries whose
+#' posterior sign probability exceeds `prob_threshold`
 #'
-#' An entry is supported when the posterior probability of its sign
-#' exceeds `prob_threshold`. A symmetric matrix keeps the entries below
-#' its diagonal alone.
+#' A symmetric matrix keeps the entries below its diagonal alone.
 #'
 #' @param estimate Matrix of posterior point estimates
 #' @param prob_nonzero Matrix of the posterior probability of each
 #'   entry's sign
-#' @param prob_threshold The probability a supported entry exceeds
+#' @param prob_threshold The sign probability an outlined entry
+#'   exceeds
 #' @param supported_only Leave every other entry blank
 #' @param rows,cols The order of the rows and columns
 #' @param lower_only Keep the entries below the diagonal

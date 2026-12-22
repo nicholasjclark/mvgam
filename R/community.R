@@ -22,7 +22,8 @@
 #' @param threshold A species counts as present when its response
 #'   exceeds `threshold`. `NULL` (the default) takes zero, which a count
 #'   or binary family needs. A continuous family needs a value, such as
-#'   a biomass. Under [nmix()] it applies to the latent abundance.
+#'   a biomass. Under [nmix()] and [distsamp()] it applies to the
+#'   latent abundance.
 #' @param traits Species traits for community-weighted means: a data
 #'   frame with one row per species, matched as [jsdgam()] matches its
 #'   `traits`, or `"auto"` for the traits the fit was built with, those
@@ -38,17 +39,19 @@
 #' @param ndraws,draw_ids The posterior draws to use, as
 #'   [hindcast.mvgam()] takes them. `NULL` for both uses every draw.
 #' @param resp The response to report, needed on a model with several.
-#' @param prob_threshold The posterior probability of its sign a pair's
-#'   excess co-occurrence needs to count as supported, at least 0.5 and
-#'   below 1. Defaults to 0.95. It sets the `sig` column of the
-#'   co-occurrence table and the pairs `plot()` outlines.
+#' @param prob_threshold A cutoff on the posterior probability of the
+#'   sign of a pair's excess co-occurrence, at least 0.5 and below 1.
+#'   Defaults to 0.95. It sets the `sig` column of the co-occurrence
+#'   table and the pairs `plot()` outlines. Set it to suit your own
+#'   question.
 #'
 #' @details
 #' *Richness*. Each draw sums the species' probabilities of presence,
 #' giving the expected number present. A count family's probability is
 #' one less its probability of a zero, which covers zero inflation and
 #' hurdles. Under [occ()] it is the occupancy probability and under
-#' [nmix()] the probability that the latent abundance exceeds
+#' [nmix()] or [distsamp()] the probability that the latent abundance
+#' exceeds
 #' `threshold`. Richness counts the species the model holds.
 #'
 #' *Latent state*. Species share their latent factors or trends, which
@@ -70,11 +73,11 @@
 #'
 #' *Diversity*. A family with an abundance, such as a count or a
 #' biomass, weights each species by its expected value. Under [nmix()]
-#' the weight is the latent abundance. Hill numbers of order one and two
-#' (the exponential of Shannon entropy and inverse Simpson) follow from
-#' the relative weights. A binary or occupancy family has no abundance.
-#' Its weight is the probability of presence, which gives the expected
-#' trait of the species present. Hill numbers are then left out. Each
+#' and [distsamp()] the weight is the latent abundance. Hill numbers
+#' of order one and two (the exponential of Shannon entropy and inverse
+#' Simpson) follow from the relative weights. A binary or occupancy family has
+#' no abundance. Its weight is the probability of presence, which gives the
+#' expected trait of the species present. Hill numbers are then left out. Each
 #' measure is averaged over the latent states, giving the expected value
 #' at one site. Under a count family the weights confound abundance
 #' with detection.
@@ -180,10 +183,13 @@ community.mvgam <- function(object, newdata = NULL, ..., threshold = NULL,
                                  draw_ids = draw_ids,
                                  incl_autocor = latent == "conditional",
                                  resp = resp)
-    states <- if (latent == "marginal") {
-      lapply(latent_nodes(object, draw_ids, n_nodes), function(state) {
-        state[, layout$series, drop = FALSE]
-      })
+    # A fit whose latent state never varies has no nodes. lapply() would
+    # turn that NULL into an empty list of states.
+    nodes <- if (latent == "marginal") {
+      latent_nodes(object, draw_ids, n_nodes)
+    }
+    states <- if (!is.null(nodes)) {
+      lapply(nodes, function(state) state[, layout$series, drop = FALSE])
     }
   }
   present <- presence_map(object, layout$frame, draw_ids, resp, threshold,
@@ -211,9 +217,11 @@ community.mvgam <- function(object, newdata = NULL, ..., threshold = NULL,
   means <- lapply(sums, `/`, length(states))
   excess <- (means$joint - pairwise_presence(means$presence, layout$cell)) /
     nrow(layout$cell)
+  communities <- community_columns(object, layout$communities)
   structure(
     list(
-      communities = community_columns(object, layout$communities),
+      communities = communities,
+      along = community_axis(object, communities),
       community = layout$community,
       series = layout$series,
       species_column = jsdgam_axis_names(object)$species %||%
@@ -270,9 +278,16 @@ community_layout <- function(object, newdata, long) {
     keep <- !duplicated(cbind(long[keys], row_series))
     frame <- long[keep, , drop = FALSE]
     community <- interaction(frame[keys], drop = TRUE, lex.order = TRUE)
+    # A column holding one value in each community, such as a site's
+    # covariate, describes the community
+    constant <- constant_within(
+      frame, community,
+      setdiff(names(frame), c(keys, series_cols,
+                              unname(response_columns(object))))
+    )
     # Community `i` is level `i`, which sorts the keys
-    communities <- frame[match(levels(community), community), keys,
-                         drop = FALSE]
+    communities <- frame[match(levels(community), community),
+                         c(keys, constant), drop = FALSE]
   } else {
     species <- species_rows(object, training, series_cols)
     # A species-level column, such as a trait, comes from the species
@@ -353,19 +368,30 @@ community_forecast <- function(object, frame, draw_ids, n_replicates, resp) {
 #'   in the order of the fitted series
 #' @noRd
 species_rows <- function(object, data, series_cols) {
-  by_series <- split(seq_len(nrow(data)),
-                     axis_row_series(object, data, required = TRUE))
+  series <- axis_row_series(object, data, required = TRUE)
   candidates <- setdiff(names(data), c(series_cols, unlist(axis_vars(object)),
                                        unname(response_columns(object))))
-  constant <- Filter(function(col) {
-    all(vapply(by_series, function(rows) {
-      length(unique(data[[col]][rows])) <= 1L
-    }, logical(1L)))
-  }, candidates)
-  first <- vapply(by_series, `[`, integer(1L), 1L)
-  out <- data[first, c(series_cols, constant), drop = FALSE]
+  constant <- constant_within(data, series, candidates)
+  out <- data[!duplicated(series), c(series_cols, constant), drop = FALSE]
+  out <- out[order(series[!duplicated(series)]), , drop = FALSE]
   rownames(out) <- NULL
   out
+}
+
+
+#' The columns that hold one value within each group of rows
+#'
+#' @param data Data frame
+#' @param group Vector or factor, one group per row of `data`
+#' @param candidates Names of the columns to test
+#' @return The names of `candidates` constant within every group
+#' @noRd
+constant_within <- function(data, group, candidates) {
+  rows <- split(seq_len(nrow(data)), group)
+  Filter(function(col) {
+    all(vapply(rows, function(r) length(unique(data[[col]][r])) <= 1L,
+               logical(1L)))
+  }, candidates)
 }
 
 
@@ -433,7 +459,7 @@ presence_map <- function(object, frame, draw_ids, resp, threshold, dims) {
       i = "Pass the response a species must exceed, such as a biomass."
     )), call. = FALSE)
   }
-  pars <- resolve_family_pars(object, get_family_dpars(name), dims[1L],
+  pars <- resolve_family_pars(object, get_family_dpars(family), dims[1L],
                               dims[2L], draw_ids, frame, resp)
   trials <- extract_trials_for_family(object, family, frame, resp)
   rate <- rate_scaler(object, family, frame, resp)
@@ -457,8 +483,8 @@ presence_map <- function(object, frame, draw_ids, resp, threshold, dims) {
 
 #' Each species' weight in a community's diversity and mean traits
 #'
-#' A family with an abundance gives its expected value, `nmix()` its
-#' latent abundance.
+#' A family with an abundance gives its expected value, a closure-unit
+#' family with a latent count its latent abundance.
 #'
 #' @inheritParams presence_map
 #' @return A function of one `[ndraws, nrow]` predictor, or `NULL` for a
@@ -501,6 +527,34 @@ community_traits <- function(traits, object, species) {
     }
     matrix(as.numeric(value), dimnames = list(NULL, col))
   }))
+}
+
+
+#' The column of the communities a richness plot draws along
+#'
+#' Time where it is a time axis. A fit whose time column keys sites
+#' takes the first covariate of the state's formulas that varies over
+#' the communities, then any other numeric covariate that varies. A fit
+#' with no such covariate falls back to the first numeric column that
+#' varies.
+#'
+#' @param object A fitted `mvgam` object
+#' @param communities The frame `community_columns()` returns
+#' @return A column name of `communities`, or `NULL` when none varies
+#' @noRd
+community_axis <- function(object, communities) {
+  varying <- names(Filter(function(col) {
+    is.numeric(col) && length(unique(col)) > 1L
+  }, communities))
+  time <- user_axis_names(object, axis_vars(object)$time_var)
+  if (time_is_axis(object) && time %in% varying) {
+    return(time)
+  }
+  axes <- user_axis_names(object, unlist(axis_vars(object)))
+  covariates <- setdiff(varying, axes)
+  candidates <- c(intersect(dpar_covariates(object, "mu"), covariates),
+                  covariates, varying)
+  if (length(candidates)) candidates[1L]
 }
 
 
@@ -647,7 +701,7 @@ summary.mvgam_community <- function(object, probs = c(0.025, 0.975), ...) {
 }
 
 
-#' Each pair of species' excess co-occurrence, with its support
+#' Each pair of species' excess co-occurrence, with its sign probability
 #'
 #' @param x An `mvgam_community` object
 #' @param probs Interval probabilities
@@ -731,7 +785,9 @@ print.mvgam_community <- function(x, digits = 2L, ...) {
 #'   `"cooccurrence"` draws each pair's median excess co-occurrence,
 #'   outlining a pair whose `prob_nonzero` exceeds `prob_threshold`.
 #' @param along The column of the communities to draw along. `NULL`
-#'   takes the first numeric column that varies.
+#'   takes time where the fit has a time axis. Otherwise it takes the
+#'   first numeric covariate that varies over the communities, such as
+#'   the habitat of the sites a single-season survey visited.
 #' @param supported_only Logical, for `type = "cooccurrence"`. `TRUE`
 #'   leaves blank every pair whose `prob_nonzero` is at most
 #'   `prob_threshold`. Defaults to `FALSE`.
@@ -757,10 +813,7 @@ plot.mvgam_community <- function(x,
                            lower_only = TRUE)
     return(residcor_heatmap(panel, "Excess\nco-occurrence", rescale = TRUE))
   }
-  varying <- names(Filter(function(col) {
-    is.numeric(col) && length(unique(col)) > 1L
-  }, x$communities))
-  along <- along %||% varying[1L]
+  along <- along %||% x$along
   checkmate::assert_choice(along, names(x$communities))
   measures <- if (type == "richness") {
     list(`Expected richness` = x$richness)

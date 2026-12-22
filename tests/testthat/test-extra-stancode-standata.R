@@ -1540,11 +1540,11 @@ test_that("stan functions work with complex model specifications", {
   )
   out <- mvgam_stan_setup(
     mf, data = data,
-    prior = brms::prior("normal(0, 1)", class = "ar1_trend")
+    prior = brms::prior("std_normal()", class = "ar1_trend")
   )
   # The user's prior reaches the factor AR coefficients, and the data
   # carries the two factors asked for
-  expect_identical(stan_prior_on(out$code, "ar1_trend"), "normal(0, 1)")
+  expect_identical(stan_prior_on(out$code, "ar1_trend"), "std_normal()")
   expect_identical(as.integer(out$data$N_lv_trend), 2L)
 })
 

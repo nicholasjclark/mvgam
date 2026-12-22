@@ -103,6 +103,7 @@ stancode(f, data = simdat$data_train, family = poisson())
 \code{\link[=mvgam]{mvgam()}} fits it.
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam}()},

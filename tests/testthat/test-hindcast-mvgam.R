@@ -25,7 +25,8 @@ test_that("hindcast.mvgam returns mvgam_forecast with NULL forecast slots", {
   required <- c("family", "family_pars", "type", "series_names",
                 "train_observations", "train_times",
                 "test_observations", "test_times",
-                "hindcasts", "forecasts", "site_units", "component")
+                "hindcasts", "forecasts", "site_units", "component",
+                "state_label")
   expect_equal(sort(names(hc)), sort(required))
   expect_null(hc$forecasts)
   expect_null(hc$test_times)

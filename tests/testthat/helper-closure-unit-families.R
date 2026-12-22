@@ -150,6 +150,25 @@ make_nmix_data <- function(n_unit = 4, n_visit = 3, seed = 1) {
   )
 }
 
+# Distance-sampling bands: one row per band and visit of each unit.
+# `elev` is constant within a unit and `wind` within a visit.
+make_distsamp_data <- function(n_unit = 4, n_visit = 3,
+                               breaks = c(0, 25, 50, 100), seed = 1) {
+  set.seed(seed)
+  n_band <- length(breaks) - 1L
+  d <- expand.grid(band = seq_len(n_band), visit = seq_len(n_visit),
+                   series = factor(seq_len(n_unit)))
+  d$time <- 1L
+  d$dist_lo <- breaks[d$band]
+  d$dist_hi <- breaks[d$band + 1L]
+  d$y <- rpois(nrow(d), 3)
+  d$elev <- rnorm(n_unit)[d$series]
+  d$wind <- stats::ave(rnorm(nrow(d)), d$series, d$visit,
+                       FUN = function(x) x[1L])
+  d$band <- NULL
+  d
+}
+
 # ------------------------------------------------------------
 # Stan emission contract tests via brms make_stancode round-trip
 # ------------------------------------------------------------
@@ -159,10 +178,11 @@ make_nmix_data <- function(n_unit = 4, n_visit = 3, seed = 1) {
 # closure-unit arrays land in standata and the nmix lpdf
 # function block lands in stancode with the expected signature.
 
-# The four detection families: the data each is fitted to, the Stan
-# name of its likelihood, its likelihood call and the data it
-# declares. A binary response bounds Y_max at one. The Poisson-binomial
-# and Poisson-Poisson bodies take log(k) from a lookup table.
+# The detection families: the data each is fitted to, the Stan name of
+# its likelihood, its likelihood call and the data it declares. A
+# binary response bounds Y_max at one. The Poisson-binomial,
+# Poisson-Poisson and distance bodies take log(k) from a lookup table.
+# A distance unit holds a row per band and visit, 9 in all.
 detection_cases <- list(
   occ = list(
     family = occ, binary = TRUE, name = "occ", k_max = FALSE,
@@ -186,6 +206,23 @@ detection_cases <- list(
     name = "nmix_poisson_poisson", k_max = TRUE, log_n_lookup = TRUE,
     call = paste0("nmix_poisson_poisson_lpmf(Y | mu, p, N_unit, n_rep, ",
                   "K_max, Y_max, visit_idx, log_n_lookup, k_start_ppm)")
+  ),
+  distsamp = list(
+    family = distsamp, binary = FALSE, name = "distsamp", k_max = TRUE,
+    log_n_lookup = TRUE, max_rep = 9L,
+    call = paste0("distsamp_lpmf(Y | mu, sigma, N_unit, n_rep, visit_idx, ",
+                  "K_max, Y_max, log_n_lookup, n_visit, visit_of_row, ",
+                  "band_of_row, band_lo, band_hi, band_w, gl_x, gl_w)")
+  ),
+  # Every optional parameter: availability `phi` and the hazard `shape`
+  distsamp_full = list(
+    family = function() distsamp("point", "hazard", availability = TRUE),
+    binary = FALSE, name = "distsamp", k_max = TRUE, log_n_lookup = TRUE,
+    max_rep = 9L,
+    call = paste0("distsamp_lpmf(Y | mu, sigma, phi, shape, N_unit, n_rep, ",
+                  "visit_idx, K_max, Y_max, log_n_lookup, n_visit, ",
+                  "visit_of_row, band_of_row, band_lo, band_hi, band_w, ",
+                  "gl_x, gl_w)")
   )
 )
 
@@ -195,7 +232,11 @@ detection_stancode_cache <- new.env(parent = emptyenv())
 detection_stancode <- function(key) {
   if (is.null(detection_stancode_cache[[key]])) {
     case <- detection_cases[[key]]
-    d <- make_nmix_data(n_unit = 4, n_visit = 3)
+    d <- if (identical(case$name, "distsamp")) {
+      make_distsamp_data(n_unit = 4, n_visit = 3)
+    } else {
+      make_nmix_data(n_unit = 4, n_visit = 3)
+    }
     if (case$binary) d$y <- as.integer(d$y > 0L)
     detection_stancode_cache[[key]] <- as.character(stancode(
       mvgam_formula(y ~ elev), data = d, family = case$family(),

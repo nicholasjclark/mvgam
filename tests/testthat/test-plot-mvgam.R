@@ -77,7 +77,9 @@ test_that("type = 'trend' calls hindcast then plot.mvgam_forecast", {
   fc_stub <- structure(list(), class = "mvgam_forecast")
   f_hc <- .install_route_mock("hindcast", value = fc_stub)
   f_plot <- .install_route_mock("plot.mvgam_forecast", value = "tr_plot")
-  expect_equal(plot(.make_stub_mvgam(), type = "trend"), "tr_plot")
+  with_trend <- .make_stub_mvgam()
+  with_trend$mv_spec <- list(trend_specs = list(trend = "AR"))
+  expect_equal(plot(with_trend, type = "trend"), "tr_plot")
   expect_true(f_hc$called)
 })
 

@@ -124,6 +124,7 @@ and its conversion in more depth. \code{\link[=LLT]{LLT()}} takes the same perio
 for a season that drifts.
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam}()},

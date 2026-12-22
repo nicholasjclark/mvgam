@@ -216,6 +216,38 @@ axis_vars <- function(object) {
 }
 
 
+#' Whether the time column of a fit is a time axis
+#'
+#' A closure-unit fit has one when it indexes seasons by `time` or a
+#' trend other than `ZMVN()` evolves along it. A single-season fit
+#' without such a trend keys its sites by `time`. Any other `jsdgam()`
+#' fit keys its sites by `time` too. Every other fit is a time series.
+#'
+#' @param object A fitted `mvgam` object
+#' @return A single logical
+#' @noRd
+time_is_axis <- function(object) {
+  time_axis_for(object$family, get_trend_type(object),
+                inherits(object, "jsdgam"))
+}
+
+
+#' Whether the time column is a time axis, before a fit exists
+#'
+#' @param family The observation family
+#' @param trend_type The trend's type, `"None"` without a trend
+#' @param jsdgam Whether the model is a `jsdgam()` fit
+#' @return A single logical
+#' @noRd
+time_axis_for <- function(family, trend_type = "None", jsdgam = FALSE) {
+  if (is_closure_unit_family(family)) {
+    return(is_multi_season_family(family) ||
+             !trend_type %in% c("None", "ZMVN"))
+  }
+  !jsdgam
+}
+
+
 #' The columns a trend spec names
 #'
 #' A spec holds the pair under two spellings, `time_var` and `time`,

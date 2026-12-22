@@ -745,7 +745,8 @@ test_that("the reported Z prior is the one the model samples", {
   mf <- mvgam_formula(y ~ 1, trend_formula = ~ ZMVN(n_lv = 2))
   expect_true(agrees())
   tab <- get_prior(mf, data = d, family = poisson())
-  expect_match(tab$prior[tab$class == "Z"], "^normal\\(0, ")
+  # A Poisson response leaves the scale at 1
+  expect_identical(tab$prior[tab$class == "Z"], "std_normal()")
 })
 
 test_that("get_prior describes the loadings a trend_map leaves", {

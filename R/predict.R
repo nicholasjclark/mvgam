@@ -60,11 +60,16 @@
 #'       \item `nmix()`: the latent abundance `N` given the observed
 #'         visit counts (Royle 2004).
 #'       \item `occ()`: the occupancy probability `P(z = 1 | y_g)`.
+#'       \item `distsamp()`: the latent abundance `N` in the strip
+#'         given the band counts of every visit.
 #'     }
 #'     `incl_autocor = TRUE` takes the state from the fitted latent
 #'     trend, which a joint model shares across species.
 #'   \item `"detection"`: for `nmix()` and `occ()`, the per-visit
-#'     detection probability \eqn{p_{g,j}} on the response scale.
+#'     detection probability \eqn{p_{g,j}} on the response scale. For
+#'     `distsamp()`, the probability of recording an individual in the
+#'     strip on the row's visit: the band probabilities summed over the
+#'     visit, times availability.
 #' }
 #'
 #' @section Which prediction function?:
@@ -306,7 +311,7 @@ predict_variance <- function(object, newdata, process_error,
   # from a scalar draw.
   fpars <- resolve_family_pars(
     object,
-    dpar_names = get_family_dpars(family_name),
+    dpar_names = get_family_dpars(family),
     ndraws = nrow(mu),
     nobs = ncol(mu),
     draw_ids = draw_ids,

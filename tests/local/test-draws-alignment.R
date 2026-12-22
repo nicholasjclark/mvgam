@@ -1020,7 +1020,7 @@ test_that("an off-centre asymmetric Laplace reports its own mean", {
   ep <- posterior_epred(fit, draw_ids = ids)
   lp <- posterior_linpred(fit, draw_ids = ids, transform = TRUE)
   pars <- mvgam:::resolve_family_pars(
-    fit, dpar_names = mvgam:::get_family_dpars("asym_laplace"),
+    fit, dpar_names = mvgam:::get_family_dpars(fit$family),
     ndraws = nrow(lp), nobs = ncol(lp), draw_ids = ids,
     newdata = NULL, resp = NULL
   )

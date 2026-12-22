@@ -661,19 +661,22 @@ sample_from_family <- function(family_name, ndraws, epred,
 
 #' The distributional parameters a family declares other than `mu`
 #'
-#' `MVGAM_FAMILY_DPARS` lists them for every brms and mvgam family. A
-#' trial count is data and stays out of the list.
+#' A detection family carries them itself, as `detection_dpars()` gives
+#' them. The variants of `nmix()` share `p`. `distsamp()` holds those
+#' its arguments switch on. `MVGAM_FAMILY_DPARS` lists them for
+#' every other family. A trial count is data and stays out of the list.
 #'
-#' @param family_name Character name of the family (e.g., "gaussian")
+#' @param family A family object
 #'
 #' @return Character vector of parameter names, empty for a family the
 #'   list lacks
 #'
 #' @noRd
-get_family_dpars <- function(family_name) {
-  checkmate::assert_string(family_name)
-
-  MVGAM_FAMILY_DPARS[[family_name]] %||% character(0)
+get_family_dpars <- function(family) {
+  if (is_closure_unit_family(family)) {
+    return(detection_dpars(family))
+  }
+  MVGAM_FAMILY_DPARS[[resolve_family_name(family)]] %||% character(0)
 }
 
 
@@ -1217,7 +1220,7 @@ draw_observations <- function(object, linpred, newdata, draw_ids,
   nobs <- ncol(linpred)
   dpars <- resolve_family_pars(
     object,
-    dpar_names = get_family_dpars(family_name),
+    dpar_names = get_family_dpars(family),
     ndraws = ndraws,
     nobs = nobs,
     draw_ids = draw_ids,

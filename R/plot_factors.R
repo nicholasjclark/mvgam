@@ -21,8 +21,10 @@
 #'   `lv_trend_tilde[t, k]`. Every other factor model stores them as
 #'   `lv_trend[t, k]`. See the Identification section of the trend
 #'   constructors. Time runs along the training grid. The plot shows
-#'   in-sample factor draws only. [active_factors()] reports the
-#'   variance each factor dimension carries.
+#'   in-sample factor draws only. A fit whose time column keys sites,
+#'   as a [jsdgam()] fit does, refuses the plot. [ordinate()] draws its
+#'   sites' scores. [active_factors()] reports the variance each factor
+#'   dimension carries.
 #'
 #' @seealso [active_factors()], [residual_cor()], [ordinate()]
 #'
@@ -41,6 +43,13 @@ plot_factors <- function(
   rlang::check_dots_empty()
 
   n_lv <- require_factor_n_lv(object, 'plot(type = "factors")')
+  if (!time_is_axis(object)) {
+    stop(insight::format_error(c(
+      "Plotting the factors of this fit along time is not supported.",
+      x = "The fit's time column keys sites, in arbitrary order.",
+      i = "Use ordinate() to draw the sites' factor scores."
+    )), call. = FALSE)
+  }
 
   per_lv <- extract_lv_trend_matrices(object, n_lv)
   n_time <- ncol(per_lv[[1L]])
@@ -70,24 +79,20 @@ plot_factors <- function(
 #'
 #' Serves `plot.mvgam(type = "latent_state")`. The state is drawn from
 #' the covariates and the fitted trend, unconditioned on the visits:
-#' abundance `N` for `nmix()`, the probability of occupancy `psi` for
-#' `occ()`. `hindcast(type = "latent_state")` conditions each unit on
-#' its visits as well. A multi-season fit holds one unit per
-#' site in each season. The plot draws the mean over those sites in each
-#' draw, as a ribbon and median line in one facet per series.
+#' abundance `N` for `nmix()` and `distsamp()`, the probability of
+#' occupancy `psi` for `occ()`. `hindcast(type = "latent_state")`
+#' conditions each unit on its visits as well. Both draw through
+#' `plot.mvgam_latent_state()`: a ribbon along time where the fit has a
+#' time axis, an interval per unit where `time` keys sites.
 #'
 #' @param object Fitted `mvgam` object with a closure-unit family
-#' @param probs Numeric vector of credible interval widths for the
-#'   ribbon
+#' @param series Series to draw, or `NULL` for all
 #' @param ndraws Integer number of draws, or `NULL` for every draw
 #' @param ... Unused. Anything passed here is refused.
 #' @return A `ggplot` object
 #' @noRd
-plot_latent_state <- function(object, probs = c(0.5, 0.8, 0.95),
-                                ndraws = NULL, ...) {
+plot_latent_state <- function(object, series = NULL, ndraws = NULL, ...) {
   checkmate::assert_class(object, "mvgam")
-  checkmate::assert_numeric(probs, lower = 0, upper = 1, min.len = 1L,
-                            any.missing = FALSE)
   checkmate::assert_count(ndraws, positive = TRUE, null.ok = TRUE)
   rlang::check_dots_empty()
   # Some closure-unit families have no latent state, such as `mvn()`,
@@ -100,32 +105,10 @@ plot_latent_state <- function(object, probs = c(0.5, 0.8, 0.95),
     object, draw_ids = resolve_draw_ids(object, ndraws, NULL),
     conditional = FALSE, incl_autocor = TRUE
   )
-  pooled <- pool_units_by_occasion(
-    state, closure_unit_meta(object, closure_unit_arrays_for(object))
-  )
-  occasions <- pooled$occasions
-
-  set_color_scheme_local()
-  series_levels <- levels(occasions$series)
-  layers <- list()
-  for (sp in series_levels) {
-    cols <- which(occasions$series == sp)
-    if (!length(cols)) next
-    panel <- factor(sp, levels = series_levels)
-    draws <- pooled$draws[, cols, drop = FALSE]
-    layers <- c(
-      layers,
-      mvgam_band_layer(draws, occasions$time[cols], probs = probs,
-                       group = panel),
-      list(mvgam_median_layer(draws, occasions$time[cols], group = panel))
-    )
-  }
-  ggplot2::ggplot() +
-    layers +
-    ggplot2::labs(x = "Time",
-                  y = closure_unit_labels(object$family)$label) +
-    mvgam_facet_series(scales = "fixed") +
-    mvgam_theme()
+  units <- closure_unit_meta(object, closure_unit_arrays_for(object))
+  plot(new_mvgam_latent_state(state, units, object$family,
+                              has_time = time_is_axis(object)),
+       series = series)
 }
 
 

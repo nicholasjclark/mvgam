@@ -345,17 +345,17 @@ mvgam_imputation_forwarded <- c(
 #'   belongs to the response that names it. A single family given here
 #'   applies to every response that does not name one of its own.
 #'   Closure-unit and multi-response families ([occ()], [nmix()],
-#'   [mvn()], [mvt()], [diri()], [multi()], [categ()]) lay their data
-#'   out by unit. Each models its response alone and cannot be one
-#'   response of a multivariate model.
+#'   [distsamp()], [mvn()], [mvt()], [diri()], [multi()], [categ()])
+#'   lay their data out by unit. Each models its response alone and
+#'   cannot be one response of a multivariate model.
 #' @param threads Positive integer number of threads per chain, or
 #'   `NULL` (the default) for none. The model is compiled with
 #'   `cpp_options$stan_threads = TRUE`. cmdstanr then samples with
-#'   `threads_per_chain = threads`. The closure-unit families (`nmix()`,
-#'   `occ()`) and the multi-response families (`diri()`, `mvn()`,
-#'   `mvt()`, `multi()`, `categ()`) split their likelihood over units
-#'   with `reduce_sum`, in about eight chunks. With 50 or more closure
-#'   units, `threads = 4` samples about a third faster. Fewer units can
+#'   `threads_per_chain = threads`. The closure-unit families
+#'   (`nmix()`, `occ()`, `distsamp()`) and the multi-response families
+#'   (`diri()`, `mvn()`, `mvt()`, `multi()`, `categ()`) split their likelihood
+#'   over units with `reduce_sum`, in about eight chunks. With 50 or more
+#'   closure units, `threads = 4` samples about a third faster. Fewer units can
 #'   sample slower, the threading overhead outweighing the gain. A
 #'   brms family without a `trend_formula` uses the threading brms
 #'   writes.
@@ -419,6 +419,13 @@ mvgam_imputation_forwarded <- c(
 #'   a model that already warms up cleanly it adds about a second and
 #'   lowers effective samples per second.
 #'
+#'   With `backend = "cmdstanr"`, `stanc_options = list("O1")` compiles the
+#'   program with the Stan compiler's first optimisation level. It rearranges
+#'   the gradient's memory and leaves its value unchanged. A model whose
+#'   likelihood integrates over distance, as a [distsamp()] hazard-rate fit
+#'   does, then takes about a quarter less time per gradient. `cpp_options`
+#'   passes C++ compiler options to cmdstanr in the same way.
+#'
 #'   Five arguments shape the Stan program and reach brms unchanged:
 #'   \itemize{
 #'     \item `knots` gives knot positions by covariate name, for the
@@ -440,7 +447,7 @@ mvgam_imputation_forwarded <- c(
 #' A factor trend loads each series on a few latent factors through the
 #' matrix `Z`. By default each entry of `Z` takes an independent
 #' `student_t(3, 0, 0.5)` prior. The static factors of `ZMVN()` take
-#' `normal(0, 1)`, as [jsdgam()] describes. Both scales widen with the
+#' `std_normal()`, as [jsdgam()] describes. Both scales widen with the
 #' responses' spread on their link scale. `loadings_prior` replaces the
 #' default with the
 #' structured prior of Heaps and Jermyn (2024). Each column of `Z`
@@ -515,7 +522,7 @@ mvgam_imputation_forwarded <- c(
 #'     after them. See [hindcast.mvgam()] and [forecast.mvgam()].}
 #'   \item{Closure unit}{A site, or a site in one season, whose true
 #'     occupancy or abundance holds across its repeat visits. See
-#'     [occ()] and [nmix()].}
+#'     [occ()], [nmix()] and [distsamp()].}
 #'   \item{ELPD, Pareto k}{The expected log predictive density scores
 #'     predictions of held-out data. Higher is better. A Pareto k
 #'     above 0.7 marks an observation whose leave-one-out approximation

@@ -16,7 +16,9 @@
 #'   the trend constructor's `series` argument names, or the `gr`
 #'   and `subgr` columns of a hierarchical trend. Closure-unit
 #'   families (`occ()`, `nmix()`) always require `series` and
-#'   `visit` columns. A family without a default `cap` also requires
+#'   `visit` columns. [distsamp()] requires `series` and the band edges
+#'   `dist_lo` and `dist_hi`. It needs `visit` only when a unit is
+#'   surveyed more than once. A family without a default `cap` also requires
 #'   a `cap` column.
 #' @param y Optional name of the response column. `NULL` (default)
 #'   takes the response of `formula`, or `"y"` when `formula` is
@@ -62,7 +64,10 @@
 #'   series of multi-series data and the one series otherwise. Data
 #'   without a series column plot as one series named after the
 #'   response.
-#' @param lines Logical. Plot lines (default) or points.
+#' @param lines Logical, or `NULL` (the default). `TRUE` joins the
+#'   occasions with a line, through their mean where several units
+#'   share an occasion. `FALSE` draws points alone. `NULL` draws a line
+#'   where each occasion holds one value and points otherwise.
 #' @param n_bins Optional histogram bin count.
 #' @param log_scale Logical. Plot the response as `log(y + 1)`.
 #'
@@ -118,7 +123,7 @@ mvgam_data <- function(data,
                        plot = TRUE,
                        newdata = NULL,
                        series = NULL,
-                       lines = TRUE,
+                       lines = NULL,
                        n_bins = NULL,
                        log_scale = FALSE) {
   formula <- formula_from_call(formula, parent.frame())
@@ -232,12 +237,29 @@ mvgam_data <- function(data,
   ))
 
   if (isTRUE(plot)) {
+    # A detection model's rows are visits and bands. The plot draws
+    # each closure unit's total, as the plot of a fit does.
+    unit_keys <- if (is_closure_unit_family(family)) {
+      setdiff(closure_unit_key_vars(family, series_var, time_var),
+              c(series_var, time_var))
+    }
+    long_of <- function(df, series, label) {
+      long <- series_long_df(df, y, series, time_var, label)
+      if (is.null(unit_keys) || is.null(long)) {
+        return(long)
+      }
+      closure_unit_totals(long, df[unit_keys])
+    }
     p <- series_obs_plot(
       dat           = rbind(
-        series_long_df(data, y, train_series, time_var, "train"),
-        series_long_df(newdata, y, new_series, time_var, "validate")
+        long_of(data, train_series, "train"),
+        long_of(newdata, new_series, "validate")
       ),
-      labels        = y,
+      labels        = if (is.null(unit_keys)) y else
+        paste0(y, " summed per unit"),
+      time_axis     = time_axis_for(
+        family, spec_field(trend_spec, "trend") %||% "None"
+      ),
       series_levels = series_levels %||% y,
       series        = series,
       lines         = lines,

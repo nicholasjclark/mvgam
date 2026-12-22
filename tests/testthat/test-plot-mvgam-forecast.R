@@ -12,11 +12,12 @@ test_that("both arms FALSE errors clearly", {
   )
 })
 
-test_that("a jsdgam forecast refuses a time axis", {
-  # The units of a jsdgam() fit are sites in arbitrary order. A line
-  # through them would draw dynamics the model does not have.
+test_that("a forecast over sites refuses a time axis", {
+  # The units of a jsdgam() or single-season detection fit are sites in
+  # arbitrary order. A line through them would draw dynamics the model
+  # does not have.
   fc <- .make_fc()
   fc$site_units <- TRUE
-  expect_error(plot(fc), "Plotting a jsdgam() fit along time",
+  expect_error(plot(fc), "Plotting this fit along time",
                fixed = TRUE)
 })

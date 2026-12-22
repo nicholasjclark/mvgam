@@ -112,6 +112,13 @@ test_that("a group switches a check to its grouped variant", {
                    "rootogram")
   expect_identical(default_ppc_type(counts, ppd_types, grouped = TRUE),
                    "freqpoly")
+  # Counts spread too thinly for a rootogram's frequencies take the ECDF
+  expect_identical(default_ppc_type(counts, valid, grouped = FALSE,
+                                    y = c(0, 3, 7, 12, 20, 3)),
+                   "ecdf_overlay")
+  expect_identical(default_ppc_type(counts, with_rootogram, grouped = FALSE,
+                                    y = c(0, 0, 1, 1, 2, 2)),
+                   "rootogram")
   expect_identical(
     default_ppc_type(brms::brmsfamily("gaussian"), valid, grouped = FALSE),
     "dens_overlay"

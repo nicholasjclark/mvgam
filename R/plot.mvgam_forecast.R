@@ -95,9 +95,9 @@ plot.mvgam_forecast <- function(
   x <- parts
   if (isTRUE(x$site_units)) {
     stop(insight::format_error(c(
-      "Plotting a jsdgam() fit along time is not supported.",
-      x = "The units of a jsdgam() fit are sites, in arbitrary order.",
-      i = "Use ordinate(), residual_cor() or pp_check() to view the fit."
+      "Plotting this fit along time is not supported.",
+      x = "The fit's time column keys sites, in arbitrary order.",
+      i = "Use pp_check() or plot(type = \"series\") to view the sites."
     )), call. = FALSE)
   }
 
@@ -132,7 +132,7 @@ plot.mvgam_forecast <- function(
       link = "Linear predictor",
       expected = "Expected value",
       trend = "Latent trend",
-      latent_state = closure_unit_state_labels(x$family)$label,
+      latent_state = x$state_label,
       "Predictions"
     )
   }
@@ -151,10 +151,13 @@ plot.mvgam_forecast <- function(
     forecast = have_fc,
     newdata_obs = newdata_obs
   )
+  times <- unlist(c(if (have_hc) x$train_times[plotted_series],
+                    if (have_fc) x$test_times[plotted_series]))
   p <- ggplot2::ggplot() +
     fc_layers +
     mvgam_cut_layer(t_cut) +
-    ggplot2::labs(x = "Time", y = y_label) +
+    scale_x_steps("Time", whole = all(times == round(times))) +
+    ggplot2::labs(y = y_label) +
     mvgam_theme()
   if (length(plotted_series) > 1L) {
     p <- p + mvgam_facet_series()

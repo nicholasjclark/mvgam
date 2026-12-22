@@ -84,9 +84,9 @@ argument, as \code{\link[brms:brm]{brms::brm()}} allows, is not supported; the f
 belongs to the response that names it. A single family given here
 applies to every response that does not name one of its own.
 Closure-unit and multi-response families (\code{\link[=occ]{occ()}}, \code{\link[=nmix]{nmix()}},
-\code{\link[=mvn]{mvn()}}, \code{\link[=mvt]{mvt()}}, \code{\link[=diri]{diri()}}, \code{\link[=multi]{multi()}}, \code{\link[=categ]{categ()}}) lay their data
-out by unit. Each models its response alone and cannot be one
-response of a multivariate model.}
+\code{\link[=distsamp]{distsamp()}}, \code{\link[=mvn]{mvn()}}, \code{\link[=mvt]{mvt()}}, \code{\link[=diri]{diri()}}, \code{\link[=multi]{multi()}}, \code{\link[=categ]{categ()}})
+lay their data out by unit. Each models its response alone and
+cannot be one response of a multivariate model.}
 
 \item{prior}{A \code{brmsprior} of priors to set, from \code{\link[brms:set_prior]{brms::prior()}}.
 \code{\link[=get_prior.mvgam_formula]{get_prior.mvgam_formula()}} lists the classes.}
@@ -168,6 +168,7 @@ sdata[c("N", "N_series_trend", "N_time_trend")]
 section.
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam}()},

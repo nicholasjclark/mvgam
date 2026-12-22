@@ -158,8 +158,8 @@ resolve_family_name <- function(family) {
 mvgam_family_constructors <- function() {
   list(
     tweedie = tweedie, beta_nb = beta_nb, com_binomial = com_binomial,
-    occ = occ, nmix = nmix, diri = diri, multi = multi, categ = categ,
-    mvn = mvn, mvt = mvt
+    occ = occ, nmix = nmix, distsamp = distsamp, diri = diri,
+    multi = multi, categ = categ, mvn = mvn, mvt = mvt
   )
 }
 
@@ -907,9 +907,10 @@ default_com_binomial_population_priors <- function() {
 }
 
 
-#' Default priors on a detection family's `p`
+#' Default priors on a detection family's detection parameters
 #'
-#' A logit-link `p` is a probability. As a scalar it takes the uniform
+#' A logit-link parameter is a probability: `p` of `nmix()` and `occ()`,
+#' and `phi` of `distsamp()`. As a scalar it takes the uniform
 #' `beta(1, 1)`. With a formula its intercept takes `normal(0, 1.5)`,
 #' which puts most of its mass between 0.05 and 0.95. The log-link `p`
 #' of `nmix("poisson_poisson")` is an encounter rate per individual per
@@ -917,19 +918,35 @@ default_com_binomial_population_priors <- function() {
 #' intercept takes `std_normal()`. Either form puts most of the rate
 #' between 0.14 and 7.4.
 #'
+#' `distsamp_prior_laws()` gives the laws of `distsamp()`'s `sigma` and
+#' `shape`.
+#'
 #' @param family A family object
-#' @return A named character vector holding the `scalar` and
-#'   `intercept` laws, or `NULL` for a family without detection
+#' @param data The data the model is fitted to, passed to
+#'   `distsamp_prior_laws()`. Other families ignore it.
+#' @return A list named by detection parameter, each holding the
+#'   `scalar` and `intercept` laws. `NULL` for a family without
+#'   detection.
 #' @noRd
-detection_prior_laws <- function(family) {
-  if (!is_closure_unit_family(family)) {
+detection_prior_laws <- function(family, data) {
+  dpars <- detection_dpars(family)
+  if (!length(dpars)) {
     return(NULL)
   }
-  if (identical(family$link_p, "log")) {
-    c(scalar = "lognormal(0, 1)", intercept = "std_normal()")
-  } else {
-    c(scalar = "beta(1, 1)", intercept = "normal(0, 1.5)")
+  own <- if (!is.null(distsamp_design(family))) {
+    distsamp_prior_laws(data)
   }
+  laws <- lapply(dpars, function(dp) {
+    if (!is.null(own[[dp]])) {
+      return(own[[dp]])
+    }
+    if (identical(family[[paste0("link_", dp)]], "log")) {
+      c(scalar = "lognormal(0, 1)", intercept = "std_normal()")
+    } else {
+      c(scalar = "beta(1, 1)", intercept = "normal(0, 1.5)")
+    }
+  })
+  stats::setNames(laws, dpars)
 }
 
 
@@ -969,16 +986,18 @@ merge_default_priors <- function(defaults, user_prior) {
 #'
 #' @param formula The observation formula
 #' @param family The family supplied with it, validated
+#' @param data The data the model is fitted to, which sets the defaults
+#'   of `distsamp()`'s `sigma`
 #' @return A `brmsprior`, or `NULL` when no response's family carries
 #'   a default
 #' @noRd
-response_default_priors <- function(formula, family) {
+response_default_priors <- function(formula, family, data) {
   forms <- response_formulas(formula)
   families <- formula_families(formula, family)
   rows <- lapply(names(forms), function(key) {
     defaults <- adjust_modelled_dpar_priors(
-      family_default_priors(families[[key]]), forms[[key]],
-      families[[key]]
+      family_default_priors(families[[key]], data), forms[[key]],
+      families[[key]], data
     )
     if (NROW(defaults) == 0L) return(NULL)
     if (inherits(formula, "mvbrmsformula")) defaults$resp <- key
@@ -1024,17 +1043,18 @@ modelled_dpars <- function(formula, family) {
 #' on its link scale for its own families. A custom family's intercept
 #' gets no prior at all. Every modelled dpar of a custom family without a
 #' carried-over default gets the brms intercept default. A detection
-#' family's `p` takes the intercept law of `detection_prior_laws()`. A
+#' parameter takes the intercept law of `detection_prior_laws()`. A
 #' user prior on `class = "Intercept", dpar = <name>` replaces either.
 #'
 #' @param prior A `brmsprior` of injected defaults, or `NULL`
 #' @param formula The observation formula, possibly a `brmsformula`
 #'   carrying dpar sub-formulas in `$pforms`
 #' @param family The family object, consulted for each dpar's link
+#' @param data The data, passed to `detection_prior_laws()`
 #' @return `prior`, with rows for modelled dpars re-aimed, removed or
 #'   added, or `NULL` when no row remains
 #' @noRd
-adjust_modelled_dpar_priors <- function(prior, formula, family) {
+adjust_modelled_dpar_priors <- function(prior, formula, family, data) {
   modelled <- modelled_dpars(formula, family)
   if (!length(modelled)) return(prior)
 
@@ -1057,8 +1077,9 @@ adjust_modelled_dpar_priors <- function(prior, formula, family) {
   if (identical(family$family, "custom")) {
     covered <- if (is.null(prior)) character(0) else
       prior$dpar[prior$class == "Intercept"]
+    laws <- detection_prior_laws(family, data)
     for (dp in setdiff(modelled, covered)) {
-      law <- if (dp == "p") detection_prior_laws(family)[["intercept"]]
+      law <- laws[[dp]][["intercept"]]
       row <- brms::prior_string(law %||% "student_t(3, 0, 2.5)",
                                 class = "Intercept", dpar = dp)
       prior <- if (is.null(prior)) row else c(prior, row)
@@ -1077,26 +1098,32 @@ adjust_modelled_dpar_priors <- function(prior, formula, family) {
 #' negative binomial default that concentrates mass where the
 #' Beta mixing scale diverges; the simplex families' shared
 #' population effects carry no likelihood information. A detection
-#' family's `p` would take a flat prior, which is improper for the
-#' unbounded encounter rate of `nmix("poisson_poisson")`.
+#' parameter would take a flat prior, which is improper for the
+#' unbounded encounter rate of `nmix("poisson_poisson")` and the
+#' `sigma` of `distsamp()`. brms gives a custom family's `phi` and
+#' `shape` a `gamma(0.01, 0.01)`, which puts most of its mass on values
+#' near zero.
 #'
 #' Stan code generation injects these before user priors. `get_prior()`
 #' reports them. Both resolve one definition and cannot drift apart.
 #'
 #' @param family The family object.
+#' @param data The data, passed to `detection_prior_laws()`
 #' @return A `brmsprior`, or `NULL` for families whose defaults
 #'   mvgam leaves entirely to brms.
 #' @noRd
-family_default_priors <- function(family) {
+family_default_priors <- function(family, data) {
+  laws <- detection_prior_laws(family, data)
   if (is_simplex_response_family(family)) {
     default_simplex_population_priors()
   } else if (is_com_binomial_family(family)) {
     default_com_binomial_population_priors()
   } else if (is_beta_nb_family(family)) {
     default_beta_nb_population_priors()
-  } else if (!is.null(detection_prior_laws(family))) {
-    brms::prior_string(detection_prior_laws(family)[["scalar"]],
-                       class = "p")
+  } else if (length(laws)) {
+    do.call(c, lapply(names(laws), function(dp) {
+      brms::prior_string(laws[[dp]][["scalar"]], class = dp)
+    }))
   } else {
     NULL
   }
@@ -1337,8 +1364,8 @@ com_binomial_stan_funs <- function() {
 
 #' Detect whether a family uses the closure-unit data layout
 #'
-#' TRUE for the detection families: `occ()` and `nmix()` with its
-#' variants. TRUE also for the multi-response families `mvn()`,
+#' TRUE for the detection families: `occ()`, `nmix()` with its
+#' variants and `distsamp()`. TRUE also for the multi-response families `mvn()`,
 #' `mvt()`, `diri()`, `multi()` and `categ()`. The value comes from the
 #' `mvgam_closure_unit` attribute that each constructor attaches. The
 #' data layout alone does not establish a detection process.
@@ -1370,8 +1397,9 @@ is_multi_response_family <- function(family) {
 #' Detect whether a family models a detection process over repeat
 #' visits to a closed unit
 #'
-#' TRUE for `occ()` and `nmix()` with its variants. Their Stan
-#' likelihood marginalises a latent state (N for nmix, z for occ).
+#' TRUE for `occ()`, `nmix()` with its variants and `distsamp()`.
+#' Their Stan likelihood marginalises a latent state (N for nmix and
+#' distsamp, z for occ).
 #' Their post-fit methods aggregate per-visit responses to the
 #' closure-unit grain. FALSE for `mvn()`, `mvt()`, `diri()`,
 #' `multi()` and `categ()`. These families share the data layout but
@@ -1389,21 +1417,36 @@ is_closure_unit_family <- function(family) {
   "detection" %in% family_predict_types(family)
 }
 
+#' The detection parameters of a detection family
+#'
+#' Every parameter but the state `mu`: `p` for `nmix()` and `occ()`,
+#' and `sigma` with `phi` and `shape` as configured for `distsamp()`.
+#'
+#' @param family A family object
+#' @return Character vector, empty for a family without detection
+#' @noRd
+detection_dpars <- function(family) {
+  if (!is_closure_unit_family(family)) return(character(0L))
+  setdiff(family$dpars, "mu")
+}
+
 #' Detect whether a detection family's latent state counts
 #' individuals
 #'
-#' TRUE for `nmix()` and its `royle_nichols` / `poisson_poisson`
-#' variants, whose latent state is an abundance. FALSE for `occ()`,
-#' whose latent state is presence. The Royle-Nichols variant scores
-#' a binary response over an abundance state. That combination is why
-#' `is_binary_response_family()` does not settle this question.
+#' TRUE for `nmix()`, its variants and `distsamp()`, whose latent state
+#' is an abundance. FALSE for `occ()`, whose latent state is presence.
+#' A presence is a latent state capped at one, the default cap only
+#' `occ()` sets. A fit saved by an earlier mvgam carries that cap too.
+#' The Royle-Nichols variant scores a binary response over an abundance
+#' state. That combination is why `is_binary_response_family()` does
+#' not settle this question.
 #'
 #' @param family A family / brmsfamily / customfamily object.
 #' @return TRUE or FALSE.
 #' @noRd
 models_latent_count <- function(family) {
-  is_closure_unit_family(family) &&
-    startsWith(resolve_family_name(family) %||% "", "nmix")
+  is_closure_unit_family(family) && !is_multi_response_family(family) &&
+    !identical(as.integer(closure_unit_default_cap(family)), 1L)
 }
 
 #' Whether a multi-response family takes its probabilities from a
@@ -1672,8 +1715,8 @@ default_simplex_population_priors <- function() {
 #'
 #' `occ()` caps every unit at 1, as its state is binary.
 #' `nmix("royle_nichols")` caps it at 25, as its binary detections give
-#' no per-unit floor. The other `nmix()` variants take a buffer of 100
-#' above each unit's largest count.
+#' no per-unit floor. The other `nmix()` variants and `distsamp()` take
+#' a buffer of 100 above each unit's largest count.
 #'
 #' @param family A family object, or NULL
 #' @param buffer Logical. `TRUE` returns the buffer, `FALSE` the fixed
@@ -1807,8 +1850,9 @@ closure_unit_axis_levels <- function(object) {
 #' giving one unit with many rows of one component. A detection unit
 #' is a `(series, time)` pair with repeat visits, which no structural
 #' test separates. A detection frame holding a `visit` column counts as
-#' intact. No model formula names that column, so `datagrid()` cannot
-#' create it.
+#' intact. So does a `distsamp()` frame holding its band columns, as a
+#' unit surveyed once needs no `visit`. No model formula names these
+#' columns, so `datagrid()` cannot create them.
 #'
 #' @param object Fitted `mvgam` object
 #' @param newdata Data frame of prediction rows
@@ -1822,7 +1866,9 @@ closure_units_are_intact <- function(object, newdata) {
     return(FALSE)
   }
   if (!is_multi_response_family(object$family)) {
-    return("visit" %in% names(newdata))
+    bands <- !is.null(distsamp_design(object$family)) &&
+      all(DISTSAMP_EDGES %in% names(newdata))
+    return(bands || "visit" %in% names(newdata))
   }
   levs <- closure_unit_axis_levels(object)
   component <- as.integer(axis_row_series(object, newdata))
@@ -1989,6 +2035,8 @@ complete_simplex_grid <- function(object, newdata,
 #'   Per-row variation in a state-level covariate gives per-row state
 #'   predictions.
 #' - `visit` to `1L`.
+#' - for `distsamp()`, one band from 0 to the widest fitted strip. A
+#'   grid row then predicts quantities of the whole strip.
 #' - the response column to `NA`. A synthetic unit has no observation
 #'   attached. A `multi()` unit without counts takes the training
 #'   design's trial total. The predictions of every other family ignore
@@ -2070,6 +2118,10 @@ complete_closure_unit_newdata <- function(object, newdata,
     newdata[[key]] <- rep(template[[key]], nrow(newdata))
   }
   newdata$visit <- 1L
+  if (!is.null(distsamp_design(object$family))) {
+    newdata$dist_lo <- 0
+    newdata$dist_hi <- max(data$dist_hi)
+  }
   # A synthetic unit has no observation attached. Whatever value
   # `datagrid()` gave the response is replaced by a missing one.
   newdata[[resp]] <- rep(NA_real_, nrow(newdata))
@@ -2143,9 +2195,11 @@ assert_closure_unit_columns <- function(data, columns) {
   }
   roles <- c(
     cap = "'cap' is the upper bound on the latent count of each unit.",
-    visit = "'visit' numbers the repeat surveys within each unit."
+    visit = "'visit' numbers the repeat surveys within each unit.",
+    dist_lo = "'dist_lo' and 'dist_hi' give each row's distance band.",
+    dist_hi = "'dist_lo' and 'dist_hi' give each row's distance band."
   )
-  roles <- roles[intersect(missing, names(roles))]
+  roles <- unique(roles[intersect(missing, names(roles))])
   stop(insight::format_error(c(
     "Columns the model uses are missing from the data.",
     x = paste0("Absent: ", paste0("'", missing, "'", collapse = ", "), "."),
@@ -2258,7 +2312,8 @@ build_closure_unit_arrays <- function(data,
   # buffer (`default_cap_buffer`) is configured. Multi-response
   # families pass `compute_y_max = FALSE`, which drops the cap
   # requirement entirely.
-  required_cols <- c(response_var, unit_grouping_vars)
+  required_cols <- c(response_var, unit_grouping_vars,
+                     if (!is.null(distsamp_design(family))) DISTSAMP_EDGES)
   if (compute_y_max && is.null(default_cap) &&
         is.null(default_cap_buffer)) {
     required_cols <- c(required_cols, cap_var)
@@ -2388,8 +2443,13 @@ build_closure_unit_arrays <- function(data,
   # from a per-unit quantity without reconstructing the grouping. `NA`
   # marks a row whose unit had no observed visit and was dropped above.
   row_unit <- match(unit_int, which(visited))
+  # A distance-sampling unit holds distance bands on each visit. Its
+  # density takes their edges and visits as data, with the unit arrays.
+  design <- if (!is.null(distsamp_design(family))) {
+    distsamp_unit_arrays(data, row_unit, rows_by_unit)
+  }
   arrays_with <- function(K_max, Y_max) {
-    list(
+    c(list(
       N_unit          = n_unit,
       n_rep           = rep_counts,
       K_max           = K_max,
@@ -2402,7 +2462,7 @@ build_closure_unit_arrays <- function(data,
       unit_labels     = unit_labels,
       unit_grid       = unit_grid,
       unit_vars       = unit_grouping_vars
-    )
+    ), design)
   }
   # A multi-response density takes the K components of a unit with no
   # truncation and needs neither bound
@@ -2413,13 +2473,17 @@ build_closure_unit_arrays <- function(data,
   # per-unit lookup below runs over `rows_by_unit`, which holds
   # observed visits only.
   y_vals <- as.integer(data[[response_var]])
-  # The floor the closure-unit lpmf marginalises N up from. Computed
-  # once for all three cap branches below, which differ only in the
-  # ceiling. A unit with no observed visit has no floor, which
+  # The floor the closure-unit lpmf marginalises N up from: the largest
+  # number of individuals one visit recorded. A row is a visit, except
+  # in distance sampling, where a visit's bands sum to its record.
+  # Computed once for all three cap branches below, which differ only
+  # in the ceiling. A unit with no observed visit has no floor, which
   # `max()` of nothing reports as `-Inf` with a warning; zero is what
   # "nothing was recorded" means here.
+  record <- design$row_visit %||% seq_len(nrow(data))
   Y_max <- vapply(rows_by_unit, function(rows_g) {
-    if (length(rows_g)) max(y_vals[rows_g]) else 0L
+    if (!length(rows_g)) return(0L)
+    as.integer(max(rowsum(y_vals[rows_g], record[rows_g])))
   }, integer(1L))
   # Three cap branches in order of precedence:
   #   1. User-supplied `cap` column -> broadcast per row, then
@@ -2664,17 +2728,17 @@ nmix <- function(type = c("poisson_binomial", "royle_nichols",
   fam <- switch(
     type,
     poisson_binomial = detection_family(
-      "nmix", c("log", "logit"), ub = c(NA, 1), vars = counts,
+      "nmix", c(mu = "log", p = "logit"), ub = c(NA, 1), vars = counts,
       default_cap_buffer = 100L, multi_season = multi_season
     ),
     royle_nichols = detection_family(
-      "nmix_royle_nichols", c("log", "logit"), ub = c(NA, 1),
+      "nmix_royle_nichols", c(mu = "log", p = "logit"), ub = c(NA, 1),
       vars = c("K_max", "Y_max", "visit_idx"), binary = TRUE,
       default_cap = 25L, multi_season = multi_season
     ),
     # The encounter rate is unbounded above
     poisson_poisson = detection_family(
-      "nmix_poisson_poisson", c("log", "log"), ub = c(NA, NA),
+      "nmix_poisson_poisson", c(mu = "log", p = "log"), ub = c(NA, NA),
       vars = c(counts, "k_start_ppm"), default_cap_buffer = 100L,
       multi_season = multi_season
     )
@@ -2778,7 +2842,7 @@ occ <- function(multi_season = FALSE) {
   # The state is binary, which caps every unit at one. `Y_max` marks a
   # unit with a detection, which the density treats as occupied.
   detection_family(
-    "occ", c("logit", "logit"), ub = c(1, 1),
+    "occ", c(mu = "logit", p = "logit"), ub = c(1, 1),
     vars = c("Y_max", "visit_idx"), binary = TRUE, default_cap = 1L,
     multi_season = multi_season
   )
@@ -2985,12 +3049,15 @@ closure_unit_family <- function(name, type, dpars, links, lb, ub,
 
 #' A detection family over closure units
 #'
-#' `nmix()` and its variants and `occ()` share their construction. `mu`
-#' is the state parameter and `p` the detection parameter, both bounded
+#' `nmix()` and its variants, `occ()` and `distsamp()` share their
+#' construction. `mu` is the state parameter. Every other parameter
+#' describes detection, such as `p` for `nmix()` and `occ()` or `sigma`
+#' for `distsamp()`. `detection_dpars()` lists them. Each is bounded
 #' below by zero.
 #'
 #' @param name Family name, which names its Stan density
-#' @param links,ub Links and upper bounds of `mu` and `p`
+#' @param links,ub Links and upper bounds of the parameters, named by
+#'   parameter with `mu` first
 #' @param vars The Stan data the density takes after `N_unit` and
 #'   `n_rep`, in its argument order
 #' @param binary Logical. `TRUE` restricts the response to 0 / 1.
@@ -3003,12 +3070,16 @@ closure_unit_family <- function(name, type, dpars, links, lb, ub,
 detection_family <- function(name, links, ub, vars, binary = FALSE,
                              default_cap = NULL, default_cap_buffer = NULL,
                              multi_season = FALSE) {
+  checkmate::assert_character(links, names = "unique", min.len = 2L)
+  checkmate::assert_true(identical(names(links)[1L], "mu"))
+  checkmate::assert_numeric(ub, len = length(links))
   checkmate::assert_int(default_cap, lower = 1L, null.ok = TRUE)
   checkmate::assert_int(default_cap_buffer, lower = 0L, null.ok = TRUE)
   checkmate::assert_flag(multi_season)
   fam <- closure_unit_family(
-    name, "int", dpars = c("mu", "p"), links = links, lb = c(0, 0),
-    ub = ub, binary = binary, vars = c("N_unit", "n_rep", vars),
+    name, "int", dpars = names(links), links = unname(links),
+    lb = rep(0, length(links)), ub = unname(ub), binary = binary,
+    vars = c("N_unit", "n_rep", vars),
     predict_types = c("latent_state", "detection")
   )
   attr(fam, "mvgam_default_cap") <- default_cap
@@ -3025,7 +3096,11 @@ CLOSURE_UNIT_ARG_TYPES <- c(
   N_unit = "int", n_rep = "array[] int", visit_idx = "array[,] int",
   visit_component = "array[,] int", K_max = "array[] int",
   Y_max = "array[] int", log_n_lookup = "vector",
-  k_start_ppm = "array[] int", Psi = "vector", nu = "real"
+  k_start_ppm = "array[] int", Psi = "vector", nu = "real",
+  n_visit = "array[] int", visit_of_row = "array[,] int",
+  band_of_row = "array[] int", band_lo = "vector", band_hi = "vector",
+  band_w = "vector",
+  gl_x = "vector", gl_w = "vector"
 )
 
 #' The arguments of a closure-unit family's Stan density
@@ -3799,46 +3874,65 @@ mvt_stan_funs <- function() {
   ), collapse = "\n")
 }
 
+#' Stan function summing a closure unit's latent count beyond its floor
+#'
+#' A unit's latent count `N` runs from `K_min`, the smallest value the
+#' unit's records allow, to its cap `K_max`. Each term of the sum is a
+#' Poisson prior on `N` times one factor per record. A record `j` that
+#' saw `n_j` of the `N` individuals, each recorded with probability
+#' `q_j`, contributes `choose(N, n_j) q_j^n_j (1 - q_j)^(N - n_j)`. The
+#' N-mixture binomial count has this form. So does a distance sampling
+#' visit whose total is `n_j` and whose detection probability over the
+#' strip is `q_j`. Consecutive terms then have the ratio
+#' \deqn{T_N / T_{N-1} = (ff / N) \prod_j N / (N - n_j),}
+#' with \eqn{ff = \lambda \prod_j (1 - q_j)}. The function returns
+#' \eqn{\log \sum_N T_N / T_{K_{\min}}}. The caller adds
+#' \eqn{\log T_{K_{\min}}}.
+#'
+#' The sum is evaluated in nested Horner form, from `N = K_max` down to
+#' `N = K_min + 1`, in log space through `log_sum_exp()`. That form
+#' stays finite where a linear-space sum overflows, as at
+#' \eqn{\lambda = 50}, \eqn{q = 0.95}, five records and fifty terms.
+#' It needs \eqn{O((K_{\max} - K_{\min}) J)} additions and no
+#' `lgamma()` calls. The loop bounds keep `N - n_j >= 1`. `log_n` holds
+#' `log(1), ..., log(K_max)` from transformed data.
+#'
+#' @return Character vector of Stan lines
+#' @noRd
+closure_count_tail_stan <- function() {
+  c(
+    "  real closure_count_tail(real log_ff, int K_min, int K_max,",
+    "                          array[] int counts, vector log_n) {",
+    "    real log_tail = 0;",
+    "    for (i in 1 : (K_max - K_min)) {",
+    "      int N = K_max - i + 1;",
+    "      real log_ratio = log_ff - log_n[N];",
+    "      for (j in 1 : size(counts)) {",
+    "        log_ratio += log_n[N] - log_n[N - counts[j]];",
+    "      }",
+    "      log_tail = log_sum_exp(0, log_tail + log_ratio);",
+    "    }",
+    "    return log_tail;",
+    "  }"
+  )
+}
+
 #' Stan function block for the closure-unit N-mixture lpmf
 #'
-#' Implements the Royle (2004) Poisson-binomial marginalisation
-#' over the latent abundance N via an analytic ratio recurrence in
-#' log space. The marginal sum
-#' \deqn{S = \sum_{N=K_{\min}}^{K_{\max}} \text{Poisson}(N\mid\lambda)
-#'           \prod_v \text{Binomial}(y_v\mid N, p_v)}
-#' factors as \eqn{T_{K_{\min}} \cdot (1 + r_1 + r_1 r_2 + \ldots)}
-#' with consecutive-term ratio
-#' \deqn{T_N / T_{N-1} = (\lambda / N) \prod_v ((1 - p_v) \cdot N/(N - y_v)).}
-#' Pulling \eqn{ff = \lambda \prod_v (1 - p_v)} out front, the
-#' nested Horner form evaluates the sum from
-#' \eqn{N = K_{\max}} down to \eqn{N = K_{\min} + 1} in
-#' \eqn{O(\text{possible\_N} \cdot \text{n\_visits})} cheap operations.
-#' The naive log-sum-exp needs
-#' \eqn{O(K_{\max} \cdot \text{n\_visits})} `lgamma` evaluations.
-#'
-#' Numerical-stability strategy. The accumulation runs in log
-#' space (`log_sum_exp(0, log_prob_n + log_ff + log_k_obs - log(N))`)
-#' so the recurrence remains finite for any
-#' \eqn{(\lambda, p, \text{possible\_N})} within Stan's representable
-#' range. A linear-space form overflows in the high-detection /
-#' large-window corner (e.g.,
-#' \eqn{\lambda=50, p=0.95, V=5, \text{possible\_N}=50}); the log-space
-#' form is unconditionally stable at the cost of one `log_sum_exp`
-#' per iteration. The loop bounds guarantee
-#' \eqn{N \geq K_{\min} + 1 > \max(y_v)} so the per-visit
-#' denominator \eqn{N - y_v \geq 1} throughout the recurrence,
-#' ruling out one other numerical hazard.
-#'
-#' The baseline term `poisson_log_lpmf(K_min | log_lam) +
-#' binomial_logit_lpmf(counts | K_min, lp_visits)` accounts for
-#' \eqn{T_{K_{\min}}} and is added once per closure unit; the
-#' recurrence supplies the additional `log_prob_n` contribution.
+#' The Royle (2004) Poisson-binomial density with the latent abundance
+#' `N` marginalised. Each unit adds the first term of the sum over `N`,
+#' at `N = Y_max`. `closure_count_tail()` adds the rest relative to it,
+#' with \eqn{ff = \lambda \prod_v (1 - p_v)}.
+#' `closure_count_tail_stan()` gives the form and its numerical
+#' properties.
 #'
 #' @return Character scalar of Stan function code.
 #' @noRd
 nmix_stan_funs <- function() {
   args <- closure_unit_density_args(nmix())
   paste(c(
+    closure_count_tail_stan(),
+    "",
     "  // Per-visit implementation. brms passes `mu` and `p` as",
     "  // vectors when either dpar carries a sub-formula (e.g.",
     "  // bf(y ~ s(elev), p ~ s(tod))). The overloaded scalar",
@@ -3861,41 +3955,17 @@ nmix_stan_funs <- function() {
     "    for (g in start : end) {",
     "      int K_max_g    = K_max[g];",
     "      int K_min_g    = Y_max[g];",
-    "      int possible_N = K_max_g - K_min_g;",
     "      array[n_rep[g]] int idx = visit_idx[g, 1:n_rep[g]];",
     "      real log_lam              = log_mu[idx[1]];",
     "      array[n_rep[g]] int counts = y[idx];",
     "      vector[n_rep[g]] lp_visits = logit_p[idx];",
-    "      // Analytic marginalisation via the ratio recurrence",
-    "      //   T_N / T_{N-1} = (ff / N) * prod_v (N / (N - y_v))",
-    "      // with ff = lambda * prod_v (1 - p_v). The log-space",
-    "      // Horner form below evaluates",
-    "      //   log(1 + r_1 + r_1*r_2 + ... + r_1*...*r_M)",
-    "      // backward from N = K_max down to N = K_min + 1. See",
-    "      // ?nmix_stan_funs (R/families.R) for the stability",
-    "      // rationale; log_sum_exp inside the loop keeps prob_n",
-    "      // finite for any realistic (lambda, p, possible_N).",
-    "      // log(N) and log(N - counts[j]) values come from the",
-    "      // transformed-data `log_n_lookup` to skip per-iter scalar",
-    "      // log() calls in the inner ratio loop. Loop bounds keep",
-    "      // all looked-up indices in [1, K_max_global].",
-    "      real log_ff     = log_lam + sum(log1m_p[idx]);",
-    "      real log_prob_n = 0; // log(1)",
-    "      for (i in 1 : possible_N) {",
-    "        int  N         = K_max_g - i + 1;",
-    "        real log_N     = log_n_lookup[N];",
-    "        real log_k_obs = 0;",
-    "        // Loop bounds guarantee N >= K_min_g + 1 > max(counts)",
-    "        // so N - counts[j] >= 1; no division-by-zero possible.",
-    "        for (j in 1 : n_rep[g]) {",
-    "          log_k_obs += log_N - log_n_lookup[N - counts[j]];",
-    "        }",
-    "        log_prob_n = log_sum_exp(0,",
-    "          log_prob_n + log_ff + log_k_obs - log_N);",
-    "      }",
+    "      // The sum over N from K_min to K_max, relative to its first",
+    "      // term, with ff = lambda * prod_v (1 - p_v)",
+    "      real log_ff = log_lam + sum(log1m_p[idx]);",
     "      lp += poisson_log_lpmf(K_min_g | log_lam)",
     "          + binomial_logit_lpmf(counts | K_min_g, lp_visits)",
-    "          + log_prob_n;",
+    "          + closure_count_tail(log_ff, K_min_g, K_max_g, counts,",
+    "                               log_n_lookup);",
     "    }",
     "    return lp;",
     "  }",
@@ -4308,6 +4378,10 @@ prepare_closure_unit_family <- function(family, data, response_var,
     nmix_royle_nichols   = make_nmix_royle_nichols_stanvars(arrays),
     nmix_poisson_poisson = make_nmix_poisson_poisson_stanvars(arrays),
     occ                  = make_occ_stanvars(arrays),
+    distsamp             = make_distsamp_stanvars(
+      arrays, family,
+      shared_bands = !any(c("sigma", "shape") %in% names(dpar_forms))
+    ),
     diri                 = ,
     multi                = ,
     categ                = ,
@@ -4721,7 +4795,8 @@ posterior_epred_com_binomial <- function(prep) {
 #'
 #' The routing table of the families on the closure-unit layout. The
 #' detection families share one kernel per method. Their latent states
-#' differ: an abundance under `nmix()`, an occupancy under `occ()`. A
+#' differ: an abundance under `nmix()` and `distsamp()`, an occupancy
+#' under `occ()`. A
 #' new family on the layout needs one branch per `method_kind` value.
 #'
 #' @param family A family on the closure-unit layout
@@ -4743,7 +4818,7 @@ dispatch_closure_unit_method <- function(family, method_kind) {
   family_name <- resolve_family_name(family)
   if (is_closure_unit_family(family)) {
     latent <- if (models_latent_count(family)) {
-      posterior_latent_N_nmix
+      posterior_latent_abundance
     } else {
       posterior_occupancy
     }
@@ -4825,35 +4900,39 @@ resolve_draw_ids <- function(object, ndraws, draw_ids) {
   )
 }
 
-#' Detection probability of every visit of a closure-unit fit
+#' The detection parameters of every row of a detection fit
 #'
-#' `p` is one more distributional parameter: sampled as a scalar
-#' without a formula of its own, a linear predictor with one, as in
-#' `bf(y ~ x, p ~ s(tod))`. `resolve_family_pars()` handles both.
+#' Each detection parameter, such as `p` of `nmix()` or `sigma` of
+#' `distsamp()`, is one more distributional parameter. It is sampled as
+#' a scalar without a formula of its own, or is a linear predictor with
+#' one, as in `bf(y ~ x, p ~ s(tod))`. `resolve_family_pars()` handles
+#' both.
 #'
-#' @param object Fitted mvgam object with a closure-unit family.
-#' @param newdata Long-format observation data on which to
-#'   predict.
-#' @param draw_ids Optional posterior draw indices.
-#' @param n_visit Integer; number of visit rows in `newdata`.
+#' @param object Fitted mvgam object with a detection family
+#' @param newdata Long-format observation data on which to predict
+#' @param draw_ids Optional posterior draw indices
+#' @param n_visit Integer; number of rows in `newdata`
 #' @param ndraws Integer; number of posterior draws after any
-#'   `draw_ids` subsetting.
-#' @return `[ndraws x n_visit]` matrix of detection probabilities
-#'   in (0, 1).
+#'   `draw_ids` subsetting
+#' @return Named list of `[ndraws x n_visit]` matrices, one per
+#'   parameter of `detection_dpars()`, on the response scale
 #' @noRd
-extract_p_for_closure_unit <- function(object, newdata, draw_ids,
-                                       n_visit, ndraws) {
-  p <- resolve_family_pars(
-    object, "p", ndraws = ndraws, nobs = n_visit, draw_ids = draw_ids,
+closure_unit_detection_pars <- function(object, newdata, draw_ids,
+                                        n_visit, ndraws) {
+  dpars <- detection_dpars(object$family)
+  pars <- resolve_family_pars(
+    object, dpars, ndraws = ndraws, nobs = n_visit, draw_ids = draw_ids,
     newdata = newdata
-  )$p
-  if (is.null(p)) {
+  )[dpars]
+  missing <- dpars[vapply(pars, is.null, logical(1L))]
+  if (length(missing)) {
     stop_mvgam_fault(
-      "A closure-unit fit has no detection probability.",
-      "The posterior carries no 'p' and 'p' has no formula of its own."
+      "A detection fit lacks one of its detection parameters.",
+      paste0("resolve_family_pars() returned NULL for '", missing[1L],
+             "'.")
     )
   }
-  p
+  stats::setNames(pars, dpars)
 }
 
 #' The closure-unit arrays for a fit, over a frame
@@ -4923,7 +5002,7 @@ closure_unit_arrays_for <- function(object, newdata = NULL) {
 #' `comp$state` and apply the family-specific likelihood.
 #'
 #' A detection sub-formula (`bf(y ~ ..., p ~ tod)`) is rebuilt on
-#' `newdata` by `extract_p_for_closure_unit()`, with every term type
+#' `newdata` by `closure_unit_detection_pars()`, with every term type
 #' the linear-predictor composer uses.
 #'
 #' Predict-time guard: re-runs `validate_closure_unit_data()` to
@@ -4940,8 +5019,9 @@ closure_unit_arrays_for <- function(object, newdata = NULL) {
 #' @param incl_autocor Logical. `TRUE` conditions the state on the
 #'   fitted latent trend, as [posterior_linpred.mvgam()] does. `FALSE`
 #'   takes the state from the covariates alone. Ignored with `linpred`.
-#' @return Named list with `state` (`[S x N_unit]`), `p`
-#'   (`[S x N_visit]`), `arrays`, `ndraws`, `n_unit`, `n_visit`.
+#' @return Named list with `state` (`[S x N_unit]`), `detection` (the
+#'   list `closure_unit_detection_pars()` returns), `y`, `arrays`,
+#'   `ndraws`, `n_unit` and `n_visit`.
 #' @noRd
 extract_closure_unit_components <- function(object, newdata = NULL,
                                              draw_ids = NULL,
@@ -4952,7 +5032,7 @@ extract_closure_unit_components <- function(object, newdata = NULL,
   if (!is_closure_unit_family(object$family)) {
     stop(insight::format_error(c(
       "extract_closure_unit_components() requires a closure-unit fit.",
-      i = "Use family = nmix() or family = occ()."
+      i = "Use a detection family: nmix(), occ() or distsamp()."
     )), call. = FALSE)
   }
   newdata <- closure_unit_frame(object, newdata)
@@ -4989,18 +5069,11 @@ extract_closure_unit_components <- function(object, newdata = NULL,
   ndraws   <- nrow(linpred)
   n_visit  <- ncol(linpred)
   n_unit   <- arrays$N_unit
-  # p extraction. brms emits the scalar `p` in the posterior when
-  # there is no detection sub-formula; with a sub-formula
-  # (`bf(y ~ x, p ~ tod)`) `p` is transient in the model block
-  # and the posterior carries `b_p_Intercept` + `b_p_*` instead.
-  # Both cases route through `extract_p_for_closure_unit()` which
-  # reuses mvgam's existing dpar-prediction machinery so smooths,
-  # group-level effects, GP terms etc. all flow through brms.
-  p <- extract_p_for_closure_unit(object, newdata, draw_ids,
-                                  n_visit, ndraws)
+  detection <- closure_unit_detection_pars(object, newdata, draw_ids,
+                                           n_visit, ndraws)
   list(
-    state   = state,
-    p       = p,
+    state     = state,
+    detection = detection,
     y       = as.integer(newdata[[response_column(object)]]),
     arrays  = arrays,
     ndraws  = ndraws,
@@ -5016,7 +5089,8 @@ extract_closure_unit_components <- function(object, newdata = NULL,
 #' `"poisson_binomial"` and `"poisson_poisson"`. Under
 #' `"royle_nichols"` a visit detects with probability
 #' `1 - exp(-p * lambda)`, the mean of `1 - (1 - p)^N` over
-#' `N ~ Poisson(lambda)` (Royle and Nichols 2003).
+#' `N ~ Poisson(lambda)` (Royle and Nichols 2003). Under `distsamp()` a
+#' band row's mean is `lambda` times its cell probability `phi * pi`.
 #'
 #' @param object Fitted `mvgam` object with a detection family
 #' @param newdata Data frame of visit rows, or `NULL`
@@ -5032,11 +5106,15 @@ posterior_epred_detection <- function(object, newdata = NULL,
                                           linpred = linpred)
   state <- comp$state[, visit_to_unit_lookup(comp$arrays, comp$n_visit),
                       drop = FALSE]
+  if (!is.null(distsamp_design(object$family))) {
+    return(state * distsamp_cell_probs(object$family, comp$detection,
+                                       comp$arrays))
+  }
   if (identical(resolve_family_name(object$family),
                 "nmix_royle_nichols")) {
-    return(-expm1(-comp$p * state))
+    return(-expm1(-comp$detection$p * state))
   }
-  state * comp$p
+  state * comp$detection$p
 }
 
 #' Take a per-unit quantity at the grain of the frame's rows
@@ -5100,11 +5178,13 @@ visit_to_unit_lookup <- function(arrays, n_visit) {
 #'
 #' Each draw takes the unit's state from its distribution given the
 #' covariates: `z ~ Bernoulli(psi)` under `occ()`, `N ~ Poisson(lambda)`
-#' under `nmix()`. Every visit of the unit shares that state. The
-#' within-unit dependence of the visits then reaches the replicates.
+#' under `nmix()` and `distsamp()`. Every visit of the unit shares
+#' that state. The within-unit dependence of the visits then reaches
+#' the replicates.
 #' `predict(type = "latent_state")` conditions the state on the visits
-#' instead. The random draws run in one order, a unit's state and then
-#' its rows in frame order.
+#' instead. `distsamp_predict_draws()` draws a distance-sampling frame,
+#' one visit's bands at a time. The random draws run in one order, a
+#' unit's state and then its rows in frame order.
 #'
 #' @inheritParams posterior_epred_detection
 #' @return `[S x N_visit]` integer matrix
@@ -5114,6 +5194,9 @@ posterior_predict_detection <- function(object, newdata = NULL,
                                         linpred = NULL) {
   comp <- extract_closure_unit_components(object, newdata, draw_ids,
                                           linpred = linpred)
+  if (!is.null(distsamp_design(object$family))) {
+    return(distsamp_predict_draws(comp, object$family))
+  }
   n <- comp$ndraws
   draw_state <- if (models_latent_count(object$family)) {
     function(lambda) stats::rpois(n, lambda)
@@ -5136,7 +5219,7 @@ posterior_predict_detection <- function(object, newdata = NULL,
   for (g in seq_len(comp$arrays$N_unit)) {
     state_g <- draw_state(comp$state[, g])
     for (j in unit_rows[[g]]) {
-      out[, j] <- draw_visit(state_g, comp$p[, j])
+      out[, j] <- draw_visit(state_g, comp$detection$p[, j])
     }
   }
   out
@@ -5145,14 +5228,21 @@ posterior_predict_detection <- function(object, newdata = NULL,
 #' The detection probability of each visit, per draw
 #'
 #' `predict(type = "detection")` returns it. Under
-#' `nmix("poisson_poisson")` it is the encounter rate.
+#' `nmix("poisson_poisson")` it is the encounter rate. Under
+#' `distsamp()` it is the probability of recording an individual in
+#' the strip on the row's visit.
 #'
 #' @inheritParams posterior_epred_detection
 #' @return `[S x N_visit]` matrix
 #' @noRd
 posterior_detection <- function(object, newdata = NULL,
                                  draw_ids = NULL) {
-  extract_closure_unit_components(object, newdata, draw_ids)$p
+  comp <- extract_closure_unit_components(object, newdata, draw_ids)
+  if (!is.null(distsamp_design(object$family))) {
+    return(distsamp_visit_detection(object$family, comp$detection,
+                                    comp$arrays))
+  }
+  comp$detection$p
 }
 
 #' Aggregate per-visit observations and posterior predictive draws
@@ -5194,6 +5284,7 @@ posterior_detection <- function(object, newdata = NULL,
 #'   per-visit posterior predictive draws (as returned by
 #'   `posterior_predict(object, newdata)` on a closure-unit
 #'   family). The column order must match `newdata` row order.
+#' @param arrays The arrays of `newdata`, when the caller holds them
 #' @return Named list with elements:
 #'   * `y_unit` -- length-`N_unit` numeric vector of aggregated
 #'     observed values, indexed in `arrays$unit_labels` order.
@@ -5206,12 +5297,13 @@ posterior_detection <- function(object, newdata = NULL,
 #' @noRd
 aggregate_closure_unit_visits <- function(object,
                                            newdata,
-                                           yrep_visit) {
+                                           yrep_visit,
+                                           arrays = NULL) {
   checkmate::assert_class(object, "mvgam")
   checkmate::assert_matrix(yrep_visit)
   newdata <- prediction_frame(object, newdata)
   response_var <- response_column(object)
-  arrays <- closure_unit_arrays_for(object, newdata)
+  arrays <- arrays %||% closure_unit_arrays_for(object, newdata)
   if (ncol(yrep_visit) != nrow(newdata)) {
     stop_shape_fault("The per-visit predictions", ncol(yrep_visit),
                      nrow(newdata))
@@ -5418,25 +5510,42 @@ refuse_off_simplex_response <- function(y, arrays, family_name,
 #' Refuse a variable that takes more than one value in a closure unit
 #'
 #' @param values The variable, one value per frame row
-#' @param arrays Closure-unit arrays carrying `row_unit` and `N_unit`
+#' @param arrays Closure-unit arrays carrying `row_unit` and `N_unit`.
+#'   Any grouping of the rows in that form serves, such as the visits
+#'   `distsamp_visit_groups()` returns.
 #' @param var_name The variable's name, for the message
 #' @param reason Why the caller needs one value per unit
+#' @param grain `"closure unit"` or `"visit"`, the group named in the
+#'   message
 #' @return `NULL`, invisibly, or an error
 #' @noRd
-refuse_unit_varying <- function(values, arrays, var_name, reason) {
-  checkmate::assert_atomic_vector(values, len = length(arrays$row_unit))
-  varying <- vapply(closure_unit_row_split(arrays), function(rows) {
-    length(unique(values[rows])) > 1L
-  }, logical(1L))
+refuse_unit_varying <- function(values, arrays, var_name, reason,
+                                grain = "closure unit") {
+  grains <- c(`closure unit` = "units", visit = "visits")
+  checkmate::assert_choice(grain, names(grains))
+  varying <- units_varying(values, arrays)
   if (any(varying)) {
     stop(insight::format_error(c(
-      paste0("'", var_name, "' varies within a closure unit."),
-      x = paste0(sum(varying), " of ", arrays$N_unit,
-                 " units hold more than one value."),
+      paste0("'", var_name, "' varies within a ", grain, "."),
+      x = paste0(sum(varying), " of ", arrays$N_unit, " ",
+                 grains[[grain]], " hold more than one value."),
       i = reason
     )), call. = FALSE)
   }
   invisible(NULL)
+}
+
+
+#' Which closure units hold more than one value of a variable
+#'
+#' @inheritParams refuse_unit_varying
+#' @return Logical per unit
+#' @noRd
+units_varying <- function(values, arrays) {
+  checkmate::assert_atomic_vector(values, len = length(arrays$row_unit))
+  vapply(closure_unit_row_split(arrays), function(rows) {
+    length(unique(values[rows])) > 1L
+  }, logical(1L))
 }
 
 
@@ -5457,15 +5566,46 @@ observation_dpar_forms <- function(formula, family) {
 }
 
 
+#' The columns the formulas of some distributional parameters use
+#'
+#' The trend formula adds to `mu`. Its columns count wherever `mu` is
+#' named. A parameter without a formula of its own uses no column.
+#'
+#' @param object A fitted `mvgam` object
+#' @param dpars Character names of distributional parameters
+#' @param resp One response of a multivariate fit, or `NULL`
+#' @return Character vector of column names
+#' @noRd
+dpar_covariates <- function(object, dpars, resp = NULL) {
+  checkmate::assert_character(dpars, any.missing = FALSE)
+  checkmate::assert_string(resp, null.ok = TRUE)
+  family <- if (is.null(resp)) object$family else model_families(object, resp)
+  forms <- observation_dpar_forms(response_formulas(object)[[resp %||% 1L]],
+                                  family)
+  vars <- lapply(forms[intersect(dpars, names(forms))],
+                 function(f) all.vars(f[[length(f)]]))
+  if ("mu" %in% dpars) {
+    vars <- c(vars, list(mvgam_side_terms(object$trend_formula)$all))
+  }
+  unique(unlist(vars, use.names = FALSE))
+}
+
+
 #' Refuse a unit-level parameter whose covariates vary within a unit
 #'
 #' The Stan program and the R methods both take one value of each
 #' unit-level parameter from a single row of the unit. The state `mu`
-#' of `occ()` and `nmix()` belongs to the unit. Detection varies by
-#' visit. A composition family spreads `mu` over its components. Each
-#' of its other parameters belongs to the unit. Without this check, a
-#' covariate that varies within a unit would enter the model from one
-#' row alone.
+#' of `occ()`, `nmix()` and `distsamp()` belongs to the unit. Detection
+#' varies by visit. A composition family spreads `mu` over its
+#' components. Each of its other parameters belongs to the unit. Without
+#' this check, a covariate that varies within a unit would enter the
+#' model from one row alone.
+#'
+#' A `distsamp()` visit spans several distance bands. Its detection
+#' parameters belong to the visit. The probability of recording an
+#' individual on a visit sums `phi * pi` over its bands, which takes one
+#' `phi`. One `sigma` and one `shape` give the visit one detection
+#' function.
 #'
 #' @param data Frame the arrays were built over
 #' @param arrays Closure-unit arrays carrying `row_unit` and `N_unit`
@@ -5483,16 +5623,23 @@ refuse_unit_varying_predictors <- function(data, arrays, family,
   } else {
     intersect(names(dpar_forms), "mu")
   }
-  for (dpar in unit_dpars) {
+  visit_dpars <- if (!is.null(distsamp_design(family))) {
+    intersect(names(dpar_forms), detection_dpars(family))
+  }
+  visits <- if (length(visit_dpars)) distsamp_visit_groups(arrays)
+  for (dpar in c(unit_dpars, visit_dpars)) {
     # The right-hand side alone. The main formula's response varies
     # within a unit by design.
     rhs <- dpar_forms[[dpar]][[length(dpar_forms[[dpar]])]]
     target <- if (dpar == "mu") "The state" else paste0("'", dpar, "'")
+    by_visit <- dpar %in% visit_dpars
+    grain <- if (by_visit) "visit" else "closure unit"
     for (v in intersect(all.vars(rhs), names(data))) {
       refuse_unit_varying(
-        data[[v]], arrays, v,
-        paste0(target, " takes one value per unit, from covariates ",
-               "constant within it.")
+        data[[v]], if (by_visit) visits else arrays, v,
+        paste0(target, " takes one value per ", grain,
+               ", from covariates constant within it."),
+        grain = grain
       )
     }
   }
@@ -5525,7 +5672,8 @@ closure_unit_first_rows <- function(arrays,
 #' Because the state's predictor is constant within a unit, the unit's
 #' first row gives it. That is the frame's own row. `visit_idx` would
 #' shift it by the missing responses before it. The family's inverse
-#' link then gives `psi` under `occ()` or `lambda` under `nmix()`.
+#' link then gives `psi` under `occ()` or `lambda` under `nmix()` and
+#' `distsamp()`.
 #'
 #' @param object A fitted `mvgam` object with a closure-unit family.
 #' @param linpred `[S x N_row]` predictor, one column per frame row.
@@ -5653,7 +5801,7 @@ sum_within_closure_units <- function(arrays, x) {
 #' Draws of each closure unit's latent state
 #'
 #' `dispatch_closure_unit_method()` picks the family's kernel:
-#' `posterior_latent_N_nmix()` or `posterior_occupancy()`.
+#' `posterior_latent_abundance()` or `posterior_occupancy()`.
 #' `predict(type = "latent_state")` and `latent_N_saturation()` take
 #' their draws from here.
 #'
@@ -5694,8 +5842,9 @@ posterior_latent_N <- function(object, newdata = NULL,
 #' Expected closure-unit latent state at each unit
 #'
 #' The mean of the latent state given the covariates: `lambda` for an
-#' `nmix()` variant, `psi` for `occ()`. `get_predict.mvgam()` returns
-#' it for effects plots and marginal predictions. A prediction grid
+#' `nmix()` variant or `distsamp()`, `psi` for `occ()`.
+#' `get_predict.mvgam()` returns it for effects plots and marginal
+#' predictions. A prediction grid
 #' holds no observed visits. Its placeholder counts would otherwise
 #' condition the state.
 #'
@@ -5719,7 +5868,8 @@ expected_latent_state <- function(object, newdata = NULL,
 #' column, then a refit, removes the bias. Under [occ()] the cap is one,
 #' and a unit at its cap is one the species occupies.
 #'
-#' @param object A fitted `mvgam` with an [nmix()] or [occ()] family
+#' @param object A fitted `mvgam` with an [nmix()], [occ()] or
+#'   [distsamp()] family
 #' @param newdata Optional `data.frame` of visits. `NULL` takes the
 #'   training data, whose units take their fitted latent trend.
 #' @param threshold Number in `[0, 1]`. A unit whose share of draws at
@@ -5754,7 +5904,7 @@ expected_latent_state <- function(object, newdata = NULL,
 #' # Next, raise 'cap' for the saturated units and refit
 #' }
 #'
-#' @seealso [nmix()], [occ()]
+#' @seealso [nmix()], [occ()], [distsamp()]
 #' @export
 latent_N_saturation <- function(object, newdata = NULL,
                                 threshold = 0.05,
@@ -5812,11 +5962,9 @@ closure_unit_visit_rows <- function(arrays) {
 #' For each unit, `lw[s, i]` holds the log prior of the state at
 #' `k[i]` plus the log likelihood of the unit's visits given that
 #' state, under draw `s`. The `occ()` state is 0 or 1 with prior
-#' `Bernoulli(psi)`. An `nmix()` abundance takes `Poisson(lambda)` up
-#' to the unit's cap. A visit records `Binomial(N, p)` under `occ()`
-#' and `"poisson_binomial"`, `Bernoulli(1 - (1 - p)^N)` under
-#' `"royle_nichols"` and `Poisson(N * p)` under `"poisson_poisson"`.
-#' The grid starts at the unit's largest response, below which the
+#' `Bernoulli(psi)`. An abundance takes `Poisson(lambda)` up to the
+#' unit's cap. `closure_unit_visit_loglik()` gives the likelihood of
+#' the visits. The grid starts at the unit's largest response, below which the
 #' visits have no support. A Poisson-Poisson count can exceed `N`. Its
 #' grid starts at 0.
 #'
@@ -5829,31 +5977,64 @@ closure_unit_visit_rows <- function(arrays) {
 #' @param family A detection family
 #' @param y Integer vector of visit responses, in frame row order
 #' @param state `[S x N_unit]` matrix of `psi` or `lambda`
-#' @param p `[S x N_visit]` matrix of detection probabilities, or
-#'   encounter rates under `"poisson_poisson"`
+#' @param detection The list `closure_unit_detection_pars()` returns.
+#'   Its `p` holds detection probabilities, or encounter rates under
+#'   `"poisson_poisson"`.
 #' @param arrays The list `build_closure_unit_arrays()` returns
 #' @param reduce Function of `k` and `lw` returning a length-`S`
 #'   vector of `mode`
 #' @param mode Storage mode of the reduced values
 #' @return `[S x N_unit]` matrix
 #' @noRd
-reduce_closure_unit_joint <- function(family, y, state, p, arrays,
+reduce_closure_unit_joint <- function(family, y, state, detection, arrays,
                                       reduce, mode = "numeric") {
-  name <- resolve_family_name(family)
   counts <- models_latent_count(family)
   S <- nrow(state)
   rows <- closure_unit_visit_rows(arrays)
+  visits_of <- closure_unit_visit_loglik(family, y, detection, arrays)
+  floor_zero <- identical(resolve_family_name(family), "nmix_poisson_poisson")
   out <- vapply(seq_len(arrays$N_unit), function(g) {
-    y_g <- rep(y[rows[[g]]], each = S)
-    p_g <- p[, rows[[g]], drop = FALSE]
-    lower <- if (name == "nmix_poisson_poisson") 0L else arrays$Y_max[g]
-    k <- lower:arrays$K_max[g]
+    visits_given <- visits_of(rows[[g]])
+    k <- (if (floor_zero) 0L else arrays$Y_max[g]):arrays$K_max[g]
     lw <- vapply(k, function(n) {
       prior <- if (counts) {
         stats::dpois(n, state[, g], log = TRUE)
       } else {
         stats::dbinom(n, 1L, state[, g], log = TRUE)
       }
+      prior + visits_given(n)
+    }, numeric(S))
+    reduce(k, matrix(lw, nrow = S))
+  }, vector(mode, S))
+  matrix(out, nrow = S)
+}
+
+
+#' The log likelihood of a unit's visits given its latent state
+#'
+#' A factory over the family. Its result takes a unit's observed rows
+#' and returns a function of the state `n`, giving the log likelihood
+#' of those rows per draw. Whatever does not change with `n` is
+#' computed once per unit. A visit records `Binomial(n, p)` under
+#' `occ()` and `"poisson_binomial"`, `Bernoulli(1 - (1 - p)^n)` under
+#' `"royle_nichols"` and `Poisson(n * p)` under `"poisson_poisson"`.
+#' `distsamp_visit_loglik()` gives the distance-sampling form.
+#'
+#' @inheritParams reduce_closure_unit_joint
+#' @return A function of a unit's rows, returning a function of `n`
+#'   that gives a length-`S` vector
+#' @noRd
+closure_unit_visit_loglik <- function(family, y, detection, arrays) {
+  if (!is.null(distsamp_design(family))) {
+    return(distsamp_visit_loglik(family, y, detection, arrays))
+  }
+  name <- resolve_family_name(family)
+  p <- detection$p
+  S <- nrow(p)
+  function(rows) {
+    y_g <- rep(y[rows], each = S)
+    p_g <- p[, rows, drop = FALSE]
+    function(n) {
       visits <- switch(
         name,
         nmix_royle_nichols = stats::dbinom(
@@ -5862,14 +6043,12 @@ reduce_closure_unit_joint <- function(family, y, state, p, arrays,
         nmix_poisson_poisson = stats::dpois(y_g, n * p_g, log = TRUE),
         stats::dbinom(y_g, n, p_g, log = TRUE)
       )
-      prior + rowSums(matrix(visits, nrow = S))
-    }, numeric(S))
-    reduce(k, matrix(lw, nrow = S))
-  }, vector(mode, S))
-  matrix(out, nrow = S)
+      rowSums(matrix(visits, nrow = S))
+    }
+  }
 }
 
-#' Draws of each unit's abundance under an `nmix()` fit
+#' Draws of each unit's abundance under an `nmix()` or `distsamp()` fit
 #'
 #' With `conditional = TRUE`, `N` is drawn from its posterior given the
 #' unit's visits. With `conditional = FALSE`, it is drawn from
@@ -5878,7 +6057,7 @@ reduce_closure_unit_joint <- function(family, y, state, p, arrays,
 #' @inheritParams posterior_latent_N
 #' @return `[S x N_unit]` integer matrix
 #' @noRd
-posterior_latent_N_nmix <- function(object, newdata = NULL,
+posterior_latent_abundance <- function(object, newdata = NULL,
                                     draw_ids = NULL,
                                     conditional = TRUE,
                                     incl_autocor = FALSE,
@@ -5891,7 +6070,7 @@ posterior_latent_N_nmix <- function(object, newdata = NULL,
                   nrow = comp$ndraws))
   }
   reduce_closure_unit_joint(
-    object$family, comp$y, comp$state, comp$p, comp$arrays,
+    object$family, comp$y, comp$state, comp$detection, comp$arrays,
     function(k, lw) k[sample_row_index(lw)], mode = "integer"
   )
 }
@@ -5906,7 +6085,8 @@ posterior_latent_N_nmix <- function(object, newdata = NULL,
 #' @param link The state's link
 #' @param y Visit responses
 #' @param family_pars List of the closure-unit `closure_arrays`, the
-#'   `[S x N_visit]` matrix `p` and the `family`
+#'   `detection` list of `closure_unit_detection_pars()` and the
+#'   `family`
 #' @param trials Unused
 #' @return `[S x N_unit]` matrix
 #' @noRd
@@ -5915,7 +6095,8 @@ log_lik_detection <- function(linpred, link, y, family_pars, trials) {
   state <- inv_link(linpred, link)[, closure_unit_first_rows(arrays),
                                    drop = FALSE]
   reduce_closure_unit_joint(
-    family_pars$family, as.integer(y), state, family_pars$p, arrays,
+    family_pars$family, as.integer(y), state, family_pars$detection,
+    arrays,
     function(k, lw) row_log_sum_exp(lw)
   )
 }
@@ -6531,7 +6712,7 @@ posterior_occupancy <- function(object, newdata = NULL,
   probs <- if (conditional) {
     # The grid ends at z = 1. A unit with a detection has no z = 0.
     reduce_closure_unit_joint(
-      object$family, comp$y, comp$state, comp$p, comp$arrays,
+      object$family, comp$y, comp$state, comp$detection, comp$arrays,
       function(k, lw) exp(lw[, ncol(lw)] - row_log_sum_exp(lw))
     )
   } else {

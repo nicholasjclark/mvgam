@@ -100,7 +100,8 @@ against the site's own total for \code{multi()} and a Bernoulli for
 \code{categ()}.
 
 Every other family takes the empirical route, among them the
-zero-inflated, hurdle and mixture families, \code{occ()} and \code{nmix()}.
+zero-inflated, hurdle and mixture families, \code{occ()}, \code{nmix()} and
+\code{distsamp()}.
 Under the model the observation and the \code{n} pooled
 \code{\link[=posterior_predict.mvgam]{posterior_predict.mvgam()}} draws are exchangeable. The rank of the
 observation among those \code{n + 1} values, with ties broken at random,
@@ -132,14 +133,15 @@ freedom. With \code{K = 2} the two residuals are exactly antithetic.
 Judge a QQ-plot or an ACF at the unit grain.
 }
 
-\section{Closure-unit families (\code{nmix()}, \code{occ()})}{
+\section{Closure-unit families (\code{nmix()}, \code{occ()}, \code{distsamp()})}{
 
 Visits within a closure unit (site by season) share the latent state,
-\code{N} for \code{nmix()} and \code{z} for \code{occ()}. The visits are independent
-given that state, but dependent marginally. Because residuals per
-visit would carry that dependence into every diagnostic,
-\code{residuals()} returns one residual per closure unit. The observed
-counts or detections are summed within each unit. The visit-level
+\code{N} for \code{nmix()} and \code{distsamp()} and \code{z} for \code{occ()}. The visits are
+independent given that state, but dependent marginally. Because residuals
+per visit would carry that dependence into every diagnostic, \code{residuals()}
+returns one residual per closure unit. The observed
+counts or detections are summed within each unit, over every visit
+and every distance band. The visit-level
 \code{\link[=posterior_predict.mvgam]{posterior_predict.mvgam()}} draws are summed the same way. Columns
 (\code{summary = FALSE}) or rows (\code{summary = TRUE}) are labelled by the
 unit's grouping values joined with \verb{_}.

@@ -74,8 +74,8 @@ test_that("each response of a model with several keeps its own smooths", {
 test_that("a non-linear parameter's smooths belong to it", {
   stub <- smooth_stub(
     brms::bf(y ~ a * exp(b * x), a ~ s(z), b ~ 1, nl = TRUE),
-    prior = c(brms::prior(normal(0, 1), nlpar = "a"),
-              brms::prior(normal(0, 1), nlpar = "b"))
+    prior = c(brms::prior(std_normal(), nlpar = "a"),
+              brms::prior(std_normal(), nlpar = "b"))
   )
   hits <- mvgam_smooth_terms(stub)
   expect_length(hits, 1L)

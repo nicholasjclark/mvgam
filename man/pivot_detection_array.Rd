@@ -17,6 +17,7 @@ pivot_detection_array(
   time_col = "time",
   series_col = "series",
   y_col = "y",
+  dist_breaks = NULL,
   multi_season = c("fused", "hierarchical")
 )
 }
@@ -42,7 +43,13 @@ single-species multi-season data, wrap in a length-1 list
 \verb{[1, J, T, K]} array.
 }
 \code{NA} entries mark missing visits / seasons and are dropped
-from the output.}
+from the output. With \code{dist_breaks}, the last dimension of \code{y}
+holds the distance bands. The layouts are then a \verb{[J_sites, B]}
+matrix (the \code{unmarked::unmarkedFrameDS} and \code{spAbundance} \code{DS}
+\code{y} slot), a \verb{[N_species, J_sites, B]} array (\code{spAbundance}
+\code{msDS}), a \verb{[N_species, J_sites, K_max_visits, B]} array or a
+\verb{[N_species, J_sites, T_seasons, K_max_visits, B]} array, the
+\code{y_array} of \code{\link[=sim_closure_unit_data]{sim_closure_unit_data()}}.}
 
 \item{site_covs}{Optional \code{data.frame} of site-level covariates
 with \code{nrow == J_sites}. Broadcast across visits, seasons and
@@ -95,6 +102,10 @@ Defaults to \code{"season"}.}
 \code{"y"}. This and the other \verb{*_col} arguments must each name a
 different output column.}
 
+\item{dist_breaks}{Optional numeric, increasing edges of the
+distance bands for \code{\link[=distsamp]{distsamp()}} data, one more than the bands.
+\code{NULL} (the default) takes \code{y} as detections by visit.}
+
 \item{multi_season}{\code{"fused"} (the default) or \code{"hierarchical"},
 the layout for data from several seasons. The Description explains
 both. Data from one season ignore it: a matrix, a
@@ -103,18 +114,22 @@ both. Data from one season ignore it: a matrix, a
 \value{
 A long \code{data.frame} with the columns \code{series}, \code{site},
 \code{season}, \code{visit}, \code{time} and \code{y}, followed by the covariates.
-Data from one species have no \code{series} column. Data from one
-season have no \code{season} column. Rows where \code{y} is \code{NA} are
-dropped. Units may then differ in their number of visits.
+Data from one species take the single level \code{sp1}, or the name
+in \code{species}. Data from one season have no \code{season} column. With
+\code{dist_breaks}, each visit holds one row per band, with its edges
+in \code{dist_lo} and \code{dist_hi}. Rows where \code{y} is \code{NA} are dropped.
+Units may then differ in their number of visits.
 }
 \description{
 Occupancy and N-mixture packages such as \pkg{unmarked},
 \pkg{ubms}, \pkg{flocker} and \pkg{spOccupancy} store detection
 histories as matrices or arrays, with one dimension for sites and
-one for visits. \code{\link[=mvgam]{mvgam()}} and \code{\link[=jsdgam]{jsdgam()}} with \code{\link[=occ]{occ()}} or \code{\link[=nmix]{nmix()}}
+one for visits. \code{\link[=mvgam]{mvgam()}} and \code{\link[=jsdgam]{jsdgam()}} with \code{\link[=occ]{occ()}}, \code{\link[=nmix]{nmix()}} or
+\code{\link[=distsamp]{distsamp()}}
 take a long data frame instead, with one row per species, site,
 season and visit. This function converts the one to the other and
-copies the covariates onto the matching rows.
+copies the covariates onto the matching rows. With \code{dist_breaks},
+counts by distance band convert to the layout of \code{\link[=distsamp]{distsamp()}}.
 
 Data from one season give \code{time = site}. Each site is then one
 closure unit. Data from several seasons take one of two layouts,
@@ -152,15 +167,23 @@ set.seed(1)
 y3 <- array(rbinom(36, size = 1, prob = 0.4), dim = c(3, 4, 3))
 head(pivot_detection_array(y3, species = c("owl", "hawk", "kite")))
 
+# Counts at five points in three distance bands, as the `y` slot of
+# an unmarked distance-sampling frame
+yd <- matrix(c(4, 2, 1, 3, 3, 0, 5, 1, 2, 2, 2, 1, 6, 0, 0),
+             nrow = 5, byrow = TRUE)
+head(pivot_detection_array(yd, dist_breaks = c(0, 25, 50, 100)))
+
 # Next, fit the long frame with mvgam(family = occ())
 
 }
 \seealso{
-\code{\link[=occ]{occ()}} and \code{\link[=nmix]{nmix()}} for the families that take this
-layout. \code{\link[=pivot_species_matrix]{pivot_species_matrix()}} converts a site-by-species
+\code{\link[=occ]{occ()}}, \code{\link[=nmix]{nmix()}} and \code{\link[=distsamp]{distsamp()}} for the families that
+take this layout. \code{\link[=bin_distances]{bin_distances()}} builds the distance layout from
+one row per detection. \code{\link[=pivot_species_matrix]{pivot_species_matrix()}} converts a site-by-species
 matrix.
 
 Other model fitting: 
+\code{\link{bin_distances}()},
 \code{\link{check_newdata}()},
 \code{\link{jsdgam}()},
 \code{\link{mvgam}()},

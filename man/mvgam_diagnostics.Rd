@@ -139,7 +139,9 @@ change it, such as \code{env:size} under \code{\link[=jsdgam]{jsdgam()}}'s \code
 \code{\link[=species_effects]{species_effects()}} gives each species' full response.
 \code{vcov()} returns the covariance matrix of the coefficients.
 \code{rhat()} and \code{neff_ratio()} return a named vector with one value
-per parameter. \code{nuts_params()} and \code{log_posterior()} return the
+per parameter. They leave out a parameter that holds one value in
+every draw, such as a factor loading fixed at zero, as \code{summary()}
+does. \code{nuts_params()} and \code{log_posterior()} return the
 long data frames of \pkg{bayesplot}. The counting methods return
 an integer.
 }

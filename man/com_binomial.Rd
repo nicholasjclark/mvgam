@@ -129,6 +129,7 @@ Other observation families:
 \code{\link{beta_nb}()},
 \code{\link{categ}()},
 \code{\link{diri}()},
+\code{\link{distsamp}()},
 \code{\link{multi}()},
 \code{\link{mvgam_families}},
 \code{\link{mvn}()},

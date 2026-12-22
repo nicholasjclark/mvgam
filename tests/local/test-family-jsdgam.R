@@ -202,7 +202,7 @@ SPECS <- list(
     fc_types = c("link", "expected", "trend", "response"),
     fc_response_ok = function(x) all(x >= 0) && all(x == floor(x)),
     pp_check_extra = "rootogram",
-    plot_types = c("residuals", "factors"),
+    plot_types = c("residuals", "series"),
     optional_methods = c("linpred", "residuals", "mcmc_plot",
                          "marginaleffects"),
     ce_response_ok = NULL,
@@ -227,7 +227,7 @@ SPECS <- list(
     fc_types = c("link", "expected", "trend", "response"),
     fc_response_ok = NULL,
     pp_check_extra = "resid_qq",
-    plot_types = c("residuals", "factors"),
+    plot_types = c("residuals", "series"),
     optional_methods = c("linpred", "residuals", "mcmc_plot",
                          "marginaleffects",
                          "forecast_response_agrees"),
@@ -246,7 +246,7 @@ SPECS <- list(
     fc_types = c("link", "expected", "trend", "response"),
     fc_response_ok = NULL,
     pp_check_extra = "resid_qq",
-    plot_types = c("residuals", "factors"),
+    plot_types = c("residuals", "series"),
     optional_methods = c("linpred", "residuals", "mcmc_plot",
                          "marginaleffects",
                          "forecast_response_agrees"),
@@ -265,7 +265,7 @@ SPECS <- list(
     fc_types = c("link", "expected", "trend", "response"),
     fc_response_ok = function(x) all(x >= 0 & x <= 1),
     pp_check_extra = NULL,
-    plot_types = "factors",
+    plot_types = "series",
     optional_methods = c("residuals", "forecast_response_agrees"),
     ce_response_ok = NULL,
     me_integer_tell = FALSE
@@ -282,7 +282,7 @@ SPECS <- list(
     fc_types = c("link", "expected", "trend", "response"),
     fc_response_ok = function(x) all(x >= 0) && all(x == floor(x)),
     pp_check_extra = NULL,
-    plot_types = "factors",
+    plot_types = "series",
     optional_methods = c("residuals", "forecast_response_agrees"),
     ce_response_ok = NULL,
     me_integer_tell = FALSE
@@ -302,7 +302,7 @@ SPECS <- list(
     fc_types = c("link", "expected", "trend", "response"),
     fc_response_ok = function(x) all(x %in% c(0, 1)),
     pp_check_extra = NULL,
-    plot_types = "factors",
+    plot_types = "series",
     optional_methods = c("residuals", "forecast_response_agrees"),
     ce_response_ok = NULL,
     me_integer_tell = FALSE
@@ -1097,25 +1097,12 @@ jsdgam_battery <- function(nm, spec, sim, fit) {
     }
   })
 
-  test_that(says("the factor panel draws the occasions supplied"), {
-    # The factor panel labels its x axis `Time`, the occasions the user
-    # gave. A panel drawing each occasion's rank matches it on a grid
-    # numbered from one. The multivariate-normal frame here is numbered
-    # from three, which separates the two.
-    ut <- range(as.numeric(d$time))
-    panel_x <- function(p) {
-      xs <- unlist(lapply(
-        ggplot2::ggplot_build(p)$data,
-        function(l) if ("x" %in% names(l)) l$x else NULL
-      ))
-      range(xs[is.finite(xs)])
-    }
-    for (ty in intersect(spec$plot_types, "factors")) {
-      expect_equal(panel_x(plot(fit, type = ty)), ut)
-    }
-    # The units are sites in arbitrary order. A trend or hindcast drawn
-    # along them would look like a time series. Both plots refuse.
+  test_that(says("plots along time refuse and ordinate() draws"), {
+    expect_drawn(plot(ordinate(fit)))
+    # The units are sites in arbitrary order. A trend, factor or
+    # hindcast drawn along them would look like a time series.
     expect_error(plot(fit, type = "trend"), "along time is not supported")
+    expect_error(plot(fit, type = "factors"), "ordinate")
     expect_error(plot(hindcast(fit, ndraws = 20L), series = 1L),
                  "along time is not supported")
   })

@@ -13,8 +13,8 @@
 #' @section The observations scored:
 #' The weights and the predictions describe the observation the
 #' likelihood scored. For most families that is a row of the data. The
-#' detection families ([occ()], [nmix()]) write their likelihood per
-#' closure unit, marginalising its visits. `loo_predict()`,
+#' detection families ([occ()], [nmix()], [distsamp()]) write their
+#' likelihood per closure unit, marginalising its visits. `loo_predict()`,
 #' `loo_epred()`, `loo_predictive_interval()` and `loo_R2()` then sum a
 #' unit's visits and return one value per unit, in the column order of
 #' [log_lik.mvgam()]. `loo_linpred()` is refused for them. A sum of
