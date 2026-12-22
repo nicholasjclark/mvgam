@@ -53,11 +53,12 @@ plot(x, type = c("species", "traits"), supported_only = FALSE, ...)
 
 - prob_threshold:
 
-  The posterior probability of its sign an effect needs to count as
-  supported, at least 0.5 and below 1. Defaults to 0.95. It sets the
-  `sig` column of [`summary()`](https://rdrr.io/r/base/summary.html) and
-  the effects [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
-  outlines.
+  A cutoff on `prob_nonzero`, at least 0.5 and below 1. Defaults to
+  0.95. It sets the `sig` column of
+  [`summary()`](https://rdrr.io/r/base/summary.html), the counts
+  [`print()`](https://rdrr.io/r/base/print.html) shows and the effects
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) outlines. Set
+  it to suit your own question.
 
 - probs:
 
@@ -101,15 +102,16 @@ plot(x, type = c("species", "traits"), supported_only = FALSE, ...)
 ## Value
 
 An object of class `mvgam_species_effects`.
-[`print()`](https://rdrr.io/r/base/print.html) counts the supported
-positive and negative responses to each covariate.
-[`summary()`](https://rdrr.io/r/base/summary.html) returns a tibble of
-each effect's estimate, interval and sign probabilities, with `sig`
-marking the supported ones.
+[`print()`](https://rdrr.io/r/base/print.html) counts the positive and
+negative responses to each covariate whose `prob_nonzero` exceeds
+`prob_threshold`. [`summary()`](https://rdrr.io/r/base/summary.html)
+returns a tibble of each effect's estimate, interval and sign
+probabilities, with `sig` marking those above `prob_threshold`.
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws a heatmap
 of species by covariate, or of trait by covariate with
-`type = "traits"`. The `species` element holds the summary matrices,
-`[species, effect]`. The `draws` element holds the
+`type = "traits"`. A single effect draws each species' estimate and
+interval, ordered by estimate. The `species` element holds the summary
+matrices, `[species, effect]`. The `draws` element holds the
 `[draws, species, effect]` array. A `trait_slopes` fit adds a `traits`
 element of the same form.
 
@@ -157,9 +159,8 @@ averaged over the fitted rows. A factor trait gives one effect per
 level, its difference from the reference level. A covariate of
 `factor_formula` reaches no trait. Its trait effects are zero.
 
-*Support*. `prob_nonzero` is the larger of the posterior probabilities
-that an effect is positive and that it is negative. An effect is
-supported when `prob_nonzero` exceeds `prob_threshold`.
+*Sign probability*. `prob_nonzero` is the larger of the posterior
+probabilities that an effect is positive and that it is negative.
 
 ## References
 
@@ -208,8 +209,6 @@ mod <- jsdgam(
   chains         = 2,
   silent         = 2
 )
-#> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
 
 summary(mod)
 #>  Family: occ 
@@ -225,40 +224,40 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept          1.10      0.60     0.16     2.51 1.01      407      380
-#> p_Intercept       -0.22      0.18    -0.57     0.12 1.00     1281     1556
-#> seriessp_2        -0.44      0.70    -1.93     0.78 1.00      492      417
-#> seriessp_3        -1.31      0.66    -2.83    -0.21 1.01      498      424
-#> seriessp_4        -1.52      1.13    -3.46     1.12 1.01      633      782
-#> seriessp_5        -0.21      0.73    -1.78     1.14 1.01      529      632
-#> seriessp_6        -3.34      0.81    -5.14    -1.92 1.00      786     1014
-#> env               -2.33      0.86    -4.27    -1.00 1.01      363      404
-#> seriessp_2:env     1.62      0.97    -0.09     3.71 1.01      471      506
-#> seriessp_3:env     2.25      0.91     0.77     4.22 1.01      380      475
-#> seriessp_4:env     0.05      1.40    -3.01     2.63 1.01      552      587
-#> seriessp_5:env     1.92      0.96     0.32     4.08 1.01      422      505
-#> seriessp_6:env     0.29      1.13    -1.87     2.69 1.01      418      417
-#> p_seriessp_2       0.56      0.23     0.10     1.03 1.00     1606     1545
-#> p_seriessp_3       1.12      0.26     0.63     1.63 1.00     1874     1689
-#> p_seriessp_4      -1.06      0.41    -1.92    -0.30 1.00     1376     1134
-#> p_seriessp_5       0.52      0.24     0.04     0.98 1.00     1513     1586
-#> p_seriessp_6       0.62      0.34    -0.03     1.29 1.00     2235     1524
-#> p_tod_c            0.01      0.02    -0.03     0.05 1.00     6094     1134
+#> Intercept          1.06      0.57     0.19     2.37 1.01      634      715
+#> p_Intercept       -0.22      0.17    -0.57     0.12 1.00     1344     1476
+#> seriessp_2        -0.41      0.69    -1.94     0.83 1.00      734      758
+#> seriessp_3        -1.28      0.65    -2.72    -0.23 1.00      728      843
+#> seriessp_4        -1.45      1.20    -3.34     1.09 1.00      506      455
+#> seriessp_5        -0.17      0.68    -1.54     1.08 1.00      755      916
+#> seriessp_6        -3.27      0.81    -5.20    -1.89 1.00      788      932
+#> env               -2.27      0.80    -4.15    -1.03 1.00      612      645
+#> seriessp_2:env     1.55      0.91     0.02     3.59 1.00      635      632
+#> seriessp_3:env     2.17      0.87     0.70     4.08 1.00      651      704
+#> seriessp_4:env    -0.07      1.41    -3.15     2.39 1.00      590      629
+#> seriessp_5:env     1.86      0.90     0.33     3.94 1.00      712      661
+#> seriessp_6:env     0.24      1.03    -1.74     2.36 1.00      804      897
+#> p_seriessp_2       0.55      0.25     0.04     1.05 1.00     1811     1644
+#> p_seriessp_3       1.12      0.27     0.61     1.67 1.00     1832     1344
+#> p_seriessp_4      -1.06      0.41    -1.86    -0.25 1.00      871      903
+#> p_seriessp_5       0.52      0.24     0.06     0.98 1.00     1602     1586
+#> p_seriessp_6       0.62      0.34    -0.03     1.28 1.00     2194     1695
+#> p_tod_c            0.01      0.02    -0.03     0.05 1.00     3032     1214
 #> 
 #> == Trend Model ==
 #> Factor Loadings:
 #>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Z_tilde[sp_1,1]     1.13      0.67     0.17     2.67 1.01      440      817
-#> Z_tilde[sp_2,1]     0.24      0.94    -1.57     2.13 1.00     1500     1616
-#> Z_tilde[sp_3,1]    -0.03      0.73    -1.47     1.51 1.00     1123     1302
-#> Z_tilde[sp_4,1]     0.32      0.95    -1.72     2.17 1.00     1307     1582
-#> Z_tilde[sp_5,1]     0.53      1.01    -1.50     2.42 1.00     1373     1641
-#> Z_tilde[sp_6,1]     0.40      0.90    -1.43     2.07 1.00     1080     1210
-#> Z_tilde[sp_2,2]     1.04      0.69     0.04     2.66 1.00     1178     1607
-#> Z_tilde[sp_3,2]     0.51      0.71    -0.98     1.91 1.00     1339     1419
-#> Z_tilde[sp_4,2]     0.26      0.95    -1.76     2.11 1.00     1533     1410
-#> Z_tilde[sp_5,2]    -0.89      0.93    -2.61     1.23 1.00     1296     1652
-#> Z_tilde[sp_6,2]    -0.24      0.92    -1.98     1.75 1.00     1507     1320
+#> Z_tilde[sp_1,1]     1.10      0.62     0.19     2.59 1.00      612      913
+#> Z_tilde[sp_2,1]     0.27      0.94    -1.60     2.11 1.00     1108     1406
+#> Z_tilde[sp_3,1]    -0.04      0.72    -1.47     1.51 1.00     1234     1508
+#> Z_tilde[sp_4,1]     0.31      0.95    -1.75     2.04 1.00     1466     1661
+#> Z_tilde[sp_5,1]     0.47      1.00    -1.56     2.31 1.00     1008     1686
+#> Z_tilde[sp_6,1]     0.40      0.88    -1.48     2.12 1.00      990     1207
+#> Z_tilde[sp_2,2]     1.05      0.67     0.06     2.61 1.00      798     1542
+#> Z_tilde[sp_3,2]     0.51      0.77    -1.21     2.06 1.00     1433     1230
+#> Z_tilde[sp_4,2]     0.29      0.95    -1.66     2.11 1.00     1577     1660
+#> Z_tilde[sp_5,2]    -0.95      0.90    -2.62     1.06 1.00      991     1723
+#> Z_tilde[sp_6,2]    -0.27      0.86    -1.90     1.58 1.00     1324     1609
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -307,7 +306,7 @@ plot(cm, type = "cooccurrence")
 rv <- as_draws_rvars(cm)
 rv$richness[20] - rv$richness[1]
 #> rvar<2000>[1] mean ± sd:
-#> [1] -3.3 ± 0.44 
+#> [1] -3.3 ± 0.45 
 
 # Next, compare n_lv = 1 with update(mod, n_lv = 1L) and loo()
 # }

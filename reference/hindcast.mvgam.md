@@ -57,6 +57,8 @@ plot(x, series = NULL, ...)
   [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
   model or the abundance `N` of an
   [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+  or
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
   model at each closure unit, as an `mvgam_latent_state` object. Its
   [`print()`](https://rdrr.io/r/base/print.html) gives the range of the
   unit medians. [`summary()`](https://rdrr.io/r/base/summary.html) and
@@ -67,7 +69,7 @@ plot(x, series = NULL, ...)
   them per series, as a line with ribbons over time or as points with
   interval bars over units without an order. A multi-season fit holds
   several sites in each season. Its plot draws the mean over those sites
-  in each draw: the expected share of sites occupied, or the mean
+  in each draw: the expected proportion of sites occupied, or the mean
   abundance per site.
 
 - component:

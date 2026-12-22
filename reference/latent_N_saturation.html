@@ -41,6 +41,7 @@ and a unit at its cap is one the species occupies."><meta property="og:image" co
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -98,7 +99,8 @@ and a unit at its cap is one the species occupies.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A fitted <code>mvgam</code> with an <code><a href="nmix.html">nmix()</a></code> or <code><a href="occ.html">occ()</a></code> family</p></dd>
+<dd><p>A fitted <code>mvgam</code> with an <code><a href="nmix.html">nmix()</a></code>, <code><a href="occ.html">occ()</a></code> or
+<code><a href="distsamp.html">distsamp()</a></code> family</p></dd>
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
@@ -138,7 +140,7 @@ state equals <code>K_max</code>.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="nmix.html">nmix()</a></code>, <code><a href="occ.html">occ()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="nmix.html">nmix()</a></code>, <code><a href="occ.html">occ()</a></code>, <code><a href="distsamp.html">distsamp()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -156,19 +158,19 @@ state equals <code>K_max</code>.</p></dd>
 <span class="r-in"><span><span class="va">saturation</span> <span class="op">&lt;-</span> <span class="fu">latent_N_saturation</span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">saturation</span><span class="op">[</span><span class="va">saturation</span><span class="op">$</span><span class="va">saturated</span>, <span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    unit   label K_max p_saturated saturated</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2  sp_1_2     3      0.0555      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2  sp_1_2     3      0.0515      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3     3  sp_1_3     3      1.0000      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7     7  sp_1_7     3      0.1350      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7     7  sp_1_7     3      0.1360      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 11   11 sp_1_11     3      1.0000      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 15   15 sp_1_15     3      1.0000      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21   21 sp_1_21     3      0.1650      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21   21 sp_1_21     3      0.1640      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22   22 sp_1_22     4      1.0000      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23   23 sp_1_23     3      0.0725      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 36   36 sp_1_36     3      0.3590      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23   23 sp_1_23     3      0.0680      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36   36 sp_1_36     3      0.3630      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 41   41 sp_1_41     4      1.0000      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 45   45 sp_1_45     3      0.1520      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45   45 sp_1_45     3      0.1460      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 49   49 sp_1_49     4      1.0000      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 50   50 sp_1_50     3      0.0980      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 50   50 sp_1_50     3      0.0860      TRUE</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Next, raise 'cap' for the saturated units and refit</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

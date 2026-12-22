@@ -184,6 +184,7 @@ Other observation families:
 [`categ()`](https://nicholasjclark.github.io/mvgam/reference/categ.md),
 [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md),
 [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
 [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md),
 [`mvgam_families`](https://nicholasjclark.github.io/mvgam/reference/mvgam_families.md),
 [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),
@@ -220,10 +221,10 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>             Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept       0.25      0.14    -0.04     0.50 1.00     1702     1416
-#> p_Intercept     0.49      0.19     0.11     0.84 1.00     1913     1426
-#> env             0.09      0.13    -0.14     0.33 1.00     2318     1579
-#> p_tod_c         0.06      0.04    -0.02     0.14 1.00     2211     1171
+#> Intercept       0.25      0.13    -0.02     0.50 1.00     1835     1665
+#> p_Intercept     0.48      0.19     0.10     0.84 1.00     1815     1426
+#> env             0.09      0.12    -0.15     0.34 1.00     1885     1363
+#> p_tod_c         0.06      0.04    -0.03     0.14 1.00     2136     1458
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -240,20 +241,20 @@ summary(mod)
 # Abundance and detection, separated by the model
 head(predict(mod, type = "latent_state"))
 #>      Estimate Est.Error Q2.5 Q97.5
-#> [1,]    1.058 0.2463054    1     2
-#> [2,]    2.082 0.2851608    2     3
-#> [3,]    3.113 0.3410119    3     4
-#> [4,]    1.103 0.3169246    1     2
-#> [5,]    1.053 0.2263109    1     2
-#> [6,]    0.035 0.1891901    0     1
+#> [1,]   1.0545 0.2378193    1     2
+#> [2,]   2.0745 0.2664306    2     3
+#> [3,]   3.1125 0.3462711    3     4
+#> [4,]   1.1070 0.3187504    1     2
+#> [5,]   1.0535 0.2272962    1     2
+#> [6,]   0.0295 0.1692456    0     1
 head(predict(mod, type = "detection"))
 #>       Estimate  Est.Error      Q2.5     Q97.5
-#> [1,] 0.6835477 0.05853578 0.5645003 0.7917664
-#> [2,] 0.6093988 0.04479674 0.5146355 0.6910107
-#> [3,] 0.5401252 0.07348125 0.4016005 0.6746515
-#> [4,] 0.6373573 0.04418979 0.5471676 0.7194944
-#> [5,] 0.6536301 0.04753058 0.5598352 0.7426829
-#> [6,] 0.6369810 0.04414219 0.5466622 0.7189806
+#> [1,] 0.6799918 0.05796561 0.5648795 0.7870140
+#> [2,] 0.6081151 0.04548400 0.5154104 0.6926036
+#> [3,] 0.5412037 0.07643381 0.3825529 0.6907463
+#> [4,] 0.6351943 0.04385258 0.5471484 0.7147330
+#> [5,] 0.6509695 0.04690028 0.5579402 0.7393969
+#> [6,] 0.6348296 0.04381492 0.5465457 0.7143411
 plot(hindcast(mod, type = "latent_state"))
 
 
@@ -266,6 +267,6 @@ pp_check(mod, type = "fit_stat", stat = "freeman_tukey",
 #>   Statistic:        Freeman-Tukey
 #>   Aggregation:      closure unit
 #>   Posterior draws:  200
-#>   Bayesian p-value: 0.190
+#>   Bayesian p-value: 0.210
 # }
 ```

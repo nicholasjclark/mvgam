@@ -2,7 +2,7 @@
 
 > mvgam is an R package for Bayesian State-Space models of univariate and multivariate time series. brms writes the observation model, from a formula in brms syntax. mvgam adds a latent dynamic process to it, from a second formula (`trend_formula`), and fits the model in Stan.
 
-The observation formula takes the brms syntax: smooths from mgcv, random effects, distributional regression, monotonic effects and nearly every brms family. The latent process is a term in `trend_formula`: `RW()`, `AR()`, `CAR()`, `VAR()`, `ZMVN()`, `PW()` or `LLT()`. Each accepts covariates, correlated process errors (`cor = TRUE`), dynamic factors (`n_lv`) and hierarchical grouping (`gr`, `subgr`). mvgam adds families for occupancy (`occ()`), N-mixture (`nmix()`), compositions (`diri()`, `multi()`, `categ()`) and Tweedie data (`tweedie()`). `jsdgam()` fits joint species distribution models.
+The observation formula takes the brms syntax: smooths from mgcv, random effects, distributional regression, monotonic effects and nearly every brms family. The latent process is a term in `trend_formula`: `RW()`, `AR()`, `CAR()`, `VAR()`, `ZMVN()`, `PW()` or `LLT()`. Each accepts covariates, correlated process errors (`cor = TRUE`), dynamic factors (`n_lv`) and hierarchical grouping (`gr`, `subgr`). mvgam adds families for occupancy (`occ()`), N-mixture (`nmix()`), distance sampling (`distsamp()`), compositions (`diri()`, `multi()`, `categ()`) and Tweedie data (`tweedie()`). `jsdgam()` fits joint species distribution models.
 
 Fitted models work with the time series functions (`forecast()`, `hindcast()`, `lfo_cv()`, `score()`). They also work with the brms post-processing functions (`loo()`, `pp_check()`, `conditional_effects()`) and with the marginaleffects package. VAR fits add impulse responses (`irf()`), variance decompositions (`fevd()`) and stability measures (`stability()`). Version 2.0 replaced the version 1 argument `trend_model`. Code that passes it fails.
 
@@ -36,6 +36,7 @@ forecast(fit, newdata = dat_test)
 - [Integrated distribution models](https://nicholasjclark.github.io/mvgam/articles/idm.md)
 - [Occupancy models](https://nicholasjclark.github.io/mvgam/articles/occupancy.md)
 - [N-mixture models](https://nicholasjclark.github.io/mvgam/articles/nmix.md)
+- [Distance sampling](https://nicholasjclark.github.io/mvgam/articles/distance.md)
 - [Forecast evaluation](https://nicholasjclark.github.io/mvgam/articles/forecast_evaluation.md)
 
 ## Key reference pages

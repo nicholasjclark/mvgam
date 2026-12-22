@@ -39,6 +39,7 @@ methods."><meta property="og:image" content="https://nicholasjclark.github.io/mv
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -132,13 +133,16 @@ object, the corresponding test response vectors and time grids.
 <code>(ndraws x n_train)</code> matrix per series.</p></li>
 <li><p><code>forecasts</code> Named list of posterior forecast draw matrices when
 produced by <code><a href="https://generics.r-lib.org/reference/forecast.html" class="external-link">forecast()</a></code>, otherwise <code>NULL</code>.</p></li>
-<li><p><code>site_units</code> <code>TRUE</code> when the fit came from <code><a href="jsdgam.html">jsdgam()</a></code>. Its
-units are sites, which <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> refuses to draw along a time
-axis.</p></li>
+<li><p><code>site_units</code> <code>TRUE</code> when the fit's time column keys sites,
+as in a single-season detection model or a <code><a href="jsdgam.html">jsdgam()</a></code> fit.
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> refuses to draw those sites along a time axis.</p></li>
 <li><p><code>component</code> The state components of the trend the draws hold,
 such as <code>"slope"</code>, or <code>NULL</code> for the summed trend. Set through
 the <code>component</code> argument of <code><a href="hindcast.mvgam.html">hindcast.mvgam()</a></code> and
 <code><a href="forecast.mvgam.html">forecast.mvgam()</a></code>.</p></li>
+<li><p><code>state_label</code> The axis label of a closure-unit family's
+latent state for <code>type = "latent_state"</code>, such as
+<code>"Latent abundance (N)"</code>, otherwise <code>NULL</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>

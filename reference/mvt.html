@@ -43,6 +43,7 @@ follow a multivariate Student-t law. Their factors stay normal."><meta property=
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -117,6 +118,7 @@ ordination. <em>Methods in Ecology and Evolution</em>, 6(4):399-411.
 <code><a href="categ.html">categ()</a></code>,
 <code><a href="com_binomial.html">com_binomial()</a></code>,
 <code><a href="diri.html">diri()</a></code>,
+<code><a href="distsamp.html">distsamp()</a></code>,
 <code><a href="multi.html">multi()</a></code>,
 <code><a href="mvgam_families.html">mvgam_families</a></code>,
 <code><a href="mvn.html">mvn()</a></code>,
@@ -145,8 +147,8 @@ ordination. <em>Methods in Ecology and Evolution</em>, 6(4):399-411.
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The degrees of freedom, against 5 in the simulation</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/posterior_summary.html" class="external-link">posterior_summary</a></span><span class="op">(</span><span class="va">fit</span>, variable <span class="op">=</span> <span class="st">"nu"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Estimate Est.Error     Q2.5    Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nu  5.90633  3.102553 2.872064 13.52778</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Estimate Est.Error     Q2.5   Q97.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nu 6.217367  3.785625 2.943302 15.2351</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

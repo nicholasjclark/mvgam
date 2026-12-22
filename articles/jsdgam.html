@@ -56,6 +56,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -101,7 +102,7 @@
                         <h4 data-toc-skip class="author">Nicholas J
 Clark</h4>
             
-            <h4 data-toc-skip class="date">2026-11-27</h4>
+            <h4 data-toc-skip class="date">2026-12-22</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/nicholasjclark/mvgam/blob/master/vignettes/articles/jsdgam.Rmd" class="external-link"><code>vignettes/articles/jsdgam.Rmd</code></a></small>
       <div class="d-none name"><code>jsdgam.Rmd</code></div>
@@ -224,13 +225,13 @@ place of 41:</p>
 <span>  chains <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">2025</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="va">mod_env</span>, trend_effects <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                                Estimate Est.Error       Q2.5     Q97.5</span></span>
-<span><span class="co">#&gt; Bare.ground:.trend1_trend   0.135920869 0.2246674 -0.3161984 0.5727267</span></span>
-<span><span class="co">#&gt; Bare.ground:.trend2_trend   0.138474012 0.2402835 -0.3471773 0.5986654</span></span>
-<span><span class="co">#&gt; .trend1:Canopy.cover_trend  0.409699649 0.3950048 -0.4941376 1.0748073</span></span>
-<span><span class="co">#&gt; .trend2:Canopy.cover_trend  0.540998805 0.4532449 -0.5594951 1.2252004</span></span>
-<span><span class="co">#&gt; .trend1:Shrub.cover_trend  -0.007575108 0.2152181 -0.4332874 0.4147369</span></span>
-<span><span class="co">#&gt; .trend2:Shrub.cover_trend   0.099059212 0.2335979 -0.3686123 0.5473352</span></span></code></pre></div>
+<span><span class="co">#&gt;                               Estimate Est.Error       Q2.5     Q97.5</span></span>
+<span><span class="co">#&gt; Bare.ground:.trend1_trend   0.14965399 0.2196317 -0.2882700 0.5743736</span></span>
+<span><span class="co">#&gt; Bare.ground:.trend2_trend   0.14799538 0.2412444 -0.3392141 0.5947688</span></span>
+<span><span class="co">#&gt; .trend1:Canopy.cover_trend  0.39962106 0.3542080 -0.3703361 1.0261020</span></span>
+<span><span class="co">#&gt; .trend2:Canopy.cover_trend  0.58088138 0.4424341 -0.5632464 1.2409565</span></span>
+<span><span class="co">#&gt; .trend1:Shrub.cover_trend  -0.01727280 0.2196022 -0.4395489 0.4176590</span></span>
+<span><span class="co">#&gt; .trend2:Shrub.cover_trend   0.09705056 0.2289041 -0.3580461 0.5441978</span></span></code></pre></div>
 <p><code><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef()</a></code> reports the slopes in the same rotated basis as
 the identified loadings <code>Z_tilde</code>. A species’ response is the
 product of its loadings and these slopes. <code><a href="../reference/species_effects.html">species_effects()</a></code>
@@ -248,9 +249,9 @@ each covariate, on the log scale of expected counts. Outlined cells have
 a posterior probability of their sign above 0.95.
 </p>
 </div>
-<p>Under denser canopy 8 of the 41 species become more abundant and 9
+<p>Under denser canopy 9 of the 41 species become more abundant and 10
 less abundant, each with a posterior probability above 0.95. The mean
-responses run from -0.98 for Monomorium rothsteini to 1.93 for
+responses run from -1.01 for Monomorium rothsteini to 1.91 for
 Aphaenogaster longiceps. <code>summary(se)</code> lists every species’
 estimate and interval.</p>
 </div>
@@ -312,9 +313,9 @@ likelihood:</p>
 <span><span class="va">loo_cmp</span></span>
 <span><span class="co">#&gt;           model elpd_diff se_diff p_worse diag_diff       diag_elpd</span></span>
 <span><span class="co">#&gt;  trait-informed       0.0     0.0      NA           18 k_psis &gt; 0.7</span></span>
-<span><span class="co">#&gt;      uninformed     -33.3     7.5    1.00           22 k_psis &gt; 0.7</span></span></code></pre></div>
+<span><span class="co">#&gt;      uninformed     -30.7     7.0    1.00           20 k_psis &gt; 0.7</span></span></code></pre></div>
 <p>Leave-one-out ranks the trait-informed prior first. The other trails
-it by 33.3 (SE 7.5) in expected log predictive density.</p>
+it by 30.7 (SE 7.0) in expected log predictive density.</p>
 </div>
 <div class="section level2">
 <h2 id="residual-correlations">Residual correlations<a class="anchor" aria-label="anchor" href="#residual-correlations"></a>
@@ -357,9 +358,9 @@ Posterior median expected richness along canopy cover, with nested 20%,
 40%, 60% and 80% credible intervals.
 </p>
 </div>
-<p>Expected richness barely changes, from 22.4 species at the most open
-sites to 21.8 under the densest canopy. The posterior probability that
-dense canopy holds fewer species is 0.60.</p>
+<p>Expected richness barely changes, from 24.2 species at the most open
+sites to 23.6 under the densest canopy. The posterior probability that
+dense canopy holds fewer species is 0.61.</p>
 <p>Richness counts species without regard to how common they are. Each
 species weighs into diversity and traits by its expected count. A Hill
 number gives how many equally common species would match the community’s
@@ -374,7 +375,7 @@ nested 20%, 40%, 60% and 80% credible intervals.
 </p>
 </div>
 <p>The exponential of Shannon entropy, the Hill number of order one,
-peaks at 26 species near a canopy cover of -0.1 and falls to 18 under
+peaks at 24 species near a canopy cover of -0.1 and falls to 18 under
 the densest canopy. Dense canopy keeps a list of species as long as open
 ground does, while a few of them come to dominate the counts.</p>
 <p><code>plot(cm, type = "cooccurrence")</code> draws the pairs of
@@ -422,8 +423,8 @@ models fixed.</p>
 </h2>
 <p>The trait prior and column shrinkage tested two assumptions of the
 first ant community models: independent loadings and two factors.
-Leave-one-out ranked the trait-informed prior first, by 33.3 in expected
-log predictive density against a standard error of 7.5. Given a ceiling
+Leave-one-out ranked the trait-informed prior first, by 30.7 in expected
+log predictive density against a standard error of 7.0. Given a ceiling
 of 6 factors, the shrinkage prior kept 2 active, against the 2 the first
 models assumed. Each extension is one argument to a single
 <code><a href="../reference/jsdgam.html">jsdgam()</a></code> call, as are the environmental slopes that gave
@@ -438,7 +439,8 @@ with its arguments and output. <code><a href="../reference/how_to_cite.mvgam.htm
 methods paragraph for a fitted model, naming the architecture it used.
 <code><a href="../reference/jsdgam.html">jsdgam()</a></code> also takes a phylogeny through <code>phylo</code>,
 trait-mediated environmental responses through <code>trait_slopes</code>
-and imperfect detection through the <code><a href="../reference/occ.html">occ()</a></code> family.</p>
+and imperfect detection through the <code><a href="../reference/occ.html">occ()</a></code>,
+<code><a href="../reference/nmix.html">nmix()</a></code> and <code><a href="../reference/distsamp.html">distsamp()</a></code> families.</p>
 <p>Related articles:</p>
 <ul>
 <li>
@@ -447,6 +449,9 @@ dynamics over time.</li>
 <li>
 <a href="nmix.html">N-mixture models</a> cover the closure-unit
 families that <code><a href="../reference/occ.html">occ()</a></code> belongs to.</li>
+<li>
+<a href="distance.html">Distance sampling</a> fits
+<code><a href="../reference/jsdgam.html">jsdgam()</a></code> to a bird community counted by distance band.</li>
 <li>
 <a href="mvgam_overview.html">mvgam overview</a> introduces the
 observation and trend formulas.</li>

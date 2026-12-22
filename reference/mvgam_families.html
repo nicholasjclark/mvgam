@@ -7,6 +7,8 @@ and counts whose dispersion a negative binomial cannot reach.
 Pass a family as you would to brms::brm() or stats::glm(), for
 example mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix()).
 The N-mixture article fits nmix().
+The distance sampling article fits
+distsamp().
 The JSDM article fits a joint species
 distribution model."><meta property="og:description" content="mvgam() and jsdgam() accept the observation families that
 brms and stats define. mvgam adds families for
@@ -16,6 +18,8 @@ and counts whose dispersion a negative binomial cannot reach.
 Pass a family as you would to brms::brm() or stats::glm(), for
 example mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix()).
 The N-mixture article fits nmix().
+The distance sampling article fits
+distsamp().
 The JSDM article fits a joint species
 distribution model."><meta property="og:image" content="https://nicholasjclark.github.io/mvgam/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -51,6 +55,7 @@ distribution model."><meta property="og:image" content="https://nicholasjclark.g
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -93,6 +98,8 @@ and counts whose dispersion a negative binomial cannot reach.</p>
 <p>Pass a family as you would to <code><a href="https://paulbuerkner.com/brms/reference/brm.html" class="external-link">brms::brm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm()</a></code>, for
 example <code>mvgam(y ~ 1, trend_formula = ~ x + AR(p = 1), family = nmix())</code>.
 The <a href="https://nicholasjclark.github.io/mvgam/articles/nmix.html">N-mixture article</a> fits <code><a href="nmix.html">nmix()</a></code>.
+The <a href="https://nicholasjclark.github.io/mvgam/articles/distance.html">distance sampling article</a> fits
+<code><a href="distsamp.html">distsamp()</a></code>.
 The <a href="https://nicholasjclark.github.io/mvgam/articles/jsdgam.html">JSDM article</a> fits a joint species
 distribution model.</p>
     </div>
@@ -107,7 +114,7 @@ accepts <code>"logit"</code> alone. The table lists every argument.</p>
 <table class="table table"><tr><td><strong>Family</strong></td><td><strong>Link</strong></td><td><strong>Arguments</strong></td></tr><tr><td><code><a href="tweedie.html">tweedie()</a></code></td><td>log</td><td><code>M</code>, the truncation point of the
 compound Poisson sum</td></tr><tr><td><code><a href="beta_nb.html">beta_nb()</a></code></td><td>log</td><td>none</td></tr><tr><td><code><a href="com_binomial.html">com_binomial()</a></code></td><td>logit</td><td><code>link</code>, <code>"logit"</code> only</td></tr><tr><td><code><a href="nmix.html">nmix()</a></code></td><td>log (state), logit (detection)</td><td><code>type</code>, one of
 <code>"poisson_binomial"</code>, <code>"royle_nichols"</code> or
-<code>"poisson_poisson"</code>; <code>multi_season</code></td></tr><tr><td><code><a href="occ.html">occ()</a></code></td><td>logit (state and detection)</td><td><code>multi_season</code></td></tr><tr><td><code><a href="diri.html">diri()</a></code></td><td>softmax over each unit's categories</td><td>none</td></tr><tr><td><code><a href="multi.html">multi()</a></code></td><td>softmax over each unit's categories</td><td>none</td></tr><tr><td><code><a href="categ.html">categ()</a></code></td><td>softmax over each unit's categories</td><td>none</td></tr><tr><td><code><a href="mvn.html">mvn()</a></code></td><td>identity</td><td>none</td></tr><tr><td><code><a href="mvt.html">mvt()</a></code></td><td>identity</td><td>none</td></tr></table></div>
+<code>"poisson_poisson"</code>; <code>multi_season</code></td></tr><tr><td><code><a href="occ.html">occ()</a></code></td><td>logit (state and detection)</td><td><code>multi_season</code></td></tr><tr><td><code><a href="distsamp.html">distsamp()</a></code></td><td>log (state and <code>sigma</code>), logit (<code>phi</code>)</td><td><code>transect</code>, <code>key</code>, <code>availability</code>, <code>multi_season</code></td></tr><tr><td><code><a href="diri.html">diri()</a></code></td><td>softmax over each unit's categories</td><td>none</td></tr><tr><td><code><a href="multi.html">multi()</a></code></td><td>softmax over each unit's categories</td><td>none</td></tr><tr><td><code><a href="categ.html">categ()</a></code></td><td>softmax over each unit's categories</td><td>none</td></tr><tr><td><code><a href="mvn.html">mvn()</a></code></td><td>identity</td><td>none</td></tr><tr><td><code><a href="mvt.html">mvt()</a></code></td><td>identity</td><td>none</td></tr></table></div>
     <div class="section level2">
     <h2 id="choosing-by-the-shape-of-the-response">Choosing by the shape of the response<a class="anchor" aria-label="anchor" href="#choosing-by-the-shape-of-the-response"></a></h2>
 
@@ -162,7 +169,9 @@ negative binomial reaches.</p></dd>
 <dt>Repeat visits to a site</dt>
 <dd><p><code><a href="nmix.html">nmix()</a></code> estimates latent
 abundance from repeated counts. <code><a href="occ.html">occ()</a></code> estimates latent
-occupancy from repeated detection histories.</p></dd>
+occupancy from repeated detection histories. <code><a href="distsamp.html">distsamp()</a></code>
+estimates latent abundance from counts binned by distance,
+from one survey or several.</p></dd>
 
 <dt>Several responses measured together</dt>
 <dd><p><code><a href="mvn.html">mvn()</a></code> and <code><a href="mvt.html">mvt()</a></code>,
@@ -188,14 +197,19 @@ gives.</p>
     <h2 id="data-layout">Data layout<a class="anchor" aria-label="anchor" href="#data-layout"></a></h2>
 
 
-<p><code><a href="nmix.html">nmix()</a></code> and <code><a href="occ.html">occ()</a></code> are closure-unit families. A closure unit is a
-site, or a site in one season, whose true occupancy or abundance
-holds across its repeat visits. The families expect several rows
-per closure unit, one per visit. They model the state and the
+<p><code><a href="nmix.html">nmix()</a></code>, <code><a href="occ.html">occ()</a></code> and <code><a href="distsamp.html">distsamp()</a></code> are closure-unit families. A
+closure unit is a site, or a site in one season, whose true
+occupancy or abundance holds across its repeat visits. The families
+expect several rows per closure unit, one per visit. <code><a href="distsamp.html">distsamp()</a></code>
+takes one row per distance band of each visit, with the band edges
+in <code>dist_lo</code> and <code>dist_hi</code>. They model the state and the
 detection process with separate linear predictors. <code><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf()</a></code> supplies
-the second, as in <code>bf(y ~ elev, p ~ tod)</code>.
+the second, as in <code>bf(y ~ elev, p ~ tod)</code>. A <code><a href="distsamp.html">distsamp()</a></code> fit names
+its detection scale instead, as in <code>bf(y ~ elev, sigma ~ tod)</code>.
 <code><a href="sim_closure_unit_data.html">sim_closure_unit_data()</a></code> simulates the layout they take.
 <code><a href="pivot_detection_array.html">pivot_detection_array()</a></code> reshapes a site-by-visit array into it.
+<code><a href="bin_distances.html">bin_distances()</a></code> counts a table of detection distances into
+bands.
 <code><a href="diri.html">diri()</a></code>, <code><a href="multi.html">multi()</a></code>, <code><a href="categ.html">categ()</a></code>, <code><a href="mvn.html">mvn()</a></code> and <code><a href="mvt.html">mvt()</a></code> also take
 several rows per unit, one per category or response.</p>
     </div>
@@ -223,6 +237,7 @@ which fits the additive log-ratios of the proportions.</p>
 <code><a href="categ.html">categ()</a></code>,
 <code><a href="com_binomial.html">com_binomial()</a></code>,
 <code><a href="diri.html">diri()</a></code>,
+<code><a href="distsamp.html">distsamp()</a></code>,
 <code><a href="multi.html">multi()</a></code>,
 <code><a href="mvn.html">mvn()</a></code>,
 <code><a href="mvt.html">mvt()</a></code>,

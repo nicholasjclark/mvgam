@@ -56,6 +56,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -101,7 +102,7 @@
                         <h4 data-toc-skip class="author">Nicholas J
 Clark</h4>
             
-            <h4 data-toc-skip class="date">2026-12-21</h4>
+            <h4 data-toc-skip class="date">2026-12-22</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/nicholasjclark/mvgam/blob/master/vignettes/data.Rmd" class="external-link"><code>vignettes/data.Rmd</code></a></small>
       <div class="d-none name"><code>data.Rmd</code></div>
@@ -547,9 +548,10 @@ It also refuses a frame missing a column the formulas use.</p>
 <h2 id="closure-unit-data-shape">Closure-unit data shape<a class="anchor" aria-label="anchor" href="#closure-unit-data-shape"></a>
 </h2>
 <p>Closure-unit families add a <code>visit</code> column to the long
-format above. They are <code><a href="../reference/occ.html">occ()</a></code> and the variants of
-<code><a href="../reference/nmix.html">nmix()</a></code>. Each row records one visit to a sampling unit. The
-<code><a href="../reference/sim_closure_unit_data.html">sim_closure_unit_data()</a></code> helper builds this layout:</p>
+format above. They are <code><a href="../reference/occ.html">occ()</a></code>, the variants of
+<code><a href="../reference/nmix.html">nmix()</a></code> and <code><a href="../reference/distsamp.html">distsamp()</a></code>. Each row records one
+visit to a sampling unit. The <code><a href="../reference/sim_closure_unit_data.html">sim_closure_unit_data()</a></code>
+helper builds this layout:</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">occ_dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_closure_unit_data.html">sim_closure_unit_data</a></span><span class="op">(</span></span>
 <span>  family    <span class="op">=</span> <span class="fu"><a href="../reference/occ.html">occ</a></span><span class="op">(</span><span class="op">)</span>,</span>
@@ -599,6 +601,29 @@ there:</p>
 <span><span class="co">#&gt;   Row 12: cap = 2, y = 3.</span></span></code></pre></div>
 <p>The <a href="https://nicholasjclark.github.io/mvgam/articles/nmix.html">N-mixture
 article</a> fits a model to data in this layout.</p>
+<p><code><a href="../reference/distsamp.html">distsamp()</a></code> splits each visit into distance bands. A row
+holds the count in one band, whose edges are the columns
+<code>dist_lo</code> and <code>dist_hi</code>. A unit surveyed once
+needs no <code>visit</code> column. As for the other closure-unit
+families, <code>time</code> keys the unit. Each site of a single season
+takes its own <code>time</code>. <code><a href="../reference/bin_distances.html">bin_distances()</a></code> builds the
+layout from a table of detection distances and a table of surveys:</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">surveys</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>time <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, forest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2</span>, <span class="fl">0.7</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">detections</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, series <span class="op">=</span> <span class="st">"wren"</span>,</span>
+<span>                         distance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">31</span>, <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">bands</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bin_distances.html">bin_distances</a></span><span class="op">(</span><span class="va">detections</span>, <span class="va">surveys</span>,</span>
+<span>                       dist_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, <span class="fl">25</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">bands</span></span>
+<span><span class="co">#&gt;   series time dist_lo dist_hi y forest</span></span>
+<span><span class="co">#&gt; 1   wren    1       0      10 1    0.2</span></span>
+<span><span class="co">#&gt; 2   wren    1      10      25 0    0.2</span></span>
+<span><span class="co">#&gt; 3   wren    1      25      50 1    0.2</span></span>
+<span><span class="co">#&gt; 4   wren    2       0      10 0    0.7</span></span>
+<span><span class="co">#&gt; 5   wren    2      10      25 1    0.7</span></span>
+<span><span class="co">#&gt; 6   wren    2      25      50 0    0.7</span></span>
+<span><span class="fu"><a href="../reference/mvgam_data.html">mvgam_data</a></span><span class="op">(</span><span class="va">bands</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/distsamp.html">distsamp</a></span><span class="op">(</span><span class="op">)</span>, formula <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">forest</span>,</span>
+<span>           plot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="joint-species-distribution-models">Joint species distribution models<a class="anchor" aria-label="anchor" href="#joint-species-distribution-models"></a>
@@ -610,7 +635,7 @@ species, a factor. The units carry no time order. <code><a href="../reference/js
 fits a <code><a href="../reference/ZMVN.html">ZMVN()</a></code> factor model over them. Given that trend,
 <code><a href="../reference/mvgam_data.html">mvgam_data()</a></code> runs the checks <code><a href="../reference/jsdgam.html">jsdgam()</a></code>
 runs:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">jsdm_dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span></span>
 <span>  site <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">20</span>,</span>
@@ -636,7 +661,7 @@ constructor name other columns. A model of <code>birdsong</code> can use
 <code><a href="../reference/mvgam_data.html">mvgam_data()</a></code> takes the column names from the constructor,
 as <code><a href="../reference/mvgam.html">mvgam()</a></code> does. It finds the four species in
 <code>species</code> and the 80 weeks in <code>week</code>:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mvgam_data.html">mvgam_data</a></span><span class="op">(</span></span>
 <span>  <span class="va">birdsong</span>,</span>
 <span>  formula       <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="fl">1</span>,</span>

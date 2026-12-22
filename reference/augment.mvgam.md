@@ -73,16 +73,19 @@ training data plus:
 
 - `.unit` – only for closure-unit families
   ([`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
-  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)):
+  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)):
   the closure-unit ID this row belongs to. Rows sharing the same `.unit`
   share the same `.resid*` columns (see below).
 
-## Closure-unit families ([`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md), [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md))
+## Closure-unit families ([`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md), [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md), [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md))
 
-`.fitted` is the expected count of each visit: `psi * p` for
-[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
+`.fitted` is the expected count of each row: `psi * p` for
+[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
 `lambda * p` for
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md).
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
+`lambda` times the band's cell probability for
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md).
 [`residuals.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/residuals.mvgam.md)
 computes one residual per closure unit, a site in a season, from the PIT
 of the summed visit counts. Each visit row of a unit repeats that

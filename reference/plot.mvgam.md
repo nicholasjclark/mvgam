@@ -38,9 +38,10 @@ plot(
       draws them. For a model that fits, they look like independent
       standard normal draws. A series observed at unevenly spaced times
       shows a semivariogram in place of the ACF and partial ACF. An
-      [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
-      or
+      [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
       [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+      or
+      [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
       fit has one residual per closure unit and draws the Q-Q plot
       alone.
 
@@ -54,39 +55,55 @@ plot(
 
   :   The latent trend over the training times, from
       [`hindcast.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/hindcast.mvgam.md),
-      or the state component `component` names. A
+      or the state component `component` names. A fit whose time column
+      keys sites refuses it, as a single-season detection model or a
       [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
-      fit has sites in place of times and refuses it.
+      fit does.
 
   `"factors"`
 
-  :   The path of each latent factor.
+  :   The path of each latent factor. A fit whose time column keys sites
+      refuses it.
+      [`ordinate()`](https://nicholasjclark.github.io/mvgam/reference/ordinate.md)
+      draws its sites' scores.
       [`active_factors()`](https://nicholasjclark.github.io/mvgam/reference/active_factors.md)
       reports the variance each factor carries.
 
   `"series"`
 
-  :   The observed data the fit carries.
+  :   The observed data the fit carries. An
+      [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+      [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+      or
+      [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+      fit draws each closure unit's total. A fit whose `time` keys
+      sites, as a single-season detection model or a
+      [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
+      fit does, draws each series' proportion of sites above zero and
+      its mean over sites.
       [`mvgam_data()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_data.md)
       plots data before a fit.
 
   `"latent_state"`
 
   :   The latent state of an
-      [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
-      or
+      [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
       [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+      or
+      [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
       fit drawn from the covariates and the fitted trend, unconditioned
       on the visits: occupancy `psi` or abundance `N`, by series and
       time. A multi-season fit draws the mean over the sites of each
-      season. `hindcast(type = "latent_state")` conditions each unit on
-      its visits as well.
+      season. A fit whose `time` keys sites draws an interval per site.
+      `hindcast(type = "latent_state")` conditions each unit on its
+      visits as well.
 
 - series:
 
   A series index or name. `"trend"` and `"series"` also take `"all"`,
   their default. `"residuals"` draws one series, the first by default.
-  `"smooths"`, `"factors"` and `"latent_state"` ignore it.
+  `"latent_state"` draws the series it names, all by default.
+  `"smooths"` and `"factors"` ignore it.
 
 - resp:
 

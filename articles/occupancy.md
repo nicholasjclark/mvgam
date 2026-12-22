@@ -569,7 +569,7 @@ mod_ext <- mvgam(
   trend_formula = ~ AR(),
   data = train,
   family = occ(multi_season = TRUE),
-  prior = prior(normal(0, 1), class = b, dpar = p)
+  prior = prior(std_normal(), class = b, dpar = p)
 )
 ```
 
@@ -587,9 +587,11 @@ The [N-mixture models
 article](https://nicholasjclark.github.io/mvgam/articles/nmix.md) shows
 how to estimate abundance from repeated counts using the same data
 layout, while the [Joint species distribution models
-article](https://nicholasjclark.github.io/mvgam/articles/jsdgam.md)
-shows how to share latent factors among many species. The following
-papers offer useful material about occupancy models:
+article](https://nicholasjclark.github.io/mvgam/articles/jsdgam.md) fits
+latent factors to many species. The [distance sampling
+article](https://nicholasjclark.github.io/mvgam/articles/distance.md)
+estimates abundance from counts binned by distance. The following papers
+offer useful material about occupancy models:
 
 MacKenzie DI and Bailey LL (2004). Assessing the fit of site-occupancy
 models. *Journal of Agricultural, Biological, and Environmental

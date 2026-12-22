@@ -39,6 +39,7 @@ maps the trend to the response scale."><meta property="og:image" content="https:
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -137,14 +138,15 @@ series.</p></dd>
 <code>trials * p</code> and a zero-inflated mean is <code>(1 - zi) * mu</code>.</p></li>
 <li><p><code>"link"</code> returns the linear predictor on the link scale.</p></li>
 <li><p><code>"trend"</code> returns the latent trend on the link scale.</p></li>
-<li><p><code>"latent_state"</code> returns the latent state of an <code><a href="occ.html">occ()</a></code> or
-<code><a href="nmix.html">nmix()</a></code> fit: the occupancy probability, or the abundance <code>N</code>.
+<li><p><code>"latent_state"</code> returns the latent state of an <code><a href="occ.html">occ()</a></code>,
+<code><a href="nmix.html">nmix()</a></code> or <code><a href="distsamp.html">distsamp()</a></code> fit: the occupancy probability, or the
+abundance <code>N</code>.
 The hindcast conditions each closure unit on its own visits, as
 <code>hindcast(type = "latent_state")</code> does. The forecast takes the
 state from the covariates and the propagated trend. A
 multi-season fit holds one unit per site in each season and
 returns the mean over those sites, which for <code><a href="occ.html">occ()</a></code> is the
-expected share of sites occupied.</p></li>
+expected proportion of sites occupied.</p></li>
 </ul></dd>
 
 

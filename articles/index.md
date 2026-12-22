@@ -80,6 +80,13 @@ Closure-unit families that separate what is there from what was seen.
   imperfect detection in repeated counts, including dynamic abundance
   over time.
 
+- [Distance sampling with
+  mvgam](https://nicholasjclark.github.io/mvgam/articles/distance.md):
+
+  Fit hierarchical distance sampling models in R with mvgam to estimate
+  density from counts binned by distance, for one species, a community
+  and a population followed over years.
+
 ### Evaluating forecasts
 
 Scoring rules, rolling-origin cross-validation and ensembles.

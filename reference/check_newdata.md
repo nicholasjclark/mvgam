@@ -55,6 +55,7 @@ that model predicts from.
 [`forecast.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/forecast.mvgam.md)
 
 Other model fitting:
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md),
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md),
 [`mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mvgam.md),
 [`mvgam_data()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_data.md),

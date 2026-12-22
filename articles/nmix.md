@@ -172,45 +172,45 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>              Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept        2.90      0.44     1.97     3.77 1.00      930     1014
-#> p_Intercept      0.58      0.23     0.14     1.02 1.00     2774     2789
-#> p_seriessp_2     0.37      0.27    -0.18     0.90 1.00     3866     2621
-#> p_seriessp_3    -0.99      0.29    -1.54    -0.44 1.00     3107     3014
-#> p_seriessp_4    -0.20      0.36    -0.99     0.47 1.00     2990     2349
-#> p_wind          -1.37      0.12    -1.62    -1.14 1.00     3279     2732
+#> Intercept        2.89      0.41     2.03     3.67 1.00     1919     2181
+#> p_Intercept      0.57      0.23     0.12     1.01 1.00     3912     2952
+#> p_seriessp_2     0.37      0.27    -0.19     0.88 1.00     4834     3040
+#> p_seriessp_3    -0.99      0.28    -1.51    -0.42 1.00     4470     3480
+#> p_seriessp_4    -0.21      0.36    -0.99     0.45 1.00     3578     2500
+#> p_wind          -1.37      0.12    -1.61    -1.14 1.00     4501     3112
 #> 
 #> == Trend Model ==
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(sseries_1)             0.81      0.47     0.27     2.12 1.00     1408
-#> sds(stempseriessp_1_1)     1.40      1.21     0.05     4.44 1.00     1169
-#> sds(stempseriessp_2_1)     3.85      1.69     1.69     7.97 1.00     2590
-#> sds(stempseriessp_3_1)     1.02      0.99     0.04     3.65 1.00     2064
-#> sds(stempseriessp_4_1)     1.28      1.13     0.04     4.39 1.00     1645
+#> sds(sseries_1)             0.80      0.47     0.28     2.09 1.00     1535
+#> sds(stempseriessp_1_1)     1.40      1.20     0.05     4.47 1.00     1690
+#> sds(stempseriessp_2_1)     3.92      1.81     1.73     8.43 1.00     3932
+#> sds(stempseriessp_3_1)     1.02      1.04     0.04     3.60 1.00     2045
+#> sds(stempseriessp_4_1)     1.24      1.05     0.05     4.07 1.00     2133
 #>                        Tail_ESS
-#> sds(sseries_1)             1200
-#> sds(stempseriessp_1_1)     1894
-#> sds(stempseriessp_2_1)     2774
-#> sds(stempseriessp_3_1)     2360
-#> sds(stempseriessp_4_1)     1614
+#> sds(sseries_1)              831
+#> sds(stempseriessp_1_1)     2299
+#> sds(stempseriessp_2_1)     3303
+#> sds(stempseriessp_3_1)     2309
+#> sds(stempseriessp_4_1)     2334
 #> 
 #> Regression Coefficients:
 #>                    Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> stemp:seriessp_1_1     1.70      1.87    -2.66     4.51 1.00     1024     1999
-#> stemp:seriessp_2_1     2.16      3.07    -3.97     8.28 1.00     2428     2750
-#> stemp:seriessp_3_1    -3.03      1.52    -6.35     0.09 1.00     1878     1831
-#> stemp:seriessp_4_1    -1.05      1.70    -4.12     2.93 1.00     1930     2058
+#> stemp:seriessp_1_1     1.66      1.86    -2.54     4.43 1.00     1709     2413
+#> stemp:seriessp_2_1     2.20      2.95    -3.61     7.98 1.00     3401     2825
+#> stemp:seriessp_3_1    -3.04      1.49    -6.33     0.13 1.00     2615     2006
+#> stemp:seriessp_4_1    -1.14      1.63    -4.30     2.56 1.00     3014     2575
 #> 
 #> Trend Specific Parameters:
 #>                   Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> sigma_trend[sp_1]     0.22      0.07     0.11     0.38 1.00     2075     2753
-#> sigma_trend[sp_2]     0.24      0.08     0.12     0.42 1.00     2372     2737
-#> sigma_trend[sp_3]     0.26      0.08     0.13     0.45 1.00     2234     2976
-#> sigma_trend[sp_4]     0.23      0.08     0.11     0.43 1.00     2584     2935
-#> ar1_trend[sp_1]       0.05      0.36    -0.61     0.76 1.00     1451     1195
-#> ar1_trend[sp_2]       0.17      0.39    -0.57     0.86 1.00     1890     2110
-#> ar1_trend[sp_3]       0.19      0.35    -0.52     0.84 1.01     1614     1317
-#> ar1_trend[sp_4]       0.05      0.36    -0.63     0.76 1.00     2605     2101
+#> sigma_trend[sp_1]     0.22      0.07     0.11     0.38 1.00     2159     3028
+#> sigma_trend[sp_2]     0.24      0.08     0.12     0.42 1.00     2037      793
+#> sigma_trend[sp_3]     0.26      0.08     0.13     0.46 1.00     2549     2265
+#> sigma_trend[sp_4]     0.23      0.08     0.11     0.42 1.00     2831     2758
+#> ar1_trend[sp_1]       0.05      0.37    -0.63     0.78 1.00     2145     2287
+#> ar1_trend[sp_2]       0.19      0.38    -0.56     0.87 1.00     2207     2097
+#> ar1_trend[sp_3]       0.18      0.34    -0.50     0.82 1.00     2221     2337
+#> ar1_trend[sp_4]       0.06      0.34    -0.60     0.72 1.00     3212     2414
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -225,7 +225,7 @@ summary(mod)
 #> Use `how_to_cite(fit)` for a methods paragraph and `methods_md(fit)` for its equations.
 ```
 
-The wind coefficient `p_wind` is -1.37 \[-1.62, -1.14\] on the logit
+The wind coefficient `p_wind` is -1.37 \[-1.61, -1.14\] on the logit
 scale, against the simulated value of $`-1.5`$.
 
 ## Latent abundance
@@ -344,7 +344,7 @@ fit_stat
 #>   Statistic:        chi-squared
 #>   Aggregation:      closure unit
 #>   Posterior draws:  500
-#>   Bayesian p-value: 0.632
+#>   Bayesian p-value: 0.628
 ```
 
 A Bayesian p-value near 0 would mean the replicates rarely reach the
@@ -358,11 +358,11 @@ unit:
 
 sat <- latent_N_saturation(mod)
 max(sat$p_saturated)
-#> [1] 0.0185
+#> [1] 0.0235
 ```
 
 The largest probability any unit gives to reaching the cap of 80 is
-0.018.
+0.024.
 
 ## Other observation processes
 
@@ -378,6 +378,13 @@ each of them.
 | Poisson-binomial (Royle 2004) | [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) | Counts that cannot exceed $`N`$ | Probability $`p`$ per individual and visit, logit link |
 | Royle-Nichols (Royle and Nichols 2003) | `nmix("royle_nichols")` | Detection or non-detection | Probability $`r`$ per individual. A visit detects the species with probability $`1 - (1 - r)^N`$ |
 | Poisson-Poisson | `nmix("poisson_poisson")` | Counts that can record one individual more than once | Encounter rate $`p`$ per individual and visit, log link |
+
+When observers record how far each animal was from them, the
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+family estimates detection from those distances instead of from repeated
+visits. The [distance sampling
+article](https://nicholasjclark.github.io/mvgam/articles/distance.md)
+fits it to bird point counts.
 
 ## Summary
 
@@ -404,7 +411,9 @@ converts detection arrays from unmarked, spOccupancy or ubms into the
 long format used here. The [occupancy
 article](https://nicholasjclark.github.io/mvgam/articles/occupancy.md)
 fits [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
-models to the same layout.
+models to the same layout. `warbler_counts` holds repeated counts of 12
+forest birds at 373 points of Hubbard Brook, ready for
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md).
 [`how_to_cite()`](https://nicholasjclark.github.io/mvgam/reference/how_to_cite.mvgam.md)
 writes a methods paragraph for a fitted model, citing the N-mixture
 variant it used.

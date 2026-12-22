@@ -63,6 +63,7 @@ Other observation families:
 [`categ()`](https://nicholasjclark.github.io/mvgam/reference/categ.md),
 [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md),
 [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
 [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md),
 [`mvgam_families`](https://nicholasjclark.github.io/mvgam/reference/mvgam_families.md),
 [`mvt()`](https://nicholasjclark.github.io/mvgam/reference/mvt.md),
@@ -89,7 +90,7 @@ fit <- jsdgam(
   chains         = 2L,
   silent         = 2
 )
-#> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
+#> Warning: 9 of 2000 (0.4%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 #> Warning: 2 of 2 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.
@@ -106,37 +107,37 @@ summary(fit)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept         -0.41      0.11    -0.62    -0.19 1.00      310      540
-#> env                0.35      0.13     0.11     0.61 1.01      135      192
-#> seriessp_2         1.47      0.15     1.17     1.77 1.00      309      585
-#> seriessp_3         1.33      0.16     1.02     1.65 1.00      400      546
-#> seriessp_4         1.16      0.25     0.66     1.65 1.01      274      396
-#> seriessp_5         2.08      0.13     1.81     2.34 1.00      330      461
-#> env:seriessp_2    -1.61      0.18    -1.96    -1.28 1.01      147      211
-#> env:seriessp_3    -0.76      0.18    -1.11    -0.42 1.01      209      592
-#> env:seriessp_4    -1.49      0.29    -2.06    -0.93 1.01      139      153
-#> env:seriessp_5    -0.79      0.16    -1.10    -0.49 1.01      166      226
+#> Intercept         -0.42      0.12    -0.65    -0.19 1.00      330      647
+#> env                0.34      0.12     0.09     0.58 1.01      321      511
+#> seriessp_2         1.49      0.16     1.18     1.80 1.01      334      613
+#> seriessp_3         1.36      0.17     1.01     1.69 1.00      435      675
+#> seriessp_4         1.19      0.26     0.68     1.69 1.00      274      546
+#> seriessp_5         2.09      0.14     1.82     2.36 1.00      340      741
+#> env:seriessp_2    -1.60      0.17    -1.93    -1.28 1.01      337      505
+#> env:seriessp_3    -0.75      0.17    -1.09    -0.40 1.01      319      624
+#> env:seriessp_4    -1.47      0.28    -2.04    -0.93 1.01      315      439
+#> env:seriessp_5    -0.78      0.15    -1.08    -0.49 1.00      390      606
 #> 
 #> Further Distributional Parameters:
 #>        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Psi[1]     0.46      0.12     0.22     0.66 1.01      142      220
-#> Psi[2]     0.49      0.04     0.41     0.57 1.00     1154     1359
-#> Psi[3]     0.41      0.14     0.18     0.68 1.00       91      267
-#> Psi[4]     0.57      0.17     0.25     0.86 1.00      122      219
-#> Psi[5]     0.55      0.05     0.47     0.65 1.00     1145     1254
+#> Psi[1]     0.47      0.12     0.20     0.68 1.01      125      111
+#> Psi[2]     0.49      0.04     0.41     0.58 1.00     1094      916
+#> Psi[3]     0.40      0.14     0.17     0.70 1.02       58      105
+#> Psi[4]     0.56      0.17     0.25     0.86 1.01      127      218
+#> Psi[5]     0.55      0.05     0.46     0.65 1.00     1283     1188
 #> 
 #> == Trend Model ==
 #> Factor Loadings:
 #>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Z_tilde[sp_1,1]     0.89      0.11     0.69     1.11 1.00      254      727
-#> Z_tilde[sp_2,1]    -0.30      0.07    -0.43    -0.17 1.00     1550     1586
-#> Z_tilde[sp_3,1]    -0.07      0.13    -0.34     0.18 1.00      937     1530
-#> Z_tilde[sp_4,1]    -1.10      0.17    -1.43    -0.78 1.00      397     1172
-#> Z_tilde[sp_5,1]     0.02      0.08    -0.13     0.19 1.01     1238     1225
-#> Z_tilde[sp_2,2]     0.08      0.05     0.00     0.20 1.00     1472     1347
-#> Z_tilde[sp_3,2]     0.53      0.72    -1.03     1.09 1.00     1025     1174
-#> Z_tilde[sp_4,2]    -0.42      0.60    -0.97     0.91 1.00     1458     1187
-#> Z_tilde[sp_5,2]    -0.20      0.27    -0.48     0.40 1.00     1523     1573
+#> Z_tilde[sp_1,1]     0.88      0.11     0.67     1.10 1.01      290      774
+#> Z_tilde[sp_2,1]    -0.29      0.07    -0.43    -0.17 1.00     1818     1509
+#> Z_tilde[sp_3,1]    -0.08      0.14    -0.34     0.21 1.00      995     1333
+#> Z_tilde[sp_4,1]    -1.09      0.16    -1.42    -0.77 1.01      379      958
+#> Z_tilde[sp_5,1]     0.03      0.08    -0.14     0.19 1.00     1387     1571
+#> Z_tilde[sp_2,2]     0.07      0.05     0.00     0.20 1.00     1572     1604
+#> Z_tilde[sp_3,2]     0.55      0.71    -1.03     1.10 1.01      797      765
+#> Z_tilde[sp_4,2]    -0.43      0.59    -0.96     0.89 1.00     1187      574
+#> Z_tilde[sp_5,2]    -0.20      0.26    -0.47     0.40 1.00     1878     1552
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -155,11 +156,11 @@ summary(fit)
 # the simulation used
 round(residual_cor(fit)$cor, 2)
 #>       sp_1  sp_2  sp_3  sp_4  sp_5
-#> sp_1  1.00 -0.45 -0.07 -0.67  0.03
-#> sp_2 -0.45  1.00  0.13  0.34 -0.07
+#> sp_1  1.00 -0.45 -0.07 -0.66  0.04
+#> sp_2 -0.45  1.00  0.13  0.33 -0.07
 #> sp_3 -0.07  0.13  1.00 -0.39 -0.45
-#> sp_4 -0.67  0.34 -0.39  1.00  0.22
-#> sp_5  0.03 -0.07 -0.45  0.22  1.00
+#> sp_4 -0.66  0.33 -0.39  1.00  0.22
+#> sp_5  0.04 -0.07 -0.45  0.22  1.00
 round(simdat$truth$residual_cor, 2)
 #>       sp_1  sp_2  sp_3  sp_4  sp_5
 #> sp_1  1.00 -0.46 -0.05 -0.64  0.04

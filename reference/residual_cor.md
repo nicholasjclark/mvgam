@@ -106,9 +106,9 @@ residual_cor(
 
 - prob_threshold:
 
-  The posterior probability of its sign a correlation needs to count as
-  supported, at least 0.5 and below 1. Defaults to 0.95. It sets
-  `sig_cor`, the `sig` column of
+  A cutoff on the posterior probability of a correlation's sign, at
+  least 0.5 and below 1. Set it to suit your own question. Defaults to
+  0.95. It sets `sig_cor`, the `sig` column of
   [`summary.mvgam_residcor()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_residcor-class.md)
   and the pairs
   [`plot.mvgam_residcor()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_residcor-class.md)
@@ -231,19 +231,21 @@ mod <- jsdgam(formula = bf(y ~ series * env, p ~ series + tod_c),
               factor_formula = ~ -1,
               data = simdat$data_train, family = occ(),
               n_lv = 2L, chains = 2, silent = 2)
-#> Warning: 4 of 2000 (0.2%) transitions ended with a divergence.
+#> Warning: 1000 of 2000 (50.0%) transitions ended with a divergence.
+#> See https://mc-stan.org/misc/warnings for details.
+#> Warning: 1 of 2000 (0.0%) transitions hit the maximum treedepth limit of 10.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # Species correlations after the fixed effects
 rc <- residual_cor(mod)
 round(rc$cor, 2)
-#>       sp_1  sp_2  sp_3 sp_4  sp_5  sp_6
-#> sp_1  1.00  0.16 -0.18 0.37  0.43  0.49
-#> sp_2  0.16  1.00  0.77 0.49 -0.84 -0.34
-#> sp_3 -0.18  0.77  1.00 0.56 -0.73 -0.30
-#> sp_4  0.37  0.49  0.56 1.00  0.01  0.34
-#> sp_5  0.43 -0.84 -0.73 0.01  1.00  0.74
-#> sp_6  0.49 -0.34 -0.30 0.34  0.74  1.00
+#>      sp_1  sp_2  sp_3  sp_4  sp_5  sp_6
+#> sp_1 1.00  0.81  0.55  0.31  0.18  0.14
+#> sp_2 0.81  1.00  0.91  0.51 -0.64 -0.37
+#> sp_3 0.55  0.91  1.00  0.61 -0.64 -0.52
+#> sp_4 0.31  0.51  0.61  1.00 -0.82 -0.96
+#> sp_5 0.18 -0.64 -0.64 -0.82  1.00  0.94
+#> sp_6 0.14 -0.37 -0.52 -0.96  0.94  1.00
 plot(rc)
 
 

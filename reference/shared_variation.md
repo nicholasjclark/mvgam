@@ -159,8 +159,6 @@ mod <- jsdgam(
   chains         = 2,
   silent         = 2
 )
-#> Warning: 49 of 2000 (2.5%) transitions ended with a divergence.
-#> See https://mc-stan.org/misc/warnings for details.
 
 # The species-by-species covariance the two factors induce
 sv <- shared_variation(mod)
@@ -171,12 +169,12 @@ sv
 #> 
 #> Diagonal (captured variance per series):
 #>      Estimate  Q2.5 Q97.5
-#> sp_1    1.608 0.026 6.533
-#> sp_2    2.324 0.093 8.191
-#> sp_3    1.328 0.032 5.695
-#> sp_4    1.934 0.044 7.616
-#> sp_5    3.055 0.163 9.545
-#> sp_6    1.718 0.033 6.896
+#> sp_1    1.743 0.026 7.731
+#> sp_2    2.472 0.114 9.121
+#> sp_3    1.292 0.030 5.231
+#> sp_4    2.005 0.052 7.683
+#> sp_5    3.006 0.150 8.799
+#> sp_6    1.661 0.040 6.864
 #> 
 #> plot() draws the full matrix as a heatmap.
 plot(sv)

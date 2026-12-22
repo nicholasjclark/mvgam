@@ -138,13 +138,13 @@ mod_env <- jsdgam(
   chains = 4, seed = 2025, silent = 2
 )
 fixef(mod_env, trend_effects = TRUE)
-#>                                Estimate Est.Error       Q2.5     Q97.5
-#> Bare.ground:.trend1_trend   0.135920869 0.2246674 -0.3161984 0.5727267
-#> Bare.ground:.trend2_trend   0.138474012 0.2402835 -0.3471773 0.5986654
-#> .trend1:Canopy.cover_trend  0.409699649 0.3950048 -0.4941376 1.0748073
-#> .trend2:Canopy.cover_trend  0.540998805 0.4532449 -0.5594951 1.2252004
-#> .trend1:Shrub.cover_trend  -0.007575108 0.2152181 -0.4332874 0.4147369
-#> .trend2:Shrub.cover_trend   0.099059212 0.2335979 -0.3686123 0.5473352
+#>                               Estimate Est.Error       Q2.5     Q97.5
+#> Bare.ground:.trend1_trend   0.14965399 0.2196317 -0.2882700 0.5743736
+#> Bare.ground:.trend2_trend   0.14799538 0.2412444 -0.3392141 0.5947688
+#> .trend1:Canopy.cover_trend  0.39962106 0.3542080 -0.3703361 1.0261020
+#> .trend2:Canopy.cover_trend  0.58088138 0.4424341 -0.5632464 1.2409565
+#> .trend1:Shrub.cover_trend  -0.01727280 0.2196022 -0.4395489 0.4176590
+#> .trend2:Shrub.cover_trend   0.09705056 0.2289041 -0.3580461 0.5441978
 ```
 
 [`fixef()`](https://rdrr.io/pkg/nlme/man/fixed.effects.html) reports the
@@ -171,9 +171,9 @@ Posterior mean response of each species to one standard deviation of
 each covariate, on the log scale of expected counts. Outlined cells have
 a posterior probability of their sign above 0.95.
 
-Under denser canopy 8 of the 41 species become more abundant and 9 less
+Under denser canopy 9 of the 41 species become more abundant and 10 less
 abundant, each with a posterior probability above 0.95. The mean
-responses run from -0.98 for Monomorium rothsteini to 1.93 for
+responses run from -1.01 for Monomorium rothsteini to 1.91 for
 Aphaenogaster longiceps. `summary(se)` lists every species’ estimate and
 interval.
 
@@ -250,11 +250,11 @@ loo_cmp <- loo_compare(list(uninformed = loo(mod_base),
 loo_cmp
 #>           model elpd_diff se_diff p_worse diag_diff       diag_elpd
 #>  trait-informed       0.0     0.0      NA           18 k_psis > 0.7
-#>      uninformed     -33.3     7.5    1.00           22 k_psis > 0.7
+#>      uninformed     -30.7     7.0    1.00           20 k_psis > 0.7
 ```
 
 Leave-one-out ranks the trait-informed prior first. The other trails it
-by 33.3 (SE 7.5) in expected log predictive density.
+by 30.7 (SE 7.0) in expected log predictive density.
 
 ## Residual correlations
 
@@ -305,9 +305,9 @@ intervals.](figures/jsdgam-community-1.png)
 Posterior median expected richness along canopy cover, with nested 20%,
 40%, 60% and 80% credible intervals.
 
-Expected richness barely changes, from 22.4 species at the most open
-sites to 21.8 under the densest canopy. The posterior probability that
-dense canopy holds fewer species is 0.60.
+Expected richness barely changes, from 24.2 species at the most open
+sites to 23.6 under the densest canopy. The posterior probability that
+dense canopy holds fewer species is 0.61.
 
 Richness counts species without regard to how common they are. Each
 species weighs into diversity and traits by its expected count. A Hill
@@ -327,7 +327,7 @@ Hill numbers and abundance-weighted mean traits along canopy cover, with
 nested 20%, 40%, 60% and 80% credible intervals.
 
 The exponential of Shannon entropy, the Hill number of order one, peaks
-at 26 species near a canopy cover of -0.1 and falls to 18 under the
+at 24 species near a canopy cover of -0.1 and falls to 18 under the
 densest canopy. Dense canopy keeps a list of species as long as open
 ground does, while a few of them come to dominate the counts.
 
@@ -383,8 +383,8 @@ models fixed.
 
 The trait prior and column shrinkage tested two assumptions of the first
 ant community models: independent loadings and two factors.
-Leave-one-out ranked the trait-informed prior first, by 33.3 in expected
-log predictive density against a standard error of 7.5. Given a ceiling
+Leave-one-out ranked the trait-informed prior first, by 30.7 in expected
+log predictive density against a standard error of 7.0. Given a ceiling
 of 6 factors, the shrinkage prior kept 2 active, against the 2 the first
 models assumed. Each extension is one argument to a single
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
@@ -405,8 +405,10 @@ it used.
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
 also takes a phylogeny through `phylo`, trait-mediated environmental
 responses through `trait_slopes` and imperfect detection through the
-[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
-family.
+[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+families.
 
 Related articles:
 
@@ -418,6 +420,11 @@ Related articles:
   the closure-unit families that
   [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
   belongs to.
+- [Distance
+  sampling](https://nicholasjclark.github.io/mvgam/articles/distance.md)
+  fits
+  [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
+  to a bird community counted by distance band.
 - [mvgam
   overview](https://nicholasjclark.github.io/mvgam/articles/mvgam_overview.md)
   introduces the observation and trend formulas.

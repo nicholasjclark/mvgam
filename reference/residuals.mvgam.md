@@ -138,8 +138,9 @@ and a Bernoulli for
 
 Every other family takes the empirical route, among them the
 zero-inflated, hurdle and mixture families,
-[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md).
+[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md).
 Under the model the observation and the `n` pooled
 [`posterior_predict.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/posterior_predict.mvgam.md)
 draws are exchangeable. The rank of the observation among those `n + 1`
@@ -176,18 +177,20 @@ are negatively dependent, with `K - 1` degrees of freedom. With `K = 2`
 the two residuals are exactly antithetic. Judge a QQ-plot or an ACF at
 the unit grain.
 
-## Closure-unit families ([`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md), [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md))
+## Closure-unit families ([`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md), [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md), [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md))
 
 Visits within a closure unit (site by season) share the latent state,
 `N` for
 [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
-`z` for
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+and `z` for
 [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md). The
 visits are independent given that state, but dependent marginally.
 Because residuals per visit would carry that dependence into every
 diagnostic, [`residuals()`](https://rdrr.io/r/stats/residuals.html)
 returns one residual per closure unit. The observed counts or detections
-are summed within each unit. The visit-level
+are summed within each unit, over every visit and every distance band.
+The visit-level
 [`posterior_predict.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/posterior_predict.mvgam.md)
 draws are summed the same way. Columns (`summary = FALSE`) or rows
 (`summary = TRUE`) are labelled by the unit's grouping values joined

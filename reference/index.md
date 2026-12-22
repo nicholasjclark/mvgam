@@ -107,6 +107,9 @@ occupancy and abundance.
 - [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) :
   Occupancy family for repeated detection and non-detection
 
+- [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+  : Distance sampling family for counts by distance band
+
 - [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md) :
   Dirichlet family for compositions
 
@@ -132,6 +135,10 @@ occupancy and abundance.
 
 - [`latent_N_saturation()`](https://nicholasjclark.github.io/mvgam/reference/latent_N_saturation.md)
   : How often each unit's latent state reaches its cap
+
+- [`detection_function()`](https://nicholasjclark.github.io/mvgam/reference/detection_function.md)
+  [`plot(`*`<mvgam_detection_function>`*`)`](https://nicholasjclark.github.io/mvgam/reference/detection_function.md)
+  : Posterior detection function of a distance-sampling fit
 
 ## Priors
 
@@ -170,6 +177,9 @@ shape a proposed family expects.
 
 - [`pivot_detection_array()`](https://nicholasjclark.github.io/mvgam/reference/pivot_detection_array.md)
   : Convert a detection array to the long format of mvgam
+
+- [`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md)
+  : Count detections by distance band for distance sampling
 
 - [`pivot_species_matrix()`](https://nicholasjclark.github.io/mvgam/reference/pivot_species_matrix.md)
   : Pivot a wide species matrix to mvgam long-format
@@ -649,6 +659,10 @@ Example data used across the vignettes, articles and examples.
   : Simulated coral bleaching surveys with an irregular CAR(1) state
 - [`lake_chemistry`](https://nicholasjclark.github.io/mvgam/reference/lake_chemistry.md)
   : Simulated lake phosphorus with correlated random-walk state
+- [`warbler_counts`](https://nicholasjclark.github.io/mvgam/reference/warbler_counts.md)
+  : Repeated point counts of 12 forest bird species at Hubbard Brook
+- [`bird_distances`](https://nicholasjclark.github.io/mvgam/reference/bird_distances.md)
+  : Distance-sampling point counts of 16 bird species in Florida
 
 ## Re-exports
 

@@ -21,7 +21,7 @@ mvgam_data(
   plot = TRUE,
   newdata = NULL,
   series = NULL,
-  lines = TRUE,
+  lines = NULL,
   n_bins = NULL,
   log_scale = FALSE
 )
@@ -38,8 +38,11 @@ mvgam_data(
   trend. Closure-unit families
   ([`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
   [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md))
-  always require `series` and `visit` columns. A family without a
-  default `cap` also requires a `cap` column.
+  always require `series` and `visit` columns.
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+  requires `series` and the band edges `dist_lo` and `dist_hi`. It needs
+  `visit` only when a unit is surveyed more than once. A family without
+  a default `cap` also requires a `cap` column.
 
 - y:
 
@@ -126,7 +129,10 @@ mvgam_data(
 
 - lines:
 
-  Logical. Plot lines (default) or points.
+  Logical, or `NULL` (the default). `TRUE` joins the occasions with a
+  line, through their mean where several units share an occasion.
+  `FALSE` draws points alone. `NULL` draws a line where each occasion
+  holds one value and points otherwise.
 
 - n_bins:
 
@@ -155,6 +161,7 @@ also drawn on the active device.
 [`get_prior.mvgam_formula()`](https://nicholasjclark.github.io/mvgam/reference/get_prior.mvgam_formula.md).
 
 Other model fitting:
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md),
 [`check_newdata()`](https://nicholasjclark.github.io/mvgam/reference/check_newdata.md),
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md),
 [`mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mvgam.md),

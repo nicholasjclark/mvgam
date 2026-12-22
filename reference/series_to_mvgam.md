@@ -120,6 +120,7 @@ covers the long format and its conversion in more depth.
 the same periods for a season that drifts.
 
 Other model fitting:
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md),
 [`check_newdata()`](https://nicholasjclark.github.io/mvgam/reference/check_newdata.md),
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md),
 [`mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mvgam.md),

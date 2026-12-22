@@ -39,6 +39,7 @@ fitted.brmsfit()."><meta property="og:image" content="https://nicholasjclark.git
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -136,14 +137,15 @@ on the link scale via <code><a href="posterior_linpred.mvgam.html">posterior_lin
 <dd><p>Character; one of <code>"response"</code> (default),
 <code>"latent_state"</code>, or <code>"detection"</code>. The quantity to return:</p><ul><li><p><code>"response"</code>: the expected value of each row of the data, on
 the scale <code>scale</code> sets.</p></li>
-<li><p><code>"latent_state"</code>, for <code><a href="nmix.html">nmix()</a></code> and <code><a href="occ.html">occ()</a></code> only: the latent
-state of each closure unit given its detections. That is the
-abundance <code>N</code> for <code><a href="nmix.html">nmix()</a></code> and the probability of occupancy
-<code>P(z = 1 | y)</code> for <code><a href="occ.html">occ()</a></code>. <code><a href="predict.mvgam.html">predict.mvgam()</a></code> returns the same
-with <code>type = "latent_state"</code>.</p></li>
-<li><p><code>"detection"</code>, for <code><a href="nmix.html">nmix()</a></code> and <code><a href="occ.html">occ()</a></code> only: the detection
-probability of each visit, as <code>type = "detection"</code> of
-<code><a href="predict.mvgam.html">predict.mvgam()</a></code> returns it.</p></li>
+<li><p><code>"latent_state"</code>, for <code><a href="nmix.html">nmix()</a></code>, <code><a href="occ.html">occ()</a></code> and <code><a href="distsamp.html">distsamp()</a></code> only:
+the latent state of each closure unit given its detections. That
+is the abundance <code>N</code> for <code><a href="nmix.html">nmix()</a></code> and <code><a href="distsamp.html">distsamp()</a></code> and the
+probability of occupancy <code>P(z = 1 | y)</code> for <code><a href="occ.html">occ()</a></code>.
+<code><a href="predict.mvgam.html">predict.mvgam()</a></code> returns the same with
+<code>type = "latent_state"</code>.</p></li>
+<li><p><code>"detection"</code>, for <code><a href="nmix.html">nmix()</a></code>, <code><a href="occ.html">occ()</a></code> and <code><a href="distsamp.html">distsamp()</a></code> only:
+the detection probability of each visit, as <code>type = "detection"</code>
+of <code><a href="predict.mvgam.html">predict.mvgam()</a></code> returns it.</p></li>
 </ul><p>The argument matches <code>components</code> of <code>flocker::fitted_flocker()</code>.</p></dd>
 
 

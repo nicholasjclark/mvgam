@@ -158,9 +158,9 @@ jsdgam(
   of a model built with `run_model = FALSE` lists every class and
   coefficient with its default, the `trait_slopes` terms among them. See
   *Trait-mediated responses* for their scales. Each loading in `Z` takes
-  `normal(0, s)` by default. `s` is 1, widened as 'brms' widens its
-  default scale priors for responses that spread far on their link
-  scale. A binary response says little about the size of a loading. The
+  `std_normal()` by default. A response that spreads far on its link
+  scale widens it to `normal(0, s)`, as 'brms' widens its default scale
+  priors. A binary response says little about the size of a loading. The
   light tails keep chains from stalling at extreme values.
   `prior(student_t(3, 0, 1), class = "Z")` gives heavier tails.
 
@@ -232,7 +232,8 @@ jsdgam(
   `cpp_options$stan_threads = TRUE`. cmdstanr then samples with
   `threads_per_chain = threads`. The closure-unit families
   ([`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
-  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md))
+  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md))
   and the multi-response families
   ([`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
   [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),
@@ -395,8 +396,9 @@ Computing*, 34:143.
 simulates data this function fits.
 [`sim_closure_unit_data()`](https://nicholasjclark.github.io/mvgam/reference/sim_closure_unit_data.md)
 simulates the
-[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
 case.
 [`residual_cor()`](https://nicholasjclark.github.io/mvgam/reference/residual_cor.md),
 [`ordinate()`](https://nicholasjclark.github.io/mvgam/reference/ordinate.md),
@@ -422,6 +424,7 @@ cheatsheet](https://nicholasjclark.github.io/mvgam/cheatsheets/jsdgam_cheatsheet
 summarises the functions on one page.
 
 Other model fitting:
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md),
 [`check_newdata()`](https://nicholasjclark.github.io/mvgam/reference/check_newdata.md),
 [`mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mvgam.md),
 [`mvgam_data()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_data.md),
@@ -461,7 +464,7 @@ mod <- jsdgam(
   chains         = 2,
   silent         = 2
 )
-#> Warning: 2 of 2000 (0.1%) transitions ended with a divergence.
+#> Warning: 1 of 2000 (0.0%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
 
 summary(mod)
@@ -478,40 +481,40 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept          1.11      0.60     0.17     2.48 1.00      570      611
-#> p_Intercept       -0.22      0.18    -0.57     0.12 1.00     1013     1258
-#> seriessp_2        -0.47      0.69    -1.99     0.75 1.00      618      702
-#> seriessp_3        -1.33      0.66    -2.81    -0.21 1.00      603      677
-#> seriessp_4        -1.38      1.57    -3.48     3.33 1.00      296      159
-#> seriessp_5        -0.21      0.70    -1.80     1.06 1.00      646      793
-#> seriessp_6        -3.33      0.83    -5.21    -1.93 1.00      763      993
-#> env               -2.36      0.85    -4.36    -1.07 1.00      474      584
-#> seriessp_2:env     1.65      0.94     0.01     3.80 1.00      523      573
-#> seriessp_3:env     2.29      0.91     0.82     4.32 1.00      490      568
-#> seriessp_4:env    -0.08      1.61    -4.13     2.52 1.00      347      232
-#> seriessp_5:env     1.97      0.94     0.43     4.04 1.00      514      634
-#> seriessp_6:env     0.33      1.09    -1.68     2.62 1.00      541      727
-#> p_seriessp_2       0.56      0.24     0.09     1.02 1.00     1309     1309
-#> p_seriessp_3       1.12      0.26     0.59     1.64 1.00     1419     1370
-#> p_seriessp_4      -1.08      0.42    -1.98    -0.31 1.00      447      357
-#> p_seriessp_5       0.52      0.23     0.06     0.97 1.00     1213     1549
-#> p_seriessp_6       0.62      0.33    -0.04     1.25 1.00     1561     1570
-#> p_tod_c            0.01      0.02    -0.03     0.05 1.00     3035     1251
+#> Intercept          1.08      0.56     0.16     2.28 1.01      287      562
+#> p_Intercept       -0.22      0.18    -0.58     0.12 1.00      754     1055
+#> seriessp_2        -0.45      0.68    -1.85     0.81 1.00      350      636
+#> seriessp_3        -1.32      0.62    -2.63    -0.18 1.00      345      533
+#> seriessp_4        -1.49      1.17    -3.36     1.15 1.01      374      436
+#> seriessp_5        -0.19      0.71    -1.60     1.15 1.00      381      557
+#> seriessp_6        -3.33      0.81    -5.01    -1.95 1.00      439      831
+#> env               -2.32      0.83    -4.15    -1.03 1.00      260      359
+#> seriessp_2:env     1.64      0.92     0.08     3.63 1.00      297      309
+#> seriessp_3:env     2.24      0.90     0.74     4.13 1.00      282      341
+#> seriessp_4:env    -0.01      1.41    -3.05     2.53 1.01      313      416
+#> seriessp_5:env     1.89      0.93     0.28     4.00 1.00      287      283
+#> seriessp_6:env     0.27      1.07    -1.77     2.40 1.00      304      351
+#> p_seriessp_2       0.55      0.24     0.08     1.02 1.00     1051     1371
+#> p_seriessp_3       1.12      0.26     0.61     1.64 1.00      997     1412
+#> p_seriessp_4      -1.07      0.42    -1.89    -0.27 1.00      682      935
+#> p_seriessp_5       0.51      0.24     0.03     0.99 1.01      873     1361
+#> p_seriessp_6       0.62      0.34    -0.03     1.29 1.00     1280     1256
+#> p_tod_c            0.01      0.02    -0.03     0.05 1.01     2233     1271
 #> 
 #> == Trend Model ==
 #> Factor Loadings:
 #>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Z_tilde[sp_1,1]     1.13      0.65     0.18     2.57 1.01      569     1168
-#> Z_tilde[sp_2,1]     0.27      0.89    -1.51     2.03 1.00     1021     1270
-#> Z_tilde[sp_3,1]    -0.04      0.72    -1.45     1.51 1.00     1387     1204
-#> Z_tilde[sp_4,1]     0.37      0.95    -1.61     2.13 1.01      880     1133
-#> Z_tilde[sp_5,1]     0.51      0.98    -1.47     2.40 1.00     1083     1378
-#> Z_tilde[sp_6,1]     0.43      0.89    -1.32     2.22 1.00      722     1188
-#> Z_tilde[sp_2,2]     1.07      0.67     0.07     2.63 1.00      969     1594
-#> Z_tilde[sp_3,2]     0.50      0.70    -1.10     1.82 1.00     1341     1242
-#> Z_tilde[sp_4,2]     0.28      0.97    -1.70     2.16 1.00     1255     1482
-#> Z_tilde[sp_5,2]    -0.95      0.89    -2.52     1.14 1.00     1210     1444
-#> Z_tilde[sp_6,2]    -0.26      0.86    -1.98     1.54 1.00     1504     1499
+#> Z_tilde[sp_1,1]     1.10      0.62     0.19     2.57 1.00      432      589
+#> Z_tilde[sp_2,1]     0.22      0.89    -1.54     2.02 1.00      881     1185
+#> Z_tilde[sp_3,1]    -0.07      0.75    -1.64     1.41 1.00     1144     1002
+#> Z_tilde[sp_4,1]     0.31      0.94    -1.71     2.10 1.00      793     1414
+#> Z_tilde[sp_5,1]     0.51      1.02    -1.64     2.41 1.00      939     1339
+#> Z_tilde[sp_6,1]     0.39      0.88    -1.35     2.14 1.00      759      906
+#> Z_tilde[sp_2,2]     1.01      0.68     0.05     2.59 1.00      893     1212
+#> Z_tilde[sp_3,2]     0.51      0.75    -1.17     1.97 1.00     1069     1016
+#> Z_tilde[sp_4,2]     0.25      0.95    -1.67     2.01 1.00     1343     1140
+#> Z_tilde[sp_5,2]    -0.96      0.90    -2.71     1.02 1.00      952     1368
+#> Z_tilde[sp_6,2]    -0.28      0.85    -1.99     1.50 1.00     1244     1256
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential

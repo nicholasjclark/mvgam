@@ -117,6 +117,7 @@ Other observation families:
 [`categ()`](https://nicholasjclark.github.io/mvgam/reference/categ.md),
 [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md),
 [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
 [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md),
 [`mvgam_families`](https://nicholasjclark.github.io/mvgam/reference/mvgam_families.md),
 [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),

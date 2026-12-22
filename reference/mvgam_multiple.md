@@ -96,6 +96,7 @@ also tabulates the convergence of each fit.
 [`summary.mvgam_pooled()`](https://nicholasjclark.github.io/mvgam/reference/summary.mvgam_pooled.md)
 
 Other model fitting:
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md),
 [`check_newdata()`](https://nicholasjclark.github.io/mvgam/reference/check_newdata.md),
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md),
 [`mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mvgam.md),

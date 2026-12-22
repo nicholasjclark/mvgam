@@ -44,6 +44,7 @@ Other observation families:
 [`categ()`](https://nicholasjclark.github.io/mvgam/reference/categ.md),
 [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md),
 [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
 [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md),
 [`mvgam_families`](https://nicholasjclark.github.io/mvgam/reference/mvgam_families.md),
 [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),
@@ -72,7 +73,7 @@ fit <- jsdgam(
 
 # The degrees of freedom, against 5 in the simulation
 posterior_summary(fit, variable = "nu")
-#>    Estimate Est.Error     Q2.5    Q97.5
-#> nu  5.90633  3.102553 2.872064 13.52778
+#>    Estimate Est.Error     Q2.5   Q97.5
+#> nu 6.217367  3.785625 2.943302 15.2351
 # }
 ```

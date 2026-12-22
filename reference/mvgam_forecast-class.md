@@ -70,11 +70,11 @@ A `mvgam_forecast` object contains the following elements:
   [`forecast()`](https://generics.r-lib.org/reference/forecast.html),
   otherwise `NULL`.
 
-- `site_units` `TRUE` when the fit came from
-  [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md).
-  Its units are sites, which
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) refuses to
-  draw along a time axis.
+- `site_units` `TRUE` when the fit's time column keys sites, as in a
+  single-season detection model or a
+  [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
+  fit. [`plot()`](https://rdrr.io/r/graphics/plot.default.html) refuses
+  to draw those sites along a time axis.
 
 - `component` The state components of the trend the draws hold, such as
   `"slope"`, or `NULL` for the summed trend. Set through the `component`
@@ -82,6 +82,10 @@ A `mvgam_forecast` object contains the following elements:
   [`hindcast.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/hindcast.mvgam.md)
   and
   [`forecast.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/forecast.mvgam.md).
+
+- `state_label` The axis label of a closure-unit family's latent state
+  for `type = "latent_state"`, such as `"Latent abundance (N)"`,
+  otherwise `NULL`.
 
 ## Methods
 

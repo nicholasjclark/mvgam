@@ -56,6 +56,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -101,7 +102,7 @@
                         <h4 data-toc-skip class="author">Nicholas J
 Clark</h4>
             
-            <h4 data-toc-skip class="date">2026-11-27</h4>
+            <h4 data-toc-skip class="date">2026-12-22</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/nicholasjclark/mvgam/blob/master/vignettes/articles/idm.Rmd" class="external-link"><code>vignettes/articles/idm.Rmd</code></a></small>
       <div class="d-none name"><code>idm.Rmd</code></div>
@@ -274,28 +275,28 @@ observations of each data source:</p>
 <span><span class="co">#&gt; == Observation Model ==</span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; count_Intercept     1.03      0.14     0.74     1.29 1.00     4339     3068</span></span>
-<span><span class="co">#&gt; pa_Intercept       -0.23      0.15    -0.54     0.05 1.00     5266     3110</span></span>
-<span><span class="co">#&gt; po_Intercept        0.33      0.10     0.11     0.51 1.00     3800     2524</span></span>
+<span><span class="co">#&gt; count_Intercept     1.03      0.15     0.74     1.31 1.00     2924     2669</span></span>
+<span><span class="co">#&gt; pa_Intercept       -0.23      0.16    -0.56     0.07 1.00     3227     2451</span></span>
+<span><span class="co">#&gt; po_Intercept        0.33      0.11     0.10     0.52 1.00     2769     2212</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == Trend Model ==</span></span>
 <span><span class="co">#&gt; Smoothing Spline Hyperparameters:</span></span>
 <span><span class="co">#&gt;             Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; sds(senv_1)     2.07      1.21     0.46     5.02 1.00     1271     1591</span></span>
+<span><span class="co">#&gt; sds(senv_1)     1.99      1.19     0.45     4.93 1.00     1273     1984</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; senv_1    -0.92      3.58    -9.16     5.08 1.00     1875     1143</span></span>
+<span><span class="co">#&gt; senv_1    -0.64      3.40    -8.39     5.30 1.00     1699     1673</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Trend Specific Parameters:</span></span>
 <span><span class="co">#&gt;                       Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span></span>
-<span><span class="co">#&gt; sigma_trend[species1]     0.34      0.09     0.18     0.53 1.00     1460</span></span>
-<span><span class="co">#&gt; ar1_trend[species1]       0.13      0.25    -0.38     0.60 1.00     1579</span></span>
-<span><span class="co">#&gt; ar12_trend[species1]     -0.11      0.30    -0.66     0.45 1.00     1476</span></span>
+<span><span class="co">#&gt; sigma_trend[species1]     0.35      0.09     0.18     0.54 1.00     1306</span></span>
+<span><span class="co">#&gt; ar1_trend[species1]       0.14      0.23    -0.32     0.57 1.00     1218</span></span>
+<span><span class="co">#&gt; ar12_trend[species1]     -0.08      0.30    -0.64     0.48 1.00     1380</span></span>
 <span><span class="co">#&gt;                       Tail_ESS</span></span>
-<span><span class="co">#&gt; sigma_trend[species1]     2235</span></span>
-<span><span class="co">#&gt; ar1_trend[species1]       1548</span></span>
-<span><span class="co">#&gt; ar12_trend[species1]      2361</span></span>
+<span><span class="co">#&gt; sigma_trend[species1]     2166</span></span>
+<span><span class="co">#&gt; ar1_trend[species1]       1799</span></span>
+<span><span class="co">#&gt; ar12_trend[species1]      1951</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
@@ -328,8 +329,8 @@ intervals:</p>
 <span><span class="va">constants</span></span>
 <span><span class="co">#&gt; Hypothesis Tests for class :</span></span>
 <span><span class="co">#&gt;     Hypothesis Estimate Est.Error CI.Lower CI.Upper Evid.Ratio Post.Prob Star</span></span>
-<span><span class="co">#&gt; 1     log area    -1.26      0.19    -1.63    -0.89         NA        NA    *</span></span>
-<span><span class="co">#&gt; 2 log thinning    -0.70      0.16    -1.01    -0.39         NA        NA    *</span></span>
+<span><span class="co">#&gt; 1     log area    -1.26      0.20    -1.66    -0.86         NA        NA    *</span></span>
+<span><span class="co">#&gt; 2 log thinning    -0.70      0.16    -1.02    -0.39         NA        NA    *</span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; 'CI': 90%-CI for one-sided and 95%-CI for two-sided hypotheses.</span></span>
 <span><span class="co">#&gt; '*': For one-sided hypotheses, the posterior probability exceeds 95%;</span></span>
@@ -419,9 +420,9 @@ model.
 <p>After month 24, the counts-alone model has no data on abundance. Its
 estimates come only from the autoregression and the environmental index.
 Its intervals grow wider over time. Across the 72 unsurveyed months, its
-95% intervals have a median width of 13.9 individuals. The joint model
+95% intervals have a median width of 12.8 individuals. The joint model
 still has sightings and occupancy records in those months. Its intervals
-have a median width of 4.8 individuals.</p>
+have a median width of 4.9 individuals.</p>
 <p>The extra data also sharpen the estimated response to env. To compare
 the two estimates of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>,
@@ -467,7 +468,7 @@ simulated response.
 </div>
 <p>The 95% intervals of both models contain the simulated response
 across the whole range of env. With six more years of sightings and
-occupancy records, the joint model’s 95% interval is on average 43%
+occupancy records, the joint model’s 95% interval is on average 44%
 narrower.</p>
 </div>
 <div class="section level2">
@@ -551,8 +552,11 @@ fits.</li>
 <a href="nmix.html">N-mixture models</a> estimate detection from
 repeated visits in a single survey.</li>
 <li>
-<a href="jsdgam.html">Joint species distribution models</a> share
-latent factors among many species.</li>
+<a href="distance.html">Distance sampling</a> estimates detection
+from the distances of the animals counted.</li>
+<li>
+<a href="jsdgam.html">Joint species distribution models</a> fit
+latent factors to many species.</li>
 <li>
 <a href="forecast_evaluation.html">Forecast evaluation</a> covers
 scoring rules and leave-future-out cross-validation.</li>

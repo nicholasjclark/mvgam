@@ -16,6 +16,10 @@ Pass a family as you would to
 [N-mixture
 article](https://nicholasjclark.github.io/mvgam/articles/nmix.html) fits
 [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md).
+The [distance sampling
+article](https://nicholasjclark.github.io/mvgam/articles/distance.html)
+fits
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md).
 The [JSDM
 article](https://nicholasjclark.github.io/mvgam/articles/jsdgam.html)
 fits a joint species distribution model.
@@ -35,6 +39,7 @@ every argument.
 | [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md) | logit | `link`, `"logit"` only |
 | [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) | log (state), logit (detection) | `type`, one of `"poisson_binomial"`, `"royle_nichols"` or `"poisson_poisson"`; `multi_season` |
 | [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) | logit (state and detection) | `multi_season` |
+| [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md) | log (state and `sigma`), logit (`phi`) | `transect`, `key`, `availability`, `multi_season` |
 | [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md) | softmax over each unit's categories | none |
 | [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md) | softmax over each unit's categories | none |
 | [`categ()`](https://nicholasjclark.github.io/mvgam/reference/categ.md) | softmax over each unit's categories | none |
@@ -123,6 +128,9 @@ every argument.
   estimates latent abundance from repeated counts.
   [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
   estimates latent occupancy from repeated detection histories.
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+  estimates latent abundance from counts binned by distance, from one
+  survey or several.
 
 - Several responses measured together:
 
@@ -146,19 +154,28 @@ families mvgam adds each have the one link the table gives.
 
 ## Data layout
 
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
-[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) are
-closure-unit families. A closure unit is a site, or a site in one
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
+[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+are closure-unit families. A closure unit is a site, or a site in one
 season, whose true occupancy or abundance holds across its repeat
 visits. The families expect several rows per closure unit, one per
-visit. They model the state and the detection process with separate
-linear predictors.
+visit.
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+takes one row per distance band of each visit, with the band edges in
+`dist_lo` and `dist_hi`. They model the state and the detection process
+with separate linear predictors.
 [`bf()`](https://paulbuerkner.com/brms/reference/brmsformula.html)
-supplies the second, as in `bf(y ~ elev, p ~ tod)`.
+supplies the second, as in `bf(y ~ elev, p ~ tod)`. A
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+fit names its detection scale instead, as in
+`bf(y ~ elev, sigma ~ tod)`.
 [`sim_closure_unit_data()`](https://nicholasjclark.github.io/mvgam/reference/sim_closure_unit_data.md)
 simulates the layout they take.
 [`pivot_detection_array()`](https://nicholasjclark.github.io/mvgam/reference/pivot_detection_array.md)
 reshapes a site-by-visit array into it.
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md)
+counts a table of detection distances into bands.
 [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
 [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md),
 [`categ()`](https://nicholasjclark.github.io/mvgam/reference/categ.md),
@@ -203,6 +220,7 @@ Other observation families:
 [`categ()`](https://nicholasjclark.github.io/mvgam/reference/categ.md),
 [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md),
 [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
 [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md),
 [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),
 [`mvt()`](https://nicholasjclark.github.io/mvgam/reference/mvt.md),

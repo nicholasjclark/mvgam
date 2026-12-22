@@ -54,6 +54,7 @@ count data:
 | [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md) | Bounded counts that are over- or under-dispersed |
 | [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) | Occupancy from repeated detection surveys |
 | [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) | Abundance from repeated counts with imperfect detection |
+| [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md) | Abundance from counts binned by distance |
 | [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md), [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md), [`categ()`](https://nicholasjclark.github.io/mvgam/reference/categ.md) | Compositions and categorical outcomes |
 | [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md), [`mvt()`](https://nicholasjclark.github.io/mvgam/reference/mvt.md) | Correlated continuous responses |
 
@@ -602,6 +603,10 @@ how_to_cite(fit_ar)
 - The [N-mixture
   article](https://nicholasjclark.github.io/mvgam/articles/nmix.html)
   covers detection-error families.
+- The [distance sampling
+  article](https://nicholasjclark.github.io/mvgam/articles/distance.html)
+  estimates density from counts binned by distance with
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md).
 - The [forecast evaluation
   article](https://nicholasjclark.github.io/mvgam/articles/forecast_evaluation.html)
   compares models with

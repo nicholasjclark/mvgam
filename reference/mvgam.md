@@ -164,6 +164,7 @@ mvgam(
   does not name one of its own. Closure-unit and multi-response families
   ([`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
   [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
   [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),
   [`mvt()`](https://nicholasjclark.github.io/mvgam/reference/mvt.md),
   [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
@@ -179,7 +180,8 @@ mvgam(
   `cpp_options$stan_threads = TRUE`. cmdstanr then samples with
   `threads_per_chain = threads`. The closure-unit families
   ([`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
-  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md))
+  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md))
   and the multi-response families
   ([`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
   [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),
@@ -271,6 +273,15 @@ mvgam(
   already warms up cleanly it adds about a second and lowers effective
   samples per second.
 
+  With `backend = "cmdstanr"`, `stanc_options = list("O1")` compiles the
+  program with the Stan compiler's first optimisation level. It
+  rearranges the gradient's memory and leaves its value unchanged. A
+  model whose likelihood integrates over distance, as a
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+  hazard-rate fit does, then takes about a quarter less time per
+  gradient. `cpp_options` passes C++ compiler options to cmdstanr in the
+  same way.
+
   Five arguments shape the Stan program and reach brms unchanged:
 
   - `knots` gives knot positions by covariate name, for the observation
@@ -300,7 +311,7 @@ A factor trend loads each series on a few latent factors through the
 matrix `Z`. By default each entry of `Z` takes an independent
 `student_t(3, 0, 0.5)` prior. The static factors of
 [`ZMVN()`](https://nicholasjclark.github.io/mvgam/reference/ZMVN.md)
-take `normal(0, 1)`, as
+take `std_normal()`, as
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
 describes. Both scales widen with the responses' spread on their link
 scale. `loadings_prior` replaces the default with the structured prior
@@ -416,8 +427,10 @@ would duplicate.
 
   A site, or a site in one season, whose true occupancy or abundance
   holds across its repeat visits. See
-  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
-  [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md).
+  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+  [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+  and
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md).
 
 - ELPD, Pareto k:
 
@@ -519,6 +532,7 @@ several observation families to one latent process. The
 summarises the main functions on one page.
 
 Other model fitting:
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md),
 [`check_newdata()`](https://nicholasjclark.github.io/mvgam/reference/check_newdata.md),
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md),
 [`mvgam_data()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_data.md),

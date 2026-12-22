@@ -75,6 +75,7 @@ specified model."><meta property="og:image" content="https://nicholasjclark.gith
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -225,7 +226,8 @@ the marginal of one component: a Beta for <code><a href="diri.html">diri()</a></
 against the site's own total for <code><a href="multi.html">multi()</a></code> and a Bernoulli for
 <code><a href="categ.html">categ()</a></code>.</p>
 <p>Every other family takes the empirical route, among them the
-zero-inflated, hurdle and mixture families, <code><a href="occ.html">occ()</a></code> and <code><a href="nmix.html">nmix()</a></code>.
+zero-inflated, hurdle and mixture families, <code><a href="occ.html">occ()</a></code>, <code><a href="nmix.html">nmix()</a></code> and
+<code><a href="distsamp.html">distsamp()</a></code>.
 Under the model the observation and the <code>n</code> pooled
 <code><a href="posterior_predict.mvgam.html">posterior_predict.mvgam()</a></code> draws are exchangeable. The rank of the
 observation among those <code>n + 1</code> values, with ties broken at random,
@@ -257,15 +259,16 @@ freedom. With <code>K = 2</code> the two residuals are exactly antithetic.
 Judge a QQ-plot or an ACF at the unit grain.</p>
     </div>
     <div class="section level2">
-    <h2 id="closure-unit-families-nmix-occ-">Closure-unit families (<code><a href="nmix.html">nmix()</a></code>, <code><a href="occ.html">occ()</a></code>)<a class="anchor" aria-label="anchor" href="#closure-unit-families-nmix-occ-"></a></h2>
+    <h2 id="closure-unit-families-nmix-occ-distsamp-">Closure-unit families (<code><a href="nmix.html">nmix()</a></code>, <code><a href="occ.html">occ()</a></code>, <code><a href="distsamp.html">distsamp()</a></code>)<a class="anchor" aria-label="anchor" href="#closure-unit-families-nmix-occ-distsamp-"></a></h2>
 
 
 <p>Visits within a closure unit (site by season) share the latent state,
-<code>N</code> for <code><a href="nmix.html">nmix()</a></code> and <code>z</code> for <code><a href="occ.html">occ()</a></code>. The visits are independent
-given that state, but dependent marginally. Because residuals per
-visit would carry that dependence into every diagnostic,
-<code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> returns one residual per closure unit. The observed
-counts or detections are summed within each unit. The visit-level
+<code>N</code> for <code><a href="nmix.html">nmix()</a></code> and <code><a href="distsamp.html">distsamp()</a></code> and <code>z</code> for <code><a href="occ.html">occ()</a></code>. The visits are
+independent given that state, but dependent marginally. Because residuals
+per visit would carry that dependence into every diagnostic, <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code>
+returns one residual per closure unit. The observed
+counts or detections are summed within each unit, over every visit
+and every distance band. The visit-level
 <code><a href="posterior_predict.mvgam.html">posterior_predict.mvgam()</a></code> draws are summed the same way. Columns
 (<code>summary = FALSE</code>) or rows (<code>summary = TRUE</code>) are labelled by the
 unit's grouping values joined with <code>_</code>.</p>

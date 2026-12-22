@@ -170,8 +170,10 @@ The mean of an
 [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) or
 [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) visit
 thins the latent abundance or occupancy by that visit's detection
-probability. A composition family normalises its means across the
-components of each unit.
+probability. The mean of a
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+row thins the abundance by its band's cell probability. A composition
+family normalises its means across the components of each unit.
 
 ## Trend state
 

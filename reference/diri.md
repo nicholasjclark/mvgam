@@ -109,6 +109,7 @@ Other observation families:
 [`beta_nb()`](https://nicholasjclark.github.io/mvgam/reference/beta_nb.md),
 [`categ()`](https://nicholasjclark.github.io/mvgam/reference/categ.md),
 [`com_binomial()`](https://nicholasjclark.github.io/mvgam/reference/com_binomial.md),
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
 [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md),
 [`mvgam_families`](https://nicholasjclark.github.io/mvgam/reference/mvgam_families.md),
 [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),
@@ -145,7 +146,7 @@ fit <- jsdgam(
   chains         = 2L,
   silent         = 2
 )
-#> Warning: 2 of 2 chains had an E-BFMI less than 0.3.
+#> Warning: 1 of 2 chains had an E-BFMI less than 0.3.
 #> See https://mc-stan.org/misc/warnings for details.
 
 # The species terms are contrasts with the first species. `Intercept`
@@ -164,25 +165,25 @@ summary(fit)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept         -1.42      4.21    -9.46     6.87 1.00     1977      796
-#> env                0.05      3.87    -7.48     8.72 1.00     2594      921
-#> seriessp_2         1.76      0.19     1.40     2.15 1.00      578     1155
-#> seriessp_3         2.42      0.29     1.85     2.98 1.00      617     1092
-#> env:seriessp_2    -0.04      0.15    -0.35     0.25 1.00      779     1045
-#> env:seriessp_3     1.26      0.24     0.79     1.73 1.00      690     1057
+#> Intercept         -1.66      5.90    -9.14     6.57 1.01     1283      571
+#> env               -0.05      3.61    -7.29     7.95 1.01     2262      881
+#> seriessp_2         1.76      0.19     1.41     2.14 1.00      909     1052
+#> seriessp_3         2.43      0.28     1.90     2.98 1.00      961      976
+#> env:seriessp_2    -0.04      0.15    -0.33     0.26 1.00      886     1222
+#> env:seriessp_3     1.24      0.23     0.80     1.70 1.00      762      987
 #> 
 #> Further Distributional Parameters:
 #>     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> phi    36.43     14.93    17.98    75.91 1.02      167      370
+#> phi    34.71     13.19    17.46    66.05 1.01      177      506
 #> 
 #> == Trend Model ==
 #> Factor Loadings:
 #>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Z_tilde[sp_1,1]     1.00      0.13     0.76     1.27 1.01      436     1121
-#> Z_tilde[sp_2,1]    -0.07      0.07    -0.22     0.06 1.00      394     1227
-#> Z_tilde[sp_3,1]    -0.93      0.11    -1.16    -0.73 1.00      698     1073
-#> Z_tilde[sp_2,2]     0.21      0.10     0.02     0.39 1.02      196      564
-#> Z_tilde[sp_3,2]    -0.21      0.10    -0.39    -0.02 1.02      196      564
+#> Z_tilde[sp_1,1]     1.00      0.13     0.77     1.26 1.00      366     1124
+#> Z_tilde[sp_2,1]    -0.07      0.07    -0.21     0.06 1.00      761     1216
+#> Z_tilde[sp_3,1]    -0.93      0.11    -1.18    -0.72 1.00      534     1314
+#> Z_tilde[sp_2,2]     0.21      0.09     0.02     0.37 1.01      240      920
+#> Z_tilde[sp_3,2]    -0.21      0.09    -0.37    -0.02 1.01      240      920
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -199,7 +200,7 @@ summary(fit)
 
 # Each species' response to env relative to the average species
 species_effects(fit, variables = "env")
-#> Species with a supported response, prob_nonzero > 0.95, 2000 draws
+#> Species by sign of response, prob_nonzero > 0.95, 2000 draws
 #> 
 #>  effect positive negative species
 #>  env    1        2        3      

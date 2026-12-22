@@ -47,6 +47,7 @@ and standard deviation Psi."><meta property="og:image" content="https://nicholas
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -134,6 +135,7 @@ models. <em>Statistics and Computing</em>, 34:143.
 <code><a href="categ.html">categ()</a></code>,
 <code><a href="com_binomial.html">com_binomial()</a></code>,
 <code><a href="diri.html">diri()</a></code>,
+<code><a href="distsamp.html">distsamp()</a></code>,
 <code><a href="multi.html">multi()</a></code>,
 <code><a href="mvgam_families.html">mvgam_families</a></code>,
 <code><a href="mvt.html">mvt()</a></code>,
@@ -160,7 +162,7 @@ models. <em>Statistics and Computing</em>, 34:143.
 <span class="r-in"><span>  chains         <span class="op">=</span> <span class="fl">2L</span>,</span></span>
 <span class="r-in"><span>  silent         <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 9 of 2000 (0.4%) transitions ended with a divergence.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 2 of 2 chains had an E-BFMI less than 0.3.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
@@ -177,37 +179,37 @@ models. <em>Statistics and Computing</em>, 34:143.
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept         -0.41      0.11    -0.62    -0.19 1.00      310      540</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> env                0.35      0.13     0.11     0.61 1.01      135      192</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_2         1.47      0.15     1.17     1.77 1.00      309      585</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_3         1.33      0.16     1.02     1.65 1.00      400      546</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_4         1.16      0.25     0.66     1.65 1.01      274      396</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_5         2.08      0.13     1.81     2.34 1.00      330      461</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_2    -1.61      0.18    -1.96    -1.28 1.01      147      211</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_3    -0.76      0.18    -1.11    -0.42 1.01      209      592</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_4    -1.49      0.29    -2.06    -0.93 1.01      139      153</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_5    -0.79      0.16    -1.10    -0.49 1.01      166      226</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept         -0.42      0.12    -0.65    -0.19 1.00      330      647</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env                0.34      0.12     0.09     0.58 1.01      321      511</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_2         1.49      0.16     1.18     1.80 1.01      334      613</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_3         1.36      0.17     1.01     1.69 1.00      435      675</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_4         1.19      0.26     0.68     1.69 1.00      274      546</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_5         2.09      0.14     1.82     2.36 1.00      340      741</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_2    -1.60      0.17    -1.93    -1.28 1.01      337      505</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_3    -0.75      0.17    -1.09    -0.40 1.01      319      624</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_4    -1.47      0.28    -2.04    -0.93 1.01      315      439</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_5    -0.78      0.15    -1.08    -0.49 1.00      390      606</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Further Distributional Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[1]     0.46      0.12     0.22     0.66 1.01      142      220</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[2]     0.49      0.04     0.41     0.57 1.00     1154     1359</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[3]     0.41      0.14     0.18     0.68 1.00       91      267</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[4]     0.57      0.17     0.25     0.86 1.00      122      219</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[5]     0.55      0.05     0.47     0.65 1.00     1145     1254</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[1]     0.47      0.12     0.20     0.68 1.01      125      111</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[2]     0.49      0.04     0.41     0.58 1.00     1094      916</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[3]     0.40      0.14     0.17     0.70 1.02       58      105</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[4]     0.56      0.17     0.25     0.86 1.01      127      218</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psi[5]     0.55      0.05     0.46     0.65 1.00     1283     1188</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Factor Loadings:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_1,1]     0.89      0.11     0.69     1.11 1.00      254      727</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_2,1]    -0.30      0.07    -0.43    -0.17 1.00     1550     1586</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_3,1]    -0.07      0.13    -0.34     0.18 1.00      937     1530</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_4,1]    -1.10      0.17    -1.43    -0.78 1.00      397     1172</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_5,1]     0.02      0.08    -0.13     0.19 1.01     1238     1225</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_2,2]     0.08      0.05     0.00     0.20 1.00     1472     1347</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_3,2]     0.53      0.72    -1.03     1.09 1.00     1025     1174</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_4,2]    -0.42      0.60    -0.97     0.91 1.00     1458     1187</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_5,2]    -0.20      0.27    -0.48     0.40 1.00     1523     1573</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_1,1]     0.88      0.11     0.67     1.10 1.01      290      774</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_2,1]    -0.29      0.07    -0.43    -0.17 1.00     1818     1509</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_3,1]    -0.08      0.14    -0.34     0.21 1.00      995     1333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_4,1]    -1.09      0.16    -1.42    -0.77 1.01      379      958</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_5,1]     0.03      0.08    -0.14     0.19 1.00     1387     1571</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_2,2]     0.07      0.05     0.00     0.20 1.00     1572     1604</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_3,2]     0.55      0.71    -1.03     1.10 1.01      797      765</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_4,2]    -0.43      0.59    -0.96     0.89 1.00     1187      574</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_5,2]    -0.20      0.26    -0.47     0.40 1.00     1878     1552</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>
@@ -226,11 +228,11 @@ models. <em>Statistics and Computing</em>, 34:143.
 <span class="r-in"><span><span class="co"># the simulation used</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="residual_cor.html">residual_cor</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">$</span><span class="va">cor</span>, <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       sp_1  sp_2  sp_3  sp_4  sp_5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_1  1.00 -0.45 -0.07 -0.67  0.03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_2 -0.45  1.00  0.13  0.34 -0.07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_1  1.00 -0.45 -0.07 -0.66  0.04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_2 -0.45  1.00  0.13  0.33 -0.07</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sp_3 -0.07  0.13  1.00 -0.39 -0.45</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_4 -0.67  0.34 -0.39  1.00  0.22</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_5  0.03 -0.07 -0.45  0.22  1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_4 -0.66  0.33 -0.39  1.00  0.22</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_5  0.04 -0.07 -0.45  0.22  1.00</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">simdat</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">residual_cor</span>, <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       sp_1  sp_2  sp_3  sp_4  sp_5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sp_1  1.00 -0.46 -0.05 -0.64  0.04</span>

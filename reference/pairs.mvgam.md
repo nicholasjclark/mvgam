@@ -69,9 +69,9 @@ A `bayesplot_grid` object
 Without `variable`, the plot shows the parameters
 [`mcmc_plot.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mcmc_plot.mvgam.md)
 shows: the population coefficients, the family parameters, the variance
-components and the trend's dynamics and loadings. The per-basis smooth
-coefficients (`s_*`) and the group-level deviations (`r_*`) run to
-hundreds on a spline or hierarchical fit. They are drawn when `variable`
+components and the trend's dynamics. The per-basis smooth coefficients
+(`s_*`), the group-level deviations (`r_*`) and the factor loadings grow
+with the basis, the levels or the series. They are drawn when `variable`
 names them.
 
 ## See also

@@ -61,6 +61,7 @@ A hierarchical trend (gr on the trend constructor).
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -187,9 +188,10 @@ credible interval. Default <code>c(0.025, 0.975)</code>, a 95% interval.</p></dd
 
 
 <dt id="arg-prob-threshold">prob_threshold<a class="anchor" aria-label="anchor" href="#arg-prob-threshold"></a></dt>
-<dd><p>The posterior probability of its sign a
-correlation needs to count as supported, at least 0.5 and below 1.
-Defaults to 0.95. It sets <code>sig_cor</code>, the <code>sig</code> column of
+<dd><p>A cutoff on the posterior probability of a
+correlation's sign, at least 0.5 and below 1. Set it to suit your
+own question. Defaults to 0.95. It sets <code>sig_cor</code>,
+the <code>sig</code> column of
 <code><a href="mvgam_residcor-class.html">summary.mvgam_residcor()</a></code> and the pairs <code><a href="mvgam_residcor-class.html">plot.mvgam_residcor()</a></code>
 outlines.</p></dd>
 
@@ -288,19 +290,21 @@ interprets species correlations from a factor model.</p>
 <span class="r-in"><span>              factor_formula <span class="op">=</span> <span class="op">~</span> <span class="op">-</span><span class="fl">1</span>,</span></span>
 <span class="r-in"><span>              data <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>, family <span class="op">=</span> <span class="fu"><a href="occ.html">occ</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>              n_lv <span class="op">=</span> <span class="fl">2L</span>, chains <span class="op">=</span> <span class="fl">2</span>, silent <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 4 of 2000 (0.2%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 1000 of 2000 (50.0%) transitions ended with a divergence.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 1 of 2000 (0.0%) transitions hit the maximum treedepth limit of 10.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Species correlations after the fixed effects</span></span></span>
 <span class="r-in"><span><span class="va">rc</span> <span class="op">&lt;-</span> <span class="fu">residual_cor</span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">rc</span><span class="op">$</span><span class="va">cor</span>, <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       sp_1  sp_2  sp_3 sp_4  sp_5  sp_6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_1  1.00  0.16 -0.18 0.37  0.43  0.49</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_2  0.16  1.00  0.77 0.49 -0.84 -0.34</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_3 -0.18  0.77  1.00 0.56 -0.73 -0.30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_4  0.37  0.49  0.56 1.00  0.01  0.34</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_5  0.43 -0.84 -0.73 0.01  1.00  0.74</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> sp_6  0.49 -0.34 -0.30 0.34  0.74  1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      sp_1  sp_2  sp_3  sp_4  sp_5  sp_6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_1 1.00  0.81  0.55  0.31  0.18  0.14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_2 0.81  1.00  0.91  0.51 -0.64 -0.37</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_3 0.55  0.91  1.00  0.61 -0.64 -0.52</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_4 0.31  0.51  0.61  1.00 -0.82 -0.96</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_5 0.18 -0.64 -0.64 -0.82  1.00  0.94</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> sp_6 0.14 -0.37 -0.52 -0.96  0.94  1.00</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">rc</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="residual_cor-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>

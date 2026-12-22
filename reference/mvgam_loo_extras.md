@@ -254,7 +254,8 @@ The weights and the predictions describe the observation the likelihood
 scored. For most families that is a row of the data. The detection
 families
 ([`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md))
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md))
 write their likelihood per closure unit, marginalising its visits.
 [`loo_predict()`](https://mc-stan.org/rstantools/reference/loo-prediction.html),
 [`loo_epred()`](https://paulbuerkner.com/brms/reference/loo_predict.brmsfit.html),

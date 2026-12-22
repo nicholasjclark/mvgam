@@ -45,6 +45,7 @@ set_coef(). Their output leaves every result unchanged."><meta property="og:imag
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -107,11 +108,11 @@ keeps the label <code>"response"</code>. <code><a href="https://rdrr.io/pkg/marg
 the observation noise. marginaleffects summarises the draws by
 their posterior median. For a right-skewed predictive distribution
 the median falls below the mean.</p>
-<p>An <code><a href="occ.html">occ()</a></code> or <code><a href="nmix.html">nmix()</a></code> fit takes two more types. <code>"detection"</code> gives
-the detection probability of each visit. <code>"latent_N"</code> gives the
-latent state that mvgam's own methods call <code>"latent_state"</code>.
-marginaleffects checks <code>type</code> against its own list, which records
-that state as <code>"latent_N"</code>. Each row of a grid from
+<p>An <code><a href="occ.html">occ()</a></code>, <code><a href="nmix.html">nmix()</a></code> or <code><a href="distsamp.html">distsamp()</a></code> fit takes two more types.
+<code>"detection"</code> gives the detection probability of each visit. <code>"latent_N"</code>
+gives the latent state that mvgam's own methods call <code>"latent_state"</code>.
+marginaleffects checks <code>type</code> against its own list, which records that state
+as <code>"latent_N"</code>. Each row of a grid from
 <code><a href="https://rdrr.io/pkg/marginaleffects/man/datagrid.html" class="external-link">marginaleffects::datagrid()</a></code> becomes its own closure unit.</p>
     </div>
     <div class="section level2">

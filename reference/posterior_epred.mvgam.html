@@ -41,6 +41,7 @@ noise around these means."><meta property="og:image" content="https://nicholasjc
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -227,7 +228,9 @@ draw. A lognormal mean carries the correction
 <code>exp(mu + sigma^2 / 2)</code>. A <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">trunc()</a></code> term gives the mean of the
 distribution truncated to its bounds.</p>
 <p>The mean of an <code><a href="nmix.html">nmix()</a></code> or <code><a href="occ.html">occ()</a></code> visit thins the latent abundance
-or occupancy by that visit's detection probability. A composition
+or occupancy by that visit's detection probability. The mean of a
+<code><a href="distsamp.html">distsamp()</a></code> row thins the abundance by its band's cell
+probability. A composition
 family normalises its means across the components of each unit.</p>
     </div>
     <div class="section level2">

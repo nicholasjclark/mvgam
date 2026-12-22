@@ -4,8 +4,11 @@ Draws any bayesplot MCMC plot of the posterior, as
 [`brms::mcmc_plot()`](https://paulbuerkner.com/brms/reference/mcmc_plot.brmsfit.html)
 does. Without `variable`, the plot shows the parameters
 [`pairs.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/pairs.mvgam.md)
-shows: the population coefficients, the trend parameters and the family
-parameters.
+shows: the population coefficients, the family parameters, the variance
+components and the trend parameters. The default `"intervals"` and
+`"areas"` plots then stack one panel per group, each on its own axis.
+The factor loadings are drawn when `variable` names them, such as
+`variable = "Z_tilde"`.
 
 ## Usage
 
@@ -71,7 +74,9 @@ mcmc_plot(object, type = "intervals", variable = NULL, regex = FALSE, ...)
 
 ## Value
 
-A `ggplot` object, or a `bayesplot_grid` for `"pairs"` and `"combo"`.
+A `ggplot` object, a `patchwork` of stacked panels for the default
+`"intervals"` and `"areas"` plots of several groups, or a
+`bayesplot_grid` for `"pairs"` and `"combo"`.
 
 ## See also
 

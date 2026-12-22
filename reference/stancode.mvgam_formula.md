@@ -124,6 +124,7 @@ print(x, ...)
   does not name one of its own. Closure-unit and multi-response families
   ([`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
   [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
   [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),
   [`mvt()`](https://nicholasjclark.github.io/mvgam/reference/mvt.md),
   [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),
@@ -230,6 +231,7 @@ returns the named list of Stan data.
 writes the same model as equations for a methods section.
 
 Other model fitting:
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md),
 [`check_newdata()`](https://nicholasjclark.github.io/mvgam/reference/check_newdata.md),
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md),
 [`mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mvgam.md),

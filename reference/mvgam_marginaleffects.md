@@ -36,12 +36,14 @@ on `"response"` keeps the observation noise. marginaleffects summarises
 the draws by their posterior median. For a right-skewed predictive
 distribution the median falls below the mean.
 
-An [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) or
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) fit
-takes two more types. `"detection"` gives the detection probability of
-each visit. `"latent_N"` gives the latent state that mvgam's own methods
-call `"latent_state"`. marginaleffects checks `type` against its own
-list, which records that state as `"latent_N"`. Each row of a grid from
+An [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) or
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+fit takes two more types. `"detection"` gives the detection probability
+of each visit. `"latent_N"` gives the latent state that mvgam's own
+methods call `"latent_state"`. marginaleffects checks `type` against its
+own list, which records that state as `"latent_N"`. Each row of a grid
+from
 [`marginaleffects::datagrid()`](https://rdrr.io/pkg/marginaleffects/man/datagrid.html)
 becomes its own closure unit.
 

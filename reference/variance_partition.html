@@ -41,6 +41,7 @@ posterior distribution."><meta property="og:image" content="https://nicholasjcla
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -171,9 +172,13 @@ formulas, group-level terms included</p></dd>
 <dd><p>the season of an <code><a href="LLT.html">LLT()</a></code> trend</p></dd>
 
 <dt><code>detection</code></dt>
-<dd><p>the terms of an <code><a href="occ.html">occ()</a></code> or <code><a href="nmix.html">nmix()</a></code> detection
-formula, <code>p ~ ...</code>, on that formula's own link scale. It joins
-<code>scale = "link"</code> alone.</p></dd>
+<dd><p>the terms of a detection formula, such as
+<code>p ~ ...</code> of <code><a href="occ.html">occ()</a></code> or <code><a href="nmix.html">nmix()</a></code> or <code>sigma ~ ...</code> of
+<code><a href="distsamp.html">distsamp()</a></code>, on that formula's own link
+scale. It joins <code>scale = "link"</code> alone. The detection parameters
+of <code><a href="distsamp.html">distsamp()</a></code> take different links. Each one with a formula
+is then its own source, as <code>detection_sigma</code> and
+<code>detection_phi</code>, when more than one has a formula.</p></dd>
 
 
 </dl><p>A source a model lacks or that never varies is left out.</p>

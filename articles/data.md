@@ -538,9 +538,10 @@ refuses a frame missing a column the formulas use.
 
 Closure-unit families add a `visit` column to the long format above.
 They are
-[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
-the variants of
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md).
+[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md), the
+variants of
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md).
 Each row records one visit to a sampling unit. The
 [`sim_closure_unit_data()`](https://nicholasjclark.github.io/mvgam/reference/sim_closure_unit_data.md)
 helper builds this layout:
@@ -607,6 +608,35 @@ mvgam_data(nmix_dat, family = nmix(),
 The [N-mixture
 article](https://nicholasjclark.github.io/mvgam/articles/nmix.html) fits
 a model to data in this layout.
+
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+splits each visit into distance bands. A row holds the count in one
+band, whose edges are the columns `dist_lo` and `dist_hi`. A unit
+surveyed once needs no `visit` column. As for the other closure-unit
+families, `time` keys the unit. Each site of a single season takes its
+own `time`.
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md)
+builds the layout from a table of detection distances and a table of
+surveys:
+
+``` r
+
+surveys <- data.frame(time = 1:2, forest = c(0.2, 0.7))
+detections <- data.frame(time = c(1, 1, 2), series = "wren",
+                         distance = c(4, 31, 12))
+bands <- bin_distances(detections, surveys,
+                       dist_breaks = c(0, 10, 25, 50))
+bands
+#>   series time dist_lo dist_hi y forest
+#> 1   wren    1       0      10 1    0.2
+#> 2   wren    1      10      25 0    0.2
+#> 3   wren    1      25      50 1    0.2
+#> 4   wren    2       0      10 0    0.7
+#> 5   wren    2      10      25 1    0.7
+#> 6   wren    2      25      50 0    0.7
+mvgam_data(bands, family = distsamp(), formula = y ~ forest,
+           plot = FALSE)
+```
 
 ## Joint species distribution models
 

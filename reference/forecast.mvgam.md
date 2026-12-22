@@ -88,9 +88,10 @@ forecast(
   - `"trend"` returns the latent trend on the link scale.
 
   - `"latent_state"` returns the latent state of an
-    [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
-    or
+    [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
     [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+    or
+    [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
     fit: the occupancy probability, or the abundance `N`. The hindcast
     conditions each closure unit on its own visits, as
     `hindcast(type = "latent_state")` does. The forecast takes the state
@@ -98,7 +99,7 @@ forecast(
     holds one unit per site in each season and returns the mean over
     those sites, which for
     [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
-    is the expected share of sites occupied.
+    is the expected proportion of sites occupied.
 
 - component:
 

@@ -67,21 +67,25 @@ fitted(
     scale `scale` sets.
 
   - `"latent_state"`, for
-    [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
-    and
+    [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
     [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
+    and
+    [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
     only: the latent state of each closure unit given its detections.
     That is the abundance `N` for
     [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+    and
+    [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
     and the probability of occupancy `P(z = 1 | y)` for
     [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md).
     [`predict.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/predict.mvgam.md)
     returns the same with `type = "latent_state"`.
 
   - `"detection"`, for
-    [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
-    and
+    [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
     [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
+    and
+    [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
     only: the detection probability of each visit, as
     `type = "detection"` of
     [`predict.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/predict.mvgam.md)

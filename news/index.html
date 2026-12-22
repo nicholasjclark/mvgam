@@ -33,6 +33,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -67,7 +68,13 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="mvgam-development-version">mvgam (development version)<a class="anchor" aria-label="anchor" href="#mvgam-development-version"></a></h2>
-<ul><li>The observation formula takes <code>se()</code>, giving each observation a known standard error, as in a Fay-Herriot model of survey estimates</li>
+<ul><li>
+<code><a href="../reference/distsamp.html">distsamp()</a></code> fits hierarchical distance sampling models to counts binned by distance from a line or point, with half-normal, negative exponential or hazard-rate detection, availability from repeated visits and a latent trend on abundance. <code><a href="../reference/detection_function.html">detection_function()</a></code> plots the fitted curve and <code><a href="../reference/bin_distances.html">bin_distances()</a></code> bins raw distances. Two datasets come with it: <code>bird_distances</code> (point counts of 16 species in distance bands) and <code>warbler_counts</code> (repeated counts of 12 species for <code><a href="../reference/nmix.html">nmix()</a></code>)</li>
+<li>
+<code><a href="https://paulbuerkner.com/brms/reference/conditional_effects.brmsfit.html" class="external-link">conditional_effects()</a></code> takes <code>conditions</code>, holding other covariates at chosen values. An offset held at 1 draws a density per unit of area</li>
+<li>
+<code><a href="../reference/mvgam_data.html">mvgam_data()</a></code> plots a detection family’s data as unit totals. Sites without an order take the proportion of units above zero and the mean per unit, as the plot of a fit does</li>
+<li>The observation formula takes <code>se()</code>, giving each observation a known standard error, as in a Fay-Herriot model of survey estimates</li>
 <li>The observation formula takes <code>rate()</code>, scaling a count’s mean by an exposure</li>
 <li>
 <code>negbinomial2</code> draws take brms’s size <code>1 / sigma</code>. Its log-likelihood, residuals and truncated mean run too</li>

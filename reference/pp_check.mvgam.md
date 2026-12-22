@@ -3,9 +3,10 @@
 Compares the observed response with replicates drawn from the fitted
 model through the bayesplot `ppc_*` functions. Further types plot
 randomised quantile residuals and, for
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
-[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) fits,
-a discrepancy statistic. Returns a ggplot2 object.
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
+[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+fits, a discrepancy statistic. Returns a ggplot2 object.
 
 ## Usage
 
@@ -47,12 +48,15 @@ plot(x, ...)
   `"resid_ribbon_grouped"`, `"resid_qq"`, `"resid_vs_fitted"`,
   `"resid_acf"`, `"resid_pacf"` and `"resid_variogram"`. Type
   `"fit_stat"` serves
-  [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
-  and [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
+  [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
+  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
   fits. A bernoulli or ordinal response defaults to `"bars"`. Another
-  discrete response, such as a count, defaults to `"rootogram"`. A
-  continuous response defaults to `"dens_overlay"`. Multi-response
-  families take the defaults under "Multi-response families".
+  discrete response, such as a count, defaults to `"rootogram"`, or to
+  `"ecdf_overlay"` where its values average fewer than two observations
+  each. A continuous response defaults to `"dens_overlay"`.
+  Multi-response families take the defaults under "Multi-response
+  families".
 
 - ndraws:
 
@@ -161,7 +165,7 @@ restricted to one series or covariate slice takes `newdata` filtered to
 those rows. A `group`, such as `group = "series"`, draws one panel per
 group through the `_grouped` variant of the type, so
 `pp_check(fit, type = "dens_overlay", group = "series")` draws
-`"dens_overlay_grouped"`. `"fit_stat"` sums the units of each group. The
+`"dens_overlay_grouped"`. `"fit_stat"` sums each group's rows. The
 single-series residual types (`"resid_qq"`, `"resid_vs_fitted"`,
 `"resid_acf"`, `"resid_pacf"`, `"resid_variogram"`) ignore `group`. Any
 other type without a grouped variant refuses it.
@@ -181,19 +185,30 @@ type is `"ribbon"` for a composition and `"dens_overlay"` for
 [`mvt()`](https://nicholasjclark.github.io/mvgam/reference/mvt.md).
 Passing a column of `newdata` as `group` draws the pooled plot.
 
-## Detection families ([`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md), [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md))
+## Detection families ([`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md), [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md), [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md))
 
 The visits of a closure unit share one latent state. `pp_check()` sums
-the observed and replicated visits of each unit and compares the sums.
-The count types (`bars`, `rootogram`, `hist`, `freqpoly`), the density
-and ECDF overlays, the statistic types, `intervals`, `ribbon`,
-`resid_hist` and `resid_qq` apply. Types that plot rows, residuals
-against fitted values or residuals over time are refused. A `group` or
-`x` column must be constant within each unit. `type = "fit_stat"`
-computes the chi-squared or Freeman-Tukey discrepancy of Gelman et al.
-(1996) from the unit sums.
+the observed and replicated rows of each unit and compares the sums. The
+count types (`bars`, `rootogram`, `hist`, `freqpoly`), the density and
+ECDF overlays, the statistic types, `intervals`, `ribbon`, `resid_hist`
+and `resid_qq` apply. Types that plot rows, residuals against fitted
+values or residuals over time are refused.
+
+A `group` or `x` that varies within units, such as `"visit"` or the band
+column `"dist_lo"`, moves the comparison to the rows. The residual types
+refuse it. Their residuals belong to the unit.
+
+`type = "fit_stat"` computes the chi-squared or Freeman-Tukey
+discrepancy of Gelman et al. (1996). Its cells are the units, or the
+levels of `group` summed over every unit. `group = "dist_lo"` checks the
+detection function against the count in each distance band (Buckland et
+al. 2001). `group = "visit"` checks the counts of each survey occasion.
 
 ## References
+
+Buckland, S. T., Anderson, D. R., Burnham, K. P., Laake, J. L.,
+Borchers, D. L. and Thomas, L. (2001). *Introduction to Distance
+Sampling*. Oxford University Press.
 
 Diggle, P. J., Heagerty, P., Liang, K.-Y. and Zeger, S. L. (2002).
 *Analysis of Longitudinal Data*, 2nd edition. Oxford University Press.

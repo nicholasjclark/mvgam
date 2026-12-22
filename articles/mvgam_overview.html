@@ -56,6 +56,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -101,7 +102,7 @@
                         <h4 data-toc-skip class="author">Nicholas J
 Clark</h4>
             
-            <h4 data-toc-skip class="date">2026-12-21</h4>
+            <h4 data-toc-skip class="date">2026-12-22</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/nicholasjclark/mvgam/blob/master/vignettes/mvgam_overview.Rmd" class="external-link"><code>vignettes/mvgam_overview.Rmd</code></a></small>
       <div class="d-none name"><code>mvgam_overview.Rmd</code></div>
@@ -198,13 +199,17 @@ families for ecological and count data:</p>
 detection</td>
 </tr>
 <tr class="even">
+<td align="left"><code><a href="../reference/distsamp.html">distsamp()</a></code></td>
+<td align="left">Abundance from counts binned by distance</td>
+</tr>
+<tr class="odd">
 <td align="left">
 <code><a href="../reference/diri.html">diri()</a></code>, <code><a href="../reference/multi.html">multi()</a></code>,
 <code><a href="../reference/categ.html">categ()</a></code>
 </td>
 <td align="left">Compositions and categorical outcomes</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">
 <code><a href="../reference/mvn.html">mvn()</a></code>, <code><a href="../reference/mvt.html">mvt()</a></code>
 </td>
@@ -734,6 +739,9 @@ responses and variance decompositions.</li>
 article</a> fits multispecies data with <code><a href="../reference/jsdgam.html">jsdgam()</a></code>.</li>
 <li>The <a href="https://nicholasjclark.github.io/mvgam/articles/nmix.html">N-mixture
 article</a> covers detection-error families.</li>
+<li>The <a href="https://nicholasjclark.github.io/mvgam/articles/distance.html">distance
+sampling article</a> estimates density from counts binned by distance
+with <code><a href="../reference/distsamp.html">distsamp()</a></code>.</li>
 <li>The <a href="https://nicholasjclark.github.io/mvgam/articles/forecast_evaluation.html">forecast
 evaluation article</a> compares models with <code><a href="../reference/score.mvgam_forecast.html">score()</a></code> and
 <code><a href="../reference/lfo_cv.mvgam.html">lfo_cv()</a></code> and combines them with

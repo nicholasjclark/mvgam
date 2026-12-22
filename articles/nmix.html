@@ -56,6 +56,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -280,45 +281,45 @@ that mean, drawn from a common normal distribution.
 <span><span class="co">#&gt; == Observation Model ==</span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;              Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; Intercept        2.90      0.44     1.97     3.77 1.00      930     1014</span></span>
-<span><span class="co">#&gt; p_Intercept      0.58      0.23     0.14     1.02 1.00     2774     2789</span></span>
-<span><span class="co">#&gt; p_seriessp_2     0.37      0.27    -0.18     0.90 1.00     3866     2621</span></span>
-<span><span class="co">#&gt; p_seriessp_3    -0.99      0.29    -1.54    -0.44 1.00     3107     3014</span></span>
-<span><span class="co">#&gt; p_seriessp_4    -0.20      0.36    -0.99     0.47 1.00     2990     2349</span></span>
-<span><span class="co">#&gt; p_wind          -1.37      0.12    -1.62    -1.14 1.00     3279     2732</span></span>
+<span><span class="co">#&gt; Intercept        2.89      0.41     2.03     3.67 1.00     1919     2181</span></span>
+<span><span class="co">#&gt; p_Intercept      0.57      0.23     0.12     1.01 1.00     3912     2952</span></span>
+<span><span class="co">#&gt; p_seriessp_2     0.37      0.27    -0.19     0.88 1.00     4834     3040</span></span>
+<span><span class="co">#&gt; p_seriessp_3    -0.99      0.28    -1.51    -0.42 1.00     4470     3480</span></span>
+<span><span class="co">#&gt; p_seriessp_4    -0.21      0.36    -0.99     0.45 1.00     3578     2500</span></span>
+<span><span class="co">#&gt; p_wind          -1.37      0.12    -1.61    -1.14 1.00     4501     3112</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == Trend Model ==</span></span>
 <span><span class="co">#&gt; Smoothing Spline Hyperparameters:</span></span>
 <span><span class="co">#&gt;                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span></span>
-<span><span class="co">#&gt; sds(sseries_1)             0.81      0.47     0.27     2.12 1.00     1408</span></span>
-<span><span class="co">#&gt; sds(stempseriessp_1_1)     1.40      1.21     0.05     4.44 1.00     1169</span></span>
-<span><span class="co">#&gt; sds(stempseriessp_2_1)     3.85      1.69     1.69     7.97 1.00     2590</span></span>
-<span><span class="co">#&gt; sds(stempseriessp_3_1)     1.02      0.99     0.04     3.65 1.00     2064</span></span>
-<span><span class="co">#&gt; sds(stempseriessp_4_1)     1.28      1.13     0.04     4.39 1.00     1645</span></span>
+<span><span class="co">#&gt; sds(sseries_1)             0.80      0.47     0.28     2.09 1.00     1535</span></span>
+<span><span class="co">#&gt; sds(stempseriessp_1_1)     1.40      1.20     0.05     4.47 1.00     1690</span></span>
+<span><span class="co">#&gt; sds(stempseriessp_2_1)     3.92      1.81     1.73     8.43 1.00     3932</span></span>
+<span><span class="co">#&gt; sds(stempseriessp_3_1)     1.02      1.04     0.04     3.60 1.00     2045</span></span>
+<span><span class="co">#&gt; sds(stempseriessp_4_1)     1.24      1.05     0.05     4.07 1.00     2133</span></span>
 <span><span class="co">#&gt;                        Tail_ESS</span></span>
-<span><span class="co">#&gt; sds(sseries_1)             1200</span></span>
-<span><span class="co">#&gt; sds(stempseriessp_1_1)     1894</span></span>
-<span><span class="co">#&gt; sds(stempseriessp_2_1)     2774</span></span>
-<span><span class="co">#&gt; sds(stempseriessp_3_1)     2360</span></span>
-<span><span class="co">#&gt; sds(stempseriessp_4_1)     1614</span></span>
+<span><span class="co">#&gt; sds(sseries_1)              831</span></span>
+<span><span class="co">#&gt; sds(stempseriessp_1_1)     2299</span></span>
+<span><span class="co">#&gt; sds(stempseriessp_2_1)     3303</span></span>
+<span><span class="co">#&gt; sds(stempseriessp_3_1)     2309</span></span>
+<span><span class="co">#&gt; sds(stempseriessp_4_1)     2334</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;                    Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; stemp:seriessp_1_1     1.70      1.87    -2.66     4.51 1.00     1024     1999</span></span>
-<span><span class="co">#&gt; stemp:seriessp_2_1     2.16      3.07    -3.97     8.28 1.00     2428     2750</span></span>
-<span><span class="co">#&gt; stemp:seriessp_3_1    -3.03      1.52    -6.35     0.09 1.00     1878     1831</span></span>
-<span><span class="co">#&gt; stemp:seriessp_4_1    -1.05      1.70    -4.12     2.93 1.00     1930     2058</span></span>
+<span><span class="co">#&gt; stemp:seriessp_1_1     1.66      1.86    -2.54     4.43 1.00     1709     2413</span></span>
+<span><span class="co">#&gt; stemp:seriessp_2_1     2.20      2.95    -3.61     7.98 1.00     3401     2825</span></span>
+<span><span class="co">#&gt; stemp:seriessp_3_1    -3.04      1.49    -6.33     0.13 1.00     2615     2006</span></span>
+<span><span class="co">#&gt; stemp:seriessp_4_1    -1.14      1.63    -4.30     2.56 1.00     3014     2575</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Trend Specific Parameters:</span></span>
 <span><span class="co">#&gt;                   Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span></span>
-<span><span class="co">#&gt; sigma_trend[sp_1]     0.22      0.07     0.11     0.38 1.00     2075     2753</span></span>
-<span><span class="co">#&gt; sigma_trend[sp_2]     0.24      0.08     0.12     0.42 1.00     2372     2737</span></span>
-<span><span class="co">#&gt; sigma_trend[sp_3]     0.26      0.08     0.13     0.45 1.00     2234     2976</span></span>
-<span><span class="co">#&gt; sigma_trend[sp_4]     0.23      0.08     0.11     0.43 1.00     2584     2935</span></span>
-<span><span class="co">#&gt; ar1_trend[sp_1]       0.05      0.36    -0.61     0.76 1.00     1451     1195</span></span>
-<span><span class="co">#&gt; ar1_trend[sp_2]       0.17      0.39    -0.57     0.86 1.00     1890     2110</span></span>
-<span><span class="co">#&gt; ar1_trend[sp_3]       0.19      0.35    -0.52     0.84 1.01     1614     1317</span></span>
-<span><span class="co">#&gt; ar1_trend[sp_4]       0.05      0.36    -0.63     0.76 1.00     2605     2101</span></span>
+<span><span class="co">#&gt; sigma_trend[sp_1]     0.22      0.07     0.11     0.38 1.00     2159     3028</span></span>
+<span><span class="co">#&gt; sigma_trend[sp_2]     0.24      0.08     0.12     0.42 1.00     2037      793</span></span>
+<span><span class="co">#&gt; sigma_trend[sp_3]     0.26      0.08     0.13     0.46 1.00     2549     2265</span></span>
+<span><span class="co">#&gt; sigma_trend[sp_4]     0.23      0.08     0.11     0.42 1.00     2831     2758</span></span>
+<span><span class="co">#&gt; ar1_trend[sp_1]       0.05      0.37    -0.63     0.78 1.00     2145     2287</span></span>
+<span><span class="co">#&gt; ar1_trend[sp_2]       0.19      0.38    -0.56     0.87 1.00     2207     2097</span></span>
+<span><span class="co">#&gt; ar1_trend[sp_3]       0.18      0.34    -0.50     0.82 1.00     2221     2337</span></span>
+<span><span class="co">#&gt; ar1_trend[sp_4]       0.06      0.34    -0.60     0.72 1.00     3212     2414</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
@@ -331,7 +332,7 @@ that mean, drawn from a common normal distribution.
 <span><span class="co">#&gt;   - `lfo_cv(fit)`: leave-future-out model comparison</span></span>
 <span><span class="co">#&gt;   - `conditional_effects(fit)`: covariate effects</span></span>
 <span><span class="co">#&gt; Use `how_to_cite(fit)` for a methods paragraph and `methods_md(fit)` for its equations.</span></span></code></pre></div>
-<p>The wind coefficient <code>p_wind</code> is -1.37 [-1.62, -1.14] on
+<p>The wind coefficient <code>p_wind</code> is -1.37 [-1.61, -1.14] on
 the logit scale, against the simulated value of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.5</mn></mrow><annotation encoding="application/x-tex">-1.5</annotation></semantics></math>.</p>
 </div>
@@ -434,7 +435,7 @@ calculation on counts replicated from the posterior:</p>
 <span><span class="co">#&gt;   Statistic:        chi-squared</span></span>
 <span><span class="co">#&gt;   Aggregation:      closure unit</span></span>
 <span><span class="co">#&gt;   Posterior draws:  500</span></span>
-<span><span class="co">#&gt;   Bayesian p-value: 0.632</span></span></code></pre></div>
+<span><span class="co">#&gt;   Bayesian p-value: 0.628</span></span></code></pre></div>
 <p>A Bayesian p-value near 0 would mean the replicates rarely reach the
 discrepancy of the observed counts. The value here, 0.63, gives no sign
 of lack of fit. <code><a href="../reference/latent_N_saturation.html">latent_N_saturation()</a></code> reports the posterior
@@ -444,9 +445,9 @@ reaches the cap in each unit:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/latent_N_saturation.html">latent_N_saturation</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sat</span><span class="op">$</span><span class="va">p_saturated</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.0185</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.0235</span></span></code></pre></div>
 <p>The largest probability any unit gives to reaching the cap of 80 is
-0.018.</p>
+0.024.</p>
 </div>
 <div class="section level2">
 <h2 id="other-observation-processes">Other observation processes<a class="anchor" aria-label="anchor" href="#other-observation-processes"></a>
@@ -500,6 +501,10 @@ per individual and visit, log link</td>
 </tr>
 </tbody>
 </table>
+<p>When observers record how far each animal was from them, the
+<code><a href="../reference/distsamp.html">distsamp()</a></code> family estimates detection from those distances
+instead of from repeated visits. The <a href="distance.html">distance
+sampling article</a> fits it to bird point counts.</p>
 </div>
 <div class="section level2">
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
@@ -523,9 +528,12 @@ or <code><a href="../reference/latent_N_saturation.html">?latent_N_saturation</a
 priors of each variant. <code><a href="../reference/pivot_detection_array.html">pivot_detection_array()</a></code> converts
 detection arrays from unmarked, spOccupancy or ubms into the long format
 used here. The <a href="occupancy.html">occupancy article</a> fits
-<code><a href="../reference/occ.html">occ()</a></code> models to the same layout. <code><a href="../reference/how_to_cite.mvgam.html">how_to_cite()</a></code>
-writes a methods paragraph for a fitted model, citing the N-mixture
-variant it used. <code><a href="../reference/methods_md.html">methods_md()</a></code> writes out its equations.</p>
+<code><a href="../reference/occ.html">occ()</a></code> models to the same layout.
+<code>warbler_counts</code> holds repeated counts of 12 forest birds at
+373 points of Hubbard Brook, ready for <code><a href="../reference/nmix.html">nmix()</a></code>.
+<code><a href="../reference/how_to_cite.mvgam.html">how_to_cite()</a></code> writes a methods paragraph for a fitted
+model, citing the N-mixture variant it used. <code><a href="../reference/methods_md.html">methods_md()</a></code>
+writes out its equations.</p>
 <p>Related articles:</p>
 <ul>
 <li>

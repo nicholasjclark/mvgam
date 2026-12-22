@@ -69,8 +69,10 @@ plot(x, ...)
 
   Optional character vector of training-data columns whose combinations
   define the groups. `NULL` (the default) takes the closure unit of an
-  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) or
+  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
   [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+  or
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
   model and the row otherwise.
 
 - folds:

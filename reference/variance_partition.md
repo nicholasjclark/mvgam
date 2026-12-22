@@ -103,11 +103,17 @@ stacked bar per series and one for the community.
 
 - `detection`:
 
-  the terms of an
+  the terms of a detection formula, such as `p ~ ...` of
   [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) or
   [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
-  detection formula, `p ~ ...`, on that formula's own link scale. It
-  joins `scale = "link"` alone.
+  or `sigma ~ ...` of
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
+  on that formula's own link scale. It joins `scale = "link"` alone. The
+  detection parameters of
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+  take different links. Each one with a formula is then its own source,
+  as `detection_sigma` and `detection_phi`, when more than one has a
+  formula.
 
 A source a model lacks or that never varies is left out.
 

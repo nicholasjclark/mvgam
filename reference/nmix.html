@@ -45,6 +45,7 @@ unit's largest count up to the cap K_max (Royle 2004)."><meta property="og:image
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -262,6 +263,7 @@ that <code>nmix()</code> expects.</p>
 <code><a href="categ.html">categ()</a></code>,
 <code><a href="com_binomial.html">com_binomial()</a></code>,
 <code><a href="diri.html">diri()</a></code>,
+<code><a href="distsamp.html">distsamp()</a></code>,
 <code><a href="multi.html">multi()</a></code>,
 <code><a href="mvgam_families.html">mvgam_families</a></code>,
 <code><a href="mvn.html">mvn()</a></code>,
@@ -298,10 +300,10 @@ that <code>nmix()</code> expects.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept       0.25      0.14    -0.04     0.50 1.00     1702     1416</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> p_Intercept     0.49      0.19     0.11     0.84 1.00     1913     1426</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> env             0.09      0.13    -0.14     0.33 1.00     2318     1579</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> p_tod_c         0.06      0.04    -0.02     0.14 1.00     2211     1171</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept       0.25      0.13    -0.02     0.50 1.00     1835     1665</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> p_Intercept     0.48      0.19     0.10     0.84 1.00     1815     1426</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env             0.09      0.12    -0.15     0.34 1.00     1885     1363</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> p_tod_c         0.06      0.04    -0.03     0.14 1.00     2136     1458</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>
@@ -318,20 +320,20 @@ that <code>nmix()</code> expects.</p>
 <span class="r-in"><span><span class="co"># Abundance and detection, separated by the model</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">mod</span>, type <span class="op">=</span> <span class="st">"latent_state"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      Estimate Est.Error Q2.5 Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]    1.058 0.2463054    1     2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]    2.082 0.2851608    2     3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]    3.113 0.3410119    3     4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]    1.103 0.3169246    1     2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]    1.053 0.2263109    1     2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]    0.035 0.1891901    0     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1.0545 0.2378193    1     2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]   2.0745 0.2664306    2     3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]   3.1125 0.3462711    3     4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]   1.1070 0.3187504    1     2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]   1.0535 0.2272962    1     2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]   0.0295 0.1692456    0     1</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">mod</span>, type <span class="op">=</span> <span class="st">"detection"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Estimate  Est.Error      Q2.5     Q97.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.6835477 0.05853578 0.5645003 0.7917664</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.6093988 0.04479674 0.5146355 0.6910107</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.5401252 0.07348125 0.4016005 0.6746515</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,] 0.6373573 0.04418979 0.5471676 0.7194944</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [5,] 0.6536301 0.04753058 0.5598352 0.7426829</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [6,] 0.6369810 0.04414219 0.5466622 0.7189806</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.6799918 0.05796561 0.5648795 0.7870140</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.6081151 0.04548400 0.5154104 0.6926036</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.5412037 0.07643381 0.3825529 0.6907463</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,] 0.6351943 0.04385258 0.5471484 0.7147330</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,] 0.6509695 0.04690028 0.5579402 0.7393969</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,] 0.6348296 0.04381492 0.5465457 0.7143411</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="hindcast.mvgam.html">hindcast</a></span><span class="op">(</span><span class="va">mod</span>, type <span class="op">=</span> <span class="st">"latent_state"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="nmix-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -344,7 +346,7 @@ that <code>nmix()</code> expects.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Statistic:        Freeman-Tukey</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Aggregation:      closure unit</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Posterior draws:  200</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Bayesian p-value: 0.190</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Bayesian p-value: 0.210</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

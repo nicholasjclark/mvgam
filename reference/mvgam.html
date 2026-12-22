@@ -59,6 +59,7 @@ a full analysis."><meta property="og:image" content="https://nicholasjclark.gith
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -228,20 +229,20 @@ argument, as <code><a href="https://paulbuerkner.com/brms/reference/brm.html" cl
 belongs to the response that names it. A single family given here
 applies to every response that does not name one of its own.
 Closure-unit and multi-response families (<code><a href="occ.html">occ()</a></code>, <code><a href="nmix.html">nmix()</a></code>,
-<code><a href="mvn.html">mvn()</a></code>, <code><a href="mvt.html">mvt()</a></code>, <code><a href="diri.html">diri()</a></code>, <code><a href="multi.html">multi()</a></code>, <code><a href="categ.html">categ()</a></code>) lay their data
-out by unit. Each models its response alone and cannot be one
-response of a multivariate model.</p></dd>
+<code><a href="distsamp.html">distsamp()</a></code>, <code><a href="mvn.html">mvn()</a></code>, <code><a href="mvt.html">mvt()</a></code>, <code><a href="diri.html">diri()</a></code>, <code><a href="multi.html">multi()</a></code>, <code><a href="categ.html">categ()</a></code>)
+lay their data out by unit. Each models its response alone and
+cannot be one response of a multivariate model.</p></dd>
 
 
 <dt id="arg-threads">threads<a class="anchor" aria-label="anchor" href="#arg-threads"></a></dt>
 <dd><p>Positive integer number of threads per chain, or
 <code>NULL</code> (the default) for none. The model is compiled with
 <code>cpp_options$stan_threads = TRUE</code>. cmdstanr then samples with
-<code>threads_per_chain = threads</code>. The closure-unit families (<code><a href="nmix.html">nmix()</a></code>,
-<code><a href="occ.html">occ()</a></code>) and the multi-response families (<code><a href="diri.html">diri()</a></code>, <code><a href="mvn.html">mvn()</a></code>,
-<code><a href="mvt.html">mvt()</a></code>, <code><a href="multi.html">multi()</a></code>, <code><a href="categ.html">categ()</a></code>) split their likelihood over units
-with <code>reduce_sum</code>, in about eight chunks. With 50 or more closure
-units, <code>threads = 4</code> samples about a third faster. Fewer units can
+<code>threads_per_chain = threads</code>. The closure-unit families
+(<code><a href="nmix.html">nmix()</a></code>, <code><a href="occ.html">occ()</a></code>, <code><a href="distsamp.html">distsamp()</a></code>) and the multi-response families
+(<code><a href="diri.html">diri()</a></code>, <code><a href="mvn.html">mvn()</a></code>, <code><a href="mvt.html">mvt()</a></code>, <code><a href="multi.html">multi()</a></code>, <code><a href="categ.html">categ()</a></code>) split their likelihood
+over units with <code>reduce_sum</code>, in about eight chunks. With 50 or more
+closure units, <code>threads = 4</code> samples about a third faster. Fewer units can
 sample slower, the threading overhead outweighing the gain. A
 brms family without a <code>trend_formula</code> uses the threading brms
 writes.</p>
@@ -307,6 +308,12 @@ proceeds as usual from those values. It helps a model whose chains
 stall at a poor starting point or fill warmup with divergences. On
 a model that already warms up cleanly it adds about a second and
 lowers effective samples per second.</p>
+<p>With <code>backend = "cmdstanr"</code>, <code>stanc_options = list("O1")</code> compiles the
+program with the Stan compiler's first optimisation level. It rearranges
+the gradient's memory and leaves its value unchanged. A model whose
+likelihood integrates over distance, as a <code><a href="distsamp.html">distsamp()</a></code> hazard-rate fit
+does, then takes about a quarter less time per gradient. <code>cpp_options</code>
+passes C++ compiler options to cmdstanr in the same way.</p>
 <p>Five arguments shape the Stan program and reach brms unchanged:</p><ul><li><p><code>knots</code> gives knot positions by covariate name, for the
 observation and trend formulas alike.</p></li>
 <li><p><code>drop_unused_levels</code> decides whether a factor level with
@@ -333,7 +340,7 @@ is unchanged.</p></li>
 <p>A factor trend loads each series on a few latent factors through the
 matrix <code>Z</code>. By default each entry of <code>Z</code> takes an independent
 <code>student_t(3, 0, 0.5)</code> prior. The static factors of <code><a href="ZMVN.html">ZMVN()</a></code> take
-<code>normal(0, 1)</code>, as <code><a href="jsdgam.html">jsdgam()</a></code> describes. Both scales widen with the
+<code>std_normal()</code>, as <code><a href="jsdgam.html">jsdgam()</a></code> describes. Both scales widen with the
 responses' spread on their link scale. <code>loadings_prior</code> replaces the
 default with the
 structured prior of Heaps and Jermyn (2024). Each column of <code>Z</code>
@@ -425,7 +432,7 @@ after them. See <code><a href="hindcast.mvgam.html">hindcast.mvgam()</a></code> 
 <dt>Closure unit</dt>
 <dd><p>A site, or a site in one season, whose true
 occupancy or abundance holds across its repeat visits. See
-<code><a href="occ.html">occ()</a></code> and <code><a href="nmix.html">nmix()</a></code>.</p></dd>
+<code><a href="occ.html">occ()</a></code>, <code><a href="nmix.html">nmix()</a></code> and <code><a href="distsamp.html">distsamp()</a></code>.</p></dd>
 
 <dt>ELPD, Pareto k</dt>
 <dd><p>The expected log predictive density scores
@@ -495,6 +502,7 @@ ties several observation families to one latent process. The
 <a href="https://nicholasjclark.github.io/mvgam/cheatsheets/mvgam_cheatsheet.pdf">cheatsheet</a> summarises the main
 functions on one page.</p>
 <p>Other model fitting:
+<code><a href="bin_distances.html">bin_distances()</a></code>,
 <code><a href="check_newdata.html">check_newdata()</a></code>,
 <code><a href="jsdgam.html">jsdgam()</a></code>,
 <code><a href="mvgam_data.html">mvgam_data()</a></code>,

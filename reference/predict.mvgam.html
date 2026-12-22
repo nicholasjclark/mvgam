@@ -39,6 +39,7 @@ fitted.mvgam(), hindcast.mvgam() and forecast.mvgam()."><meta property="og:image
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -260,10 +261,15 @@ the latent state of each closure unit given its detection
 history:</p><ul><li><p><code><a href="nmix.html">nmix()</a></code>: the latent abundance <code>N</code> given the observed
 visit counts (Royle 2004).</p></li>
 <li><p><code><a href="occ.html">occ()</a></code>: the occupancy probability <code>P(z = 1 | y_g)</code>.</p></li>
+<li><p><code><a href="distsamp.html">distsamp()</a></code>: the latent abundance <code>N</code> in the strip
+given the band counts of every visit.</p></li>
 </ul><p><code>incl_autocor = TRUE</code> takes the state from the fitted latent
 trend, which a joint model shares across species.</p></li>
 <li><p><code>"detection"</code>: for <code><a href="nmix.html">nmix()</a></code> and <code><a href="occ.html">occ()</a></code>, the per-visit
-detection probability \(p_{g,j}\) on the response scale.</p></li>
+detection probability \(p_{g,j}\) on the response scale. For
+<code><a href="distsamp.html">distsamp()</a></code>, the probability of recording an individual in the
+strip on the row's visit: the band probabilities summed over the
+visit, times availability.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="which-prediction-function-">Which prediction function?<a class="anchor" aria-label="anchor" href="#which-prediction-function-"></a></h2>

@@ -88,6 +88,7 @@ default_prior(object, ...)
   does not name one of its own. Closure-unit and multi-response families
   ([`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
   [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
   [`mvn()`](https://nicholasjclark.github.io/mvgam/reference/mvn.md),
   [`mvt()`](https://nicholasjclark.github.io/mvgam/reference/mvt.md),
   [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md),

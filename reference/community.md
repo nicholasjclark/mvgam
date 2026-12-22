@@ -78,6 +78,8 @@ plot(
   `NULL` (the default) takes zero, which a count or binary family needs.
   A continuous family needs a value, such as a biomass. Under
   [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+  and
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
   it applies to the latent abundance.
 
 - traits:
@@ -114,11 +116,11 @@ plot(
 
 - prob_threshold:
 
-  The posterior probability of its sign a pair's excess co-occurrence
-  needs to count as supported, at least 0.5 and below 1. Defaults to
-  0.95. It sets the `sig` column of the co-occurrence table and the
-  pairs [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
-  outlines.
+  A cutoff on the posterior probability of the sign of a pair's excess
+  co-occurrence, at least 0.5 and below 1. Defaults to 0.95. It sets the
+  `sig` column of the co-occurrence table and the pairs
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) outlines. Set
+  it to suit your own question.
 
 - probs:
 
@@ -141,8 +143,10 @@ plot(
 
 - along:
 
-  The column of the communities to draw along. `NULL` takes the first
-  numeric column that varies.
+  The column of the communities to draw along. `NULL` takes time where
+  the fit has a time axis. Otherwise it takes the first numeric
+  covariate that varies over the communities, such as the habitat of the
+  sites a single-season survey visited.
 
 - supported_only:
 
@@ -195,8 +199,9 @@ giving the expected number present. A count family's probability is one
 less its probability of a zero, which covers zero inflation and hurdles.
 Under [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
 it is the occupancy probability and under
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) the
-probability that the latent abundance exceeds `threshold`. Richness
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) or
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+the probability that the latent abundance exceeds `threshold`. Richness
 counts the species the model holds.
 
 *Latent state*. Species share their latent factors or trends, which move
@@ -221,9 +226,10 @@ forecast state, which grows with the horizon.
 
 *Diversity*. A family with an abundance, such as a count or a biomass,
 weights each species by its expected value. Under
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) the
-weight is the latent abundance. Hill numbers of order one and two (the
-exponential of Shannon entropy and inverse Simpson) follow from the
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+the weight is the latent abundance. Hill numbers of order one and two
+(the exponential of Shannon entropy and inverse Simpson) follow from the
 relative weights. A binary or occupancy family has no abundance. Its
 weight is the probability of presence, which gives the expected trait of
 the species present. Hill numbers are then left out. Each measure is
@@ -296,40 +302,40 @@ summary(mod)
 #> == Observation Model ==
 #> Regression Coefficients:
 #>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Intercept          1.09      0.58     0.18     2.43 1.01      404      537
-#> p_Intercept       -0.23      0.17    -0.57     0.11 1.00     1239     1558
-#> seriessp_2        -0.46      0.68    -1.96     0.76 1.00      625      647
-#> seriessp_3        -1.32      0.64    -2.76    -0.23 1.01      566      655
-#> seriessp_4        -1.51      1.17    -3.58     1.36 1.00      568      486
-#> seriessp_5        -0.20      0.71    -1.70     1.11 1.00      618      654
-#> seriessp_6        -3.31      0.84    -5.22    -1.91 1.00      756      941
-#> env               -2.33      0.85    -4.37    -1.00 1.01      443      549
-#> seriessp_2:env     1.64      0.95     0.02     3.79 1.01      458      490
-#> seriessp_3:env     2.25      0.91     0.81     4.43 1.01      488      576
-#> seriessp_4:env    -0.02      1.46    -3.33     2.68 1.00      439      557
-#> seriessp_5:env     1.93      0.94     0.34     4.10 1.01      520      553
-#> seriessp_6:env     0.30      1.09    -1.74     2.55 1.00      545      685
-#> p_seriessp_2       0.57      0.24     0.10     1.03 1.00     1736     1847
-#> p_seriessp_3       1.12      0.27     0.60     1.66 1.00     1821     1450
-#> p_seriessp_4      -1.05      0.42    -1.88    -0.27 1.00      975      737
-#> p_seriessp_5       0.52      0.24     0.03     1.00 1.00     1607     1579
-#> p_seriessp_6       0.63      0.34    -0.05     1.29 1.00     2130     1771
-#> p_tod_c            0.01      0.02    -0.03     0.05 1.00     4660     1289
+#> Intercept          1.15      0.66     0.19     2.81 1.00      329      300
+#> p_Intercept       -0.22      0.17    -0.55     0.12 1.00     1063     1316
+#> seriessp_2        -0.49      0.77    -2.33     0.81 1.00      376      343
+#> seriessp_3        -1.37      0.72    -3.12    -0.24 1.00      378      289
+#> seriessp_4        -1.54      1.15    -3.64     1.14 1.00      454      564
+#> seriessp_5        -0.27      0.77    -2.02     1.08 1.00      378      341
+#> seriessp_6        -3.34      0.87    -5.29    -1.92 1.00      493      552
+#> env               -2.41      0.95    -4.71    -1.03 1.00      322      327
+#> seriessp_2:env     1.69      1.04     0.01     4.03 1.00      320      394
+#> seriessp_3:env     2.33      1.01     0.77     4.57 1.00      324      398
+#> seriessp_4:env     0.05      1.50    -3.52     2.85 1.00      369      562
+#> seriessp_5:env     1.99      1.04     0.29     4.40 1.00      321      328
+#> seriessp_6:env     0.41      1.16    -1.68     2.94 1.00      366      465
+#> p_seriessp_2       0.56      0.24     0.08     1.00 1.00     1258     1137
+#> p_seriessp_3       1.12      0.25     0.63     1.62 1.00     1389     1461
+#> p_seriessp_4      -1.06      0.40    -1.83    -0.29 1.00     1121     1145
+#> p_seriessp_5       0.53      0.23     0.07     1.00 1.00     1466     1309
+#> p_seriessp_6       0.61      0.34    -0.05     1.28 1.00     2353     1560
+#> p_tod_c            0.01      0.02    -0.03     0.05 1.00     4647     1502
 #> 
 #> == Trend Model ==
 #> Factor Loadings:
 #>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS
-#> Z_tilde[sp_1,1]     1.09      0.65     0.16     2.64 1.00      566      910
-#> Z_tilde[sp_2,1]     0.22      0.92    -1.60     2.07 1.00     1332     1627
-#> Z_tilde[sp_3,1]    -0.04      0.73    -1.56     1.45 1.00     1348     1370
-#> Z_tilde[sp_4,1]     0.39      0.94    -1.57     2.21 1.00     1274     1480
-#> Z_tilde[sp_5,1]     0.52      1.02    -1.69     2.36 1.00     1257     1510
-#> Z_tilde[sp_6,1]     0.40      0.90    -1.35     2.20 1.00     1012     1050
-#> Z_tilde[sp_2,2]     1.03      0.66     0.06     2.55 1.00     1142     1479
-#> Z_tilde[sp_3,2]     0.52      0.72    -1.06     2.03 1.00     1268     1412
-#> Z_tilde[sp_4,2]     0.27      0.98    -1.67     2.22 1.00     1769     1685
-#> Z_tilde[sp_5,2]    -0.91      0.91    -2.53     1.15 1.00     1163     1643
-#> Z_tilde[sp_6,2]    -0.26      0.88    -1.97     1.65 1.00     1468     1321
+#> Z_tilde[sp_1,1]     1.20      0.68     0.20     2.77 1.00      420      644
+#> Z_tilde[sp_2,1]     0.25      0.90    -1.50     2.01 1.00     1119     1492
+#> Z_tilde[sp_3,1]    -0.06      0.71    -1.61     1.34 1.00     1516     1407
+#> Z_tilde[sp_4,1]     0.42      0.94    -1.58     2.31 1.00     1313     1626
+#> Z_tilde[sp_5,1]     0.53      0.98    -1.63     2.36 1.00     1271     1756
+#> Z_tilde[sp_6,1]     0.41      0.88    -1.35     2.13 1.00      971     1438
+#> Z_tilde[sp_2,2]     1.10      0.68     0.06     2.61 1.00     1186     1483
+#> Z_tilde[sp_3,2]     0.55      0.76    -1.09     2.13 1.00     1269     1192
+#> Z_tilde[sp_4,2]     0.29      0.96    -1.77     2.15 1.00     1847     1826
+#> Z_tilde[sp_5,2]    -0.98      0.90    -2.71     0.98 1.00     1327     1568
+#> Z_tilde[sp_6,2]    -0.25      0.82    -1.87     1.50 1.00     1825     1535
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -382,7 +388,7 @@ plot(cm, type = "cooccurrence")
 rv <- as_draws_rvars(cm)
 rv$richness[20] - rv$richness[1]
 #> rvar<2000>[1] mean ± sd:
-#> [1] -3.3 ± 0.44 
+#> [1] -3.3 ± 0.45 
 
 # Next, compare n_lv = 1 with update(mod, n_lv = 1L) and loo()
 # }

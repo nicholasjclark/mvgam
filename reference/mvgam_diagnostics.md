@@ -210,7 +210,10 @@ gives each species' full response.
 matrix of the coefficients.
 [`rhat()`](https://mc-stan.org/posterior/reference/rhat.html) and
 [`neff_ratio()`](https://mc-stan.org/bayesplot/reference/bayesplot-extractors.html)
-return a named vector with one value per parameter.
+return a named vector with one value per parameter. They leave out a
+parameter that holds one value in every draw, such as a factor loading
+fixed at zero, as [`summary()`](https://rdrr.io/r/base/summary.html)
+does.
 [`nuts_params()`](https://mc-stan.org/bayesplot/reference/bayesplot-extractors.html)
 and
 [`log_posterior()`](https://mc-stan.org/bayesplot/reference/bayesplot-extractors.html)

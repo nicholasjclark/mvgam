@@ -45,6 +45,7 @@ softmax(mu) (Aitchison 1982)."><meta property="og:image" content="https://nichol
     <li><h6 class="dropdown-header" data-toc-skip>Imperfect detection</h6></li>
     <li><a class="dropdown-item" href="../articles/occupancy.html">Occupancy models with mvgam</a></li>
     <li><a class="dropdown-item" href="../articles/nmix.html">N-mixture models with mvgam</a></li>
+    <li><a class="dropdown-item" href="../articles/distance.html">Distance sampling with mvgam</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Evaluating forecasts</h6></li>
     <li><a class="dropdown-item" href="../articles/forecast_evaluation.html">Forecast evaluation in mvgam</a></li>
@@ -176,6 +177,7 @@ models. <em>Statistics and Computing</em>, 34:143.
 <code><a href="beta_nb.html">beta_nb()</a></code>,
 <code><a href="categ.html">categ()</a></code>,
 <code><a href="com_binomial.html">com_binomial()</a></code>,
+<code><a href="distsamp.html">distsamp()</a></code>,
 <code><a href="multi.html">multi()</a></code>,
 <code><a href="mvgam_families.html">mvgam_families</a></code>,
 <code><a href="mvn.html">mvn()</a></code>,
@@ -212,7 +214,7 @@ models. <em>Statistics and Computing</em>, 34:143.
 <span class="r-in"><span>  chains         <span class="op">=</span> <span class="fl">2L</span>,</span></span>
 <span class="r-in"><span>  silent         <span class="op">=</span> <span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 2 of 2 chains had an E-BFMI less than 0.3.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Warning: 1 of 2 chains had an E-BFMI less than 0.3.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> See https://mc-stan.org/misc/warnings for details.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The species terms are contrasts with the first species. `Intercept`</span></span></span>
@@ -231,25 +233,25 @@ models. <em>Statistics and Computing</em>, 34:143.
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Observation Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept         -1.42      4.21    -9.46     6.87 1.00     1977      796</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> env                0.05      3.87    -7.48     8.72 1.00     2594      921</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_2         1.76      0.19     1.40     2.15 1.00      578     1155</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_3         2.42      0.29     1.85     2.98 1.00      617     1092</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_2    -0.04      0.15    -0.35     0.25 1.00      779     1045</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_3     1.26      0.24     0.79     1.73 1.00      690     1057</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept         -1.66      5.90    -9.14     6.57 1.01     1283      571</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env               -0.05      3.61    -7.29     7.95 1.01     2262      881</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_2         1.76      0.19     1.41     2.14 1.00      909     1052</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> seriessp_3         2.43      0.28     1.90     2.98 1.00      961      976</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_2    -0.04      0.15    -0.33     0.26 1.00      886     1222</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env:seriessp_3     1.24      0.23     0.80     1.70 1.00      762      987</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Further Distributional Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> phi    36.43     14.93    17.98    75.91 1.02      167      370</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> phi    34.71     13.19    17.46    66.05 1.01      177      506</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == Trend Model ==</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Factor Loadings:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS Tail_ESS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_1,1]     1.00      0.13     0.76     1.27 1.01      436     1121</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_2,1]    -0.07      0.07    -0.22     0.06 1.00      394     1227</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_3,1]    -0.93      0.11    -1.16    -0.73 1.00      698     1073</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_2,2]     0.21      0.10     0.02     0.39 1.02      196      564</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_3,2]    -0.21      0.10    -0.39    -0.02 1.02      196      564</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_1,1]     1.00      0.13     0.77     1.26 1.00      366     1124</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_2,1]    -0.07      0.07    -0.21     0.06 1.00      761     1216</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_3,1]    -0.93      0.11    -1.18    -0.72 1.00      534     1314</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_2,2]     0.21      0.09     0.02     0.37 1.01      240      920</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Z_tilde[sp_3,2]    -0.21      0.09    -0.37    -0.02 1.01      240      920</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> and Tail_ESS are effective sample size measures, and Rhat is the potential</span>
@@ -266,7 +268,7 @@ models. <em>Statistics and Computing</em>, 34:143.
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Each species' response to env relative to the average species</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="species_effects.html">species_effects</a></span><span class="op">(</span><span class="va">fit</span>, variables <span class="op">=</span> <span class="st">"env"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Species with a supported response, prob_nonzero &gt; 0.95, 2000 draws</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Species by sign of response, prob_nonzero &gt; 0.95, 2000 draws</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  effect positive negative species</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  env    1        2        3      </span>

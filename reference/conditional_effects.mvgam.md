@@ -35,7 +35,8 @@ conditional_effects(
   series = NULL,
   resp = NULL,
   dpar = NULL,
-  ...
+  ...,
+  conditions = NULL
 )
 
 # S3 method for class 'mvgam_conditional_effects'
@@ -63,8 +64,10 @@ as.data.frame(x, row.names = NULL, optional = FALSE, ...)
 - effects:
 
   Optional character vector of effects to plot. If `NULL` (the default),
-  all main effects and interactions in the formula are detected
-  automatically.
+  all main effects and interactions in the formulas are detected
+  automatically. A panel of the detection probability, the latent state
+  or a `dpar` takes only the effects of that quantity's own formulas.
+  The state's formulas include the trend formula.
 
 - type:
 
@@ -74,11 +77,16 @@ as.data.frame(x, row.names = NULL, optional = FALSE, ...)
   handled by
   [`predict.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/predict.mvgam.md):
   `"variance"`, `"latent_state"`, `"detection"`. For
-  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
-  [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md),
+  [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+  [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+  and
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
   `"latent_state"` plots the state apart from detection: the probability
   of occupancy `psi`, or the expected abundance `lambda`. `"detection"`
-  plots the detection probability `p`.
+  plots the detection probability: `p`, or the probability of recording
+  an individual in a
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+  strip.
 
 - points:
 
@@ -138,6 +146,14 @@ as.data.frame(x, row.names = NULL, optional = FALSE, ...)
   [`print()`](https://rdrr.io/r/base/print.html) methods ignore them.
   [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) refuses
   them.
+
+- conditions:
+
+  Optional named list of values at which to hold other covariates, such
+  as `list(area = 1)`. Each panel predicts at these values in place of
+  the covariate's mean or most common level. A covariate given several
+  values draws a line for each, as a second effect does. An offset held
+  at 1 puts a density on a per-unit scale.
 
 - plot:
 

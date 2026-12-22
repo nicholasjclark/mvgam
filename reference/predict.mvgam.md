@@ -218,6 +218,10 @@ per response.
   - [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md):
     the occupancy probability `P(z = 1 | y_g)`.
 
+  - [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md):
+    the latent abundance `N` in the strip given the band counts of every
+    visit.
+
   `incl_autocor = TRUE` takes the state from the fitted latent trend,
   which a joint model shares across species.
 
@@ -226,7 +230,11 @@ per response.
   and
   [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
   the per-visit detection probability \\p\_{g,j}\\ on the response
-  scale.
+  scale. For
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md),
+  the probability of recording an individual in the strip on the row's
+  visit: the band probabilities summed over the visit, times
+  availability.
 
 ## Which prediction function?
 

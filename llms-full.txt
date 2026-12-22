@@ -33,6 +33,8 @@ it fits include:
   models](https://nicholasjclark.github.io/mvgam/articles/occupancy.html)
 - [Hierarchical N-mixture
   models](https://nicholasjclark.github.io/mvgam/articles/nmix.html)
+- [Hierarchical distance
+  sampling](https://nicholasjclark.github.io/mvgam/articles/distance.html)
 - [Hierarchical generalized additive
   models](https://www.youtube.com/watch?v=2POK_FVwCHk)
 - [Joint species distribution
@@ -351,7 +353,7 @@ The methods paragraph and references `how_to_cite(mod)` drafts
 
 how_to_cite(mod)
 #> Methods text skeleton
-#> We used the R package mvgam (version 2.0.0.9000; Clark & Wells, 2023) to
+#> We used the R package mvgam (version 2.0.0.9001; Clark & Wells, 2023) to
 #>   construct, fit and interrogate the model. mvgam fits Bayesian
 #>   state-space models that combine flexible predictor effects in both the
 #>   process and observation components, using functionality from the brms
@@ -431,7 +433,7 @@ i &\in \{1, \ldots, 4\} \\
 t &\in \{1, \ldots, 60\} \\
 \mathrm{captures}_{i,t} &\sim \text{Poisson}(\mu_{i,t}) \\
 \log \mu_{i,t} &= \mu^{(\eta)}_{i,t} + \eta_{i,t} \\
-\mu^{(\eta)}_{i,t} &= \beta^{(\eta)}_{\mathrm{series}[\mathrm{DM}]} \mathbb{1}[i = \mathrm{DM}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{DO}]} \mathbb{1}[i = \mathrm{DO}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PB}]} \mathbb{1}[i = \mathrm{PB}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PP}]} \mathbb{1}[i = \mathrm{PP}] + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDM\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesDM\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDO\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesDO\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPB\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesPB\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPP\_1}} \mathrm{smintemp}_{i,t} \, \mathrm{seriesPP\_1}_{i,t} + \beta^{(\eta)}_{\mathrm{sndvi\_ma12\_1}} \mathrm{sndvi\_ma12\_1}_{i,t} + f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}(\mathrm{mintemp}_{i,t}) + f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}_{i,t}) \\
+\mu^{(\eta)}_{i,t} &= \beta^{(\eta)}_{\mathrm{series}[\mathrm{DM}]} \mathbb{1}[i = \mathrm{DM}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{DO}]} \mathbb{1}[i = \mathrm{DO}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PB}]} \mathbb{1}[i = \mathrm{PB}] + \beta^{(\eta)}_{\mathrm{series}[\mathrm{PP}]} \mathbb{1}[i = \mathrm{PP}] + f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}(\mathrm{mintemp}_{i,t}) + f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}_{i,t}) \\
 f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}(\mathrm{mintemp}) &= \sum_{m=1}^{K_{\mathrm{mintemp}}} \beta^{(\mathrm{mintemp}, \eta)}_m B_m(\mathrm{mintemp}) \\
 f^{(\eta)}_{\mathrm{ndvi\_ma12}}(\mathrm{ndvi\_ma12}) &= \sum_{m=1}^{K_{\mathrm{ndvi\_ma12}}} \beta^{(\mathrm{ndvi\_ma12}, \eta)}_m B_m(\mathrm{ndvi\_ma12}) \\
 \eta_{i,t} &= \phi_{i,1} \eta_{i,t-1} + \epsilon^{(\eta)}_{i,t} \\
@@ -454,16 +456,6 @@ where:
   of level $`\mathrm{PB}`$ of $`\mathrm{series}`$
 - $`\beta^{(\eta)}_{\mathrm{series}[\mathrm{PP}]}`$: population effect
   of level $`\mathrm{PP}`$ of $`\mathrm{series}`$
-- $`\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDM\_1}}`$:
-  population effect of $`\mathrm{smintemp} \times \mathrm{seriesDM\_1}`$
-- $`\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesDO\_1}}`$:
-  population effect of $`\mathrm{smintemp} \times \mathrm{seriesDO\_1}`$
-- $`\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPB\_1}}`$:
-  population effect of $`\mathrm{smintemp} \times \mathrm{seriesPB\_1}`$
-- $`\beta^{(\eta)}_{\mathrm{smintemp}:\mathrm{seriesPP\_1}}`$:
-  population effect of $`\mathrm{smintemp} \times \mathrm{seriesPP\_1}`$
-- $`\beta^{(\eta)}_{\mathrm{sndvi\_ma12\_1}}`$: population effect of
-  $`\mathrm{sndvi\_ma12\_1}`$
 - $`f^{(\eta)}_{\mathrm{mintemp} \mid \mathrm{series}}`$: thin plate
   regression spline in $`\mathrm{mintemp}`$, stratified by
   $`\mathrm{series}`$, basis size $`K_{\mathrm{mintemp}} = 5`$,
@@ -561,6 +553,9 @@ and the species of one assemblage then need no reshaping:
 - [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) for
   repeat detection and non-detection visits to a site of unknown
   occupancy
+- [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+  for counts binned by distance from a line or point transect, from one
+  survey or several
 - [`multi()`](https://nicholasjclark.github.io/mvgam/reference/multi.md)
   and
   [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md)
@@ -880,6 +875,9 @@ occupancy and abundance.
 - [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) :
   Occupancy family for repeated detection and non-detection
 
+- [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+  : Distance sampling family for counts by distance band
+
 - [`diri()`](https://nicholasjclark.github.io/mvgam/reference/diri.md) :
   Dirichlet family for compositions
 
@@ -905,6 +903,10 @@ occupancy and abundance.
 
 - [`latent_N_saturation()`](https://nicholasjclark.github.io/mvgam/reference/latent_N_saturation.md)
   : How often each unit's latent state reaches its cap
+
+- [`detection_function()`](https://nicholasjclark.github.io/mvgam/reference/detection_function.md)
+  [`plot(`*`<mvgam_detection_function>`*`)`](https://nicholasjclark.github.io/mvgam/reference/detection_function.md)
+  : Posterior detection function of a distance-sampling fit
 
 ## Priors
 
@@ -943,6 +945,9 @@ shape a proposed family expects.
 
 - [`pivot_detection_array()`](https://nicholasjclark.github.io/mvgam/reference/pivot_detection_array.md)
   : Convert a detection array to the long format of mvgam
+
+- [`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md)
+  : Count detections by distance band for distance sampling
 
 - [`pivot_species_matrix()`](https://nicholasjclark.github.io/mvgam/reference/pivot_species_matrix.md)
   : Pivot a wide species matrix to mvgam long-format
@@ -1422,6 +1427,10 @@ Example data used across the vignettes, articles and examples.
   : Simulated coral bleaching surveys with an irregular CAR(1) state
 - [`lake_chemistry`](https://nicholasjclark.github.io/mvgam/reference/lake_chemistry.md)
   : Simulated lake phosphorus with correlated random-walk state
+- [`warbler_counts`](https://nicholasjclark.github.io/mvgam/reference/warbler_counts.md)
+  : Repeated point counts of 12 forest bird species at Hubbard Brook
+- [`bird_distances`](https://nicholasjclark.github.io/mvgam/reference/bird_distances.md)
+  : Distance-sampling point counts of 16 bird species in Florida
 
 ## Re-exports
 
@@ -1605,6 +1614,13 @@ Closure-unit families that separate what is there from what was seen.
   Fit N-mixture models in R with mvgam to separate abundance from
   imperfect detection in repeated counts, including dynamic abundance
   over time.
+
+- [Distance sampling with
+  mvgam](https://nicholasjclark.github.io/mvgam/articles/distance.md):
+
+  Fit hierarchical distance sampling models in R with mvgam to estimate
+  density from counts binned by distance, for one species, a community
+  and a population followed over years.
 
 ### Evaluating forecasts
 

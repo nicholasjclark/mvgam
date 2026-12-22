@@ -6,6 +6,7 @@
 <url><loc>https://nicholasjclark.github.io/mvgam/LICENSE.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/articles/data.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/articles/dfm.html</loc></url>
+<url><loc>https://nicholasjclark.github.io/mvgam/articles/distance.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/articles/forecast_evaluation.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/articles/hierarchical_var.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/articles/idm.html</loc></url>
@@ -27,6 +28,8 @@
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/augment.mvgam.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/beta_nb.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/bibtex.html</loc></url>
+<url><loc>https://nicholasjclark.github.io/mvgam/reference/bin_distances.html</loc></url>
+<url><loc>https://nicholasjclark.github.io/mvgam/reference/bird_distances.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/birdsong.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/bridge_sampler.mvgam.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/categ.html</loc></url>
@@ -41,7 +44,9 @@
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/conditional_smooths.mvgam.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/control_params.mvgam.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/coral_surveys.html</loc></url>
+<url><loc>https://nicholasjclark.github.io/mvgam/reference/detection_function.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/diri.html</loc></url>
+<url><loc>https://nicholasjclark.github.io/mvgam/reference/distsamp.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/ensemble.mvgam_forecast.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/family.mvgam.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/fevd.mvgam.html</loc></url>
@@ -151,5 +156,6 @@
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/update.mvgam.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/variance_partition.html</loc></url>
 <url><loc>https://nicholasjclark.github.io/mvgam/reference/waic.mvgam.html</loc></url>
+<url><loc>https://nicholasjclark.github.io/mvgam/reference/warbler_counts.html</loc></url>
 </urlset>
 

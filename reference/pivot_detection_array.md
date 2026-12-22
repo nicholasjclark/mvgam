@@ -6,11 +6,14 @@ dimension for sites and one for visits.
 [`mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mvgam.md)
 and
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
-with [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md)
-or [`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md)
+with [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) or
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
 take a long data frame instead, with one row per species, site, season
 and visit. This function converts the one to the other and copies the
-covariates onto the matching rows.
+covariates onto the matching rows. With `dist_breaks`, counts by
+distance band convert to the layout of
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md).
 
 Data from one season give `time = site`. Each site is then one closure
 unit. Data from several seasons take one of two layouts, chosen by
@@ -42,6 +45,7 @@ pivot_detection_array(
   time_col = "time",
   series_col = "series",
   y_col = "y",
+  dist_breaks = NULL,
   multi_season = c("fused", "hierarchical")
 )
 ```
@@ -77,7 +81,14 @@ pivot_detection_array(
     `[1, J, T, K]` array.
 
   `NA` entries mark missing visits / seasons and are dropped from the
-  output.
+  output. With `dist_breaks`, the last dimension of `y` holds the
+  distance bands. The layouts are then a `[J_sites, B]` matrix (the
+  `unmarked::unmarkedFrameDS` and `spAbundance` `DS` `y` slot), a
+  `[N_species, J_sites, B]` array (`spAbundance` `msDS`), a
+  `[N_species, J_sites, K_max_visits, B]` array or a
+  `[N_species, J_sites, T_seasons, K_max_visits, B]` array, the
+  `y_array` of
+  [`sim_closure_unit_data()`](https://nicholasjclark.github.io/mvgam/reference/sim_closure_unit_data.md).
 
 - site_covs:
 
@@ -143,6 +154,13 @@ pivot_detection_array(
   Name of the detection / count column. Defaults to `"y"`. This and the
   other `*_col` arguments must each name a different output column.
 
+- dist_breaks:
+
+  Optional numeric, increasing edges of the distance bands for
+  [`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+  data, one more than the bands. `NULL` (the default) takes `y` as
+  detections by visit.
+
 - multi_season:
 
   `"fused"` (the default) or `"hierarchical"`, the layout for data from
@@ -154,19 +172,25 @@ pivot_detection_array(
 
 A long `data.frame` with the columns `series`, `site`, `season`,
 `visit`, `time` and `y`, followed by the covariates. Data from one
-species have no `series` column. Data from one season have no `season`
-column. Rows where `y` is `NA` are dropped. Units may then differ in
-their number of visits.
+species take the single level `sp1`, or the name in `species`. Data from
+one season have no `season` column. With `dist_breaks`, each visit holds
+one row per band, with its edges in `dist_lo` and `dist_hi`. Rows where
+`y` is `NA` are dropped. Units may then differ in their number of
+visits.
 
 ## See also
 
-[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md) and
-[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) for
-the families that take this layout.
+[`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
+[`nmix()`](https://nicholasjclark.github.io/mvgam/reference/nmix.md) and
+[`distsamp()`](https://nicholasjclark.github.io/mvgam/reference/distsamp.md)
+for the families that take this layout.
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md)
+builds the distance layout from one row per detection.
 [`pivot_species_matrix()`](https://nicholasjclark.github.io/mvgam/reference/pivot_species_matrix.md)
 converts a site-by-species matrix.
 
 Other model fitting:
+[`bin_distances()`](https://nicholasjclark.github.io/mvgam/reference/bin_distances.md),
 [`check_newdata()`](https://nicholasjclark.github.io/mvgam/reference/check_newdata.md),
 [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md),
 [`mvgam()`](https://nicholasjclark.github.io/mvgam/reference/mvgam.md),
@@ -198,18 +222,18 @@ long <- pivot_detection_array(
 )
 # One row per observed visit. The missed visit is dropped
 long
-#>    site visit time y forest wind
-#> 1     1     1    1 0    0.2  0.1
-#> 2     1     2    1 1    0.2  0.5
-#> 3     1     3    1 1    0.2  0.9
-#> 4     2     1    2 0    0.8  0.2
-#> 5     2     2    2 0    0.8  0.6
-#> 6     3     1    3 1    0.5  0.3
-#> 7     3     2    3 1    0.5  0.7
-#> 8     3     3    3 0    0.5  1.1
-#> 9     4     1    4 0    0.1  0.4
-#> 10    4     2    4 0    0.1  0.8
-#> 11    4     3    4 0    0.1  1.2
+#>    series site visit time y forest wind
+#> 1     sp1    1     1    1 0    0.2  0.1
+#> 2     sp1    1     2    1 1    0.2  0.5
+#> 3     sp1    1     3    1 1    0.2  0.9
+#> 4     sp1    2     1    2 0    0.8  0.2
+#> 5     sp1    2     2    2 0    0.8  0.6
+#> 6     sp1    3     1    3 1    0.5  0.3
+#> 7     sp1    3     2    3 1    0.5  0.7
+#> 8     sp1    3     3    3 0    0.5  1.1
+#> 9     sp1    4     1    4 0    0.1  0.4
+#> 10    sp1    4     2    4 0    0.1  0.8
+#> 11    sp1    4     3    4 0    0.1  1.2
 
 # Three species in a [species, site, visit] array, as spOccupancy
 # stores them. Each row names its species in 'series'
@@ -223,6 +247,19 @@ head(pivot_detection_array(y3, species = c("owl", "hawk", "kite")))
 #> 4   hawk    1     1    1 0
 #> 5   hawk    1     2    1 0
 #> 6   hawk    1     3    1 0
+
+# Counts at five points in three distance bands, as the `y` slot of
+# an unmarked distance-sampling frame
+yd <- matrix(c(4, 2, 1, 3, 3, 0, 5, 1, 2, 2, 2, 1, 6, 0, 0),
+             nrow = 5, byrow = TRUE)
+head(pivot_detection_array(yd, dist_breaks = c(0, 25, 50, 100)))
+#>   series site visit time dist_lo dist_hi y
+#> 1    sp1    1     1    1       0      25 4
+#> 2    sp1    1     1    1      25      50 2
+#> 3    sp1    1     1    1      50     100 1
+#> 4    sp1    2     1    2       0      25 3
+#> 5    sp1    2     1    2      25      50 3
+#> 6    sp1    2     1    2      50     100 0
 
 # Next, fit the long frame with mvgam(family = occ())
 ```
