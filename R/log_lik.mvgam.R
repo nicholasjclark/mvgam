@@ -569,6 +569,37 @@ log_lik_zero_inflated_beta <- function(linpred, link, y,
   )
 }
 
+#' Log density of a beta response on `[0, 1]`
+#'
+#' A boundary value has its own probability. A value between them has
+#' the beta density, scaled by the probability of falling there.
+#'
+#' @inheritParams dispatch_log_lik
+#' @return Numeric `[ndraws, nobs]` matrix
+#' @noRd
+boundary_beta_log_density <- function(family_name, link, linpred, y,
+                                      family_pars) {
+  mu <- inv_link(linpred, link)
+  mass <- boundary_beta_masses(family_name, mu, family_pars)
+  .apply_log_density(linpred, y, function(yj, j) {
+    if (yj == 0) return(log(mass$zero[, j]))
+    if (yj == 1) return(log(mass$one[, j]))
+    shapes <- beta_shapes(mu[, j], family_pars$phi[, j])
+    log(mass$inside[, j]) +
+      stats::dbeta(yj, shapes$shape1, shapes$shape2, log = TRUE)
+  })
+}
+
+log_lik_zero_one_inflated_beta <- function(linpred, link, y,
+                                           family_pars, trials) {
+  boundary_beta_log_density("zero_one_inflated_beta", link, linpred, y,
+                            family_pars)
+}
+
+log_lik_ordbeta <- function(linpred, link, y, family_pars, trials) {
+  boundary_beta_log_density("ordbeta", link, linpred, y, family_pars)
+}
+
 
 #' Log-likelihood of a fitted mvgam model
 #'

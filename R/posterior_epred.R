@@ -579,6 +579,7 @@ epred_extra_dpars_for <- function(family_name) {
     "zero_inflated_binomial" = ,
     "zero_inflated_beta_binomial" = "zi",
     "zero_one_inflated_beta" = c("zoi", "coi"),
+    "ordbeta" = c("xi", "kappa"),
     "shifted_lognormal" = c("sigma", "ndt"),
     "gen_extreme_value" = c("sigma", "xi"),
     "com_binomial" = "nu",
@@ -1101,9 +1102,49 @@ posterior_epred_zero_inflated_beta_binomial <-
 #' @noRd
 posterior_epred_zero_inflated_beta <- posterior_epred_zero_inflated_poisson
 
+#' The boundary probabilities of a beta response on `[0, 1]`
+#'
+#' A response on the closed interval is 0, 1 or a beta draw of mean
+#' `mu` between them. A zero-one-inflated beta names the probability
+#' `zoi` of a boundary and the share `coi` of it at 1. An ordered beta
+#' cuts a logistic variable centred at `logit(mu)`. The response is 0
+#' below the cut `xi` and 1 above the cut `xi + kappa`.
+#'
+#' @param family_name `"zero_one_inflated_beta"` or `"ordbeta"`
+#' @param mu Mean of the beta distribution
+#' @param pars List holding `zoi` and `coi`, or `xi` and `kappa`
+#' @return List of the probabilities `zero`, `one` and `inside`, each
+#'   shaped as `mu`
+#' @noRd
+boundary_beta_masses <- function(family_name, mu, pars) {
+  if (family_name == "zero_one_inflated_beta") {
+    return(list(zero = pars$zoi * (1 - pars$coi), one = pars$zoi * pars$coi,
+                inside = 1 - pars$zoi))
+  }
+  latent <- stats::qlogis(mu)
+  zero <- stats::plogis(pars$xi - latent)
+  one <- stats::plogis(pars$xi + pars$kappa - latent, lower.tail = FALSE)
+  list(zero = zero, one = one, inside = 1 - zero - one)
+}
+
+#' The mean of a beta response on `[0, 1]`
+#'
+#' @inheritParams boundary_beta_masses
+#' @return A matrix shaped as `mu`
+#' @noRd
+boundary_beta_mean <- function(family_name, mu, pars) {
+  mass <- boundary_beta_masses(family_name, mu, pars)
+  mass$one + mu * mass$inside
+}
+
 #' @noRd
 posterior_epred_zero_one_inflated_beta <- function(prep) {
-  with(prep$dpars, zoi * coi + mu * (1 - zoi))
+  boundary_beta_mean("zero_one_inflated_beta", prep$dpars$mu, prep$dpars)
+}
+
+#' @noRd
+posterior_epred_ordbeta <- function(prep) {
+  boundary_beta_mean("ordbeta", prep$dpars$mu, prep$dpars)
 }
 
 #' @noRd

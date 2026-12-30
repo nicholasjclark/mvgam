@@ -232,7 +232,7 @@ rbeta_binomial_draws <- function(n, size, mu, phi) {
 #'   skew_normal, exgaussian, gen_extreme_value, asym_laplace.
 #' @param phi Optional matrix `\\[ndraws x nobs\\]` of precision parameter.
 #'   Required for: beta, beta_binomial, zero_inflated_beta,
-#'   zero_inflated_beta_binomial, zero_one_inflated_beta.
+#'   zero_inflated_beta_binomial, zero_one_inflated_beta, ordbeta.
 #' @param shape Optional matrix `\\[ndraws x nobs\\]` of shape parameters.
 #'   Required for: gamma, negbinomial, weibull, frechet, inverse.gaussian,
 #'   hurdle_negbinomial, hurdle_gamma, discrete_weibull, com_poisson
@@ -258,13 +258,15 @@ rbeta_binomial_draws <- function(n, size, mu, phi) {
 #'   Required for: skew_normal
 #' @param ndt Optional matrix `\\[ndraws x nobs\\]` of non-decision time (>=0).
 #'   Required for: shifted_lognormal, exgaussian
-#' @param xi Optional matrix `\\[ndraws x nobs\\]` of shape/tail parameters.
-#'   Required for: gen_extreme_value
+#' @param xi Optional matrix `\\[ndraws x nobs\\]` of shape/tail parameters,
+#'   or of first cutpoints.
+#'   Required for: gen_extreme_value, ordbeta
 #' @param quantile Optional matrix `\\[ndraws x nobs\\]` of quantile
 #'   values in (0, 1).
 #'   Required for: asym_laplace, zero_inflated_asym_laplace
-#' @param kappa Optional matrix `\\[ndraws x nobs\\]` of concentration (>0).
-#'   Required for: von_mises
+#' @param kappa Optional matrix `\\[ndraws x nobs\\]` of concentration (>0),
+#'   or of distances between cutpoints.
+#'   Required for: von_mises, ordbeta
 #' @param beta Optional matrix `\\[ndraws x nobs\\]` of rate parameters (>0).
 #'   Required for: exgaussian
 #' @param bs Optional matrix `\\[ndraws x nobs\\]` of boundary separation (>0).
@@ -552,20 +554,24 @@ sample_from_family <- function(family_name, ndraws, epred,
                                         shape2 = shape2))
     },
 
-    "zero_one_inflated_beta" = {
-      checkmate::assert_matrix(zoi, nrows = ndraws, ncols = ncol(epred))
-      checkmate::assert_matrix(coi, nrows = ndraws, ncols = ncol(epred))
-      checkmate::assert_matrix(phi, nrows = ndraws, ncols = ncol(epred))
-      tmp <- stats::runif(length(epred))
-      one_or_zero <- stats::runif(length(epred))
+    "zero_one_inflated_beta" = ,
+    "ordbeta" = {
+      pars <- if (family_name == "ordbeta") {
+        list(xi = xi, kappa = kappa)
+      } else {
+        list(zoi = zoi, coi = coi)
+      }
+      for (par in c(pars, list(phi))) {
+        checkmate::assert_matrix(par, nrows = ndraws, ncols = ncol(epred))
+      }
+      mass <- boundary_beta_masses(family_name, epred, pars)
       shapes <- beta_shapes(epred, phi)
-      shape1 <- shapes$shape1
-      shape2 <- shapes$shape2
-      ifelse(
-        tmp < zoi,
-        ifelse(one_or_zero < coi, 1, 0),
-        stats::rbeta(length(epred), shape1 = shape1, shape2 = shape2)
-      )
+      draws <- stats::rbeta(length(epred), shape1 = shapes$shape1,
+                            shape2 = shapes$shape2)
+      u <- stats::runif(length(epred))
+      draws[u < mass$zero] <- 0
+      draws[u >= 1 - mass$one] <- 1
+      draws
     },
 
     "zero_inflated_asym_laplace" = {

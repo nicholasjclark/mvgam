@@ -138,8 +138,7 @@ validate_supported_family <- function(family) {
       x = paste0("Installed brms: ", utils::packageVersion("brms"), "."),
       i = paste0("Earlier brms versions parameterise the Stan ",
                  "likelihood differently from their predictions."),
-      i = paste0("Install brms from GitHub with ",
-                 "'remotes::install_github(\"paul-buerkner/brms\")'.")
+      i = "Update brms with 'install.packages(\"brms\")'."
     )), call. = FALSE)
   }
   invisible(TRUE)
@@ -1657,8 +1656,7 @@ mvgam_response_support <- local({
   out$zero_one_inflated_beta <- list(bounds = c(0, 1),
                                      closed = c(TRUE, TRUE),
                                      integer = FALSE)
-  out$xbeta <- list(bounds = c(0, 1), closed = c(TRUE, TRUE),
-                    integer = FALSE)
+  out$ordbeta <- out$xbeta <- out$zero_one_inflated_beta
   out$von_mises <- list(bounds = c(-pi, pi), closed = c(TRUE, TRUE),
                         integer = FALSE)
   # The hurdle continuous families place a point mass at zero, so
@@ -1948,12 +1946,60 @@ validate_response_shapes <- function(data, formula, family) {
     for (frame in frames) {
       if (!column %in% names(frame)) next
       validate_response_for_family(frame[[column]], fam, y_name = column)
-      refuse_counts_above_trials(
-        frame, column, addition_term_values(form, fam, frame)$trials
-      )
+      terms <- addition_term_values(form, fam, frame)
+      refuse_counts_above_trials(frame, column, terms$trials)
+      refuse_censoring_towards_bound(frame, column, terms, fam)
     }
   }
   invisible(TRUE)
+}
+
+
+#' Refuse a row censored towards its own truncation bound
+#'
+#' The likelihood brms writes gives a right-censored row the mass above
+#' its value, `1 - F(y)`. Under an upper bound `ub` the row's mass is
+#' `F(ub) - F(y)`. A left-censored row over a lower bound has the same
+#' fault. brms writes an interval-censored row as the difference, which
+#' is exact. A bound at the edge of the family's support removes no
+#' mass.
+#'
+#' @param frame Data frame holding the response
+#' @param column Character name of the response column
+#' @param terms Row values from `addition_term_values()`
+#' @param family The response's family
+#' @return `TRUE`, invisibly, or an error
+#' @noRd
+refuse_censoring_towards_bound <- function(frame, column, terms, family) {
+  checkmate::assert_data_frame(frame)
+  checkmate::assert_string(column)
+  checkmate::assert_list(terms)
+  if (is.null(terms$cens)) {
+    return(invisible(TRUE))
+  }
+  support <- mvgam_response_support[[resolve_family_name(family)]]
+  bounds <- support$bounds %||% c(-Inf, Inf)
+  present <- !is.na(frame[[column]])
+  right <- terms$cens == 1 &
+    (terms$ub %||% Inf) < pmin(bounds[2L], terms$trials %||% Inf)
+  left <- terms$cens == -1 & (terms$lb %||% -Inf) > bounds[1L]
+  rows <- which(present & (right | left))
+  if (length(rows) == 0L) {
+    return(invisible(TRUE))
+  }
+  # An interval leaves out its lower end. A count at the bound itself
+  # would be lost from a left-censored row.
+  exact <- !isTRUE(support$integer) || !any(left[rows])
+  stop(insight::format_error(c(
+    "Censoring towards a truncation bound is not supported.",
+    x = paste0("'", column, "' has ", length(rows),
+               " such rows, the first at row ", rows[1L], "."),
+    x = "brms counts the mass beyond the bound in their likelihood.",
+    i = if (exact) {
+      paste0("Code them as 'interval' censored between the value and the ",
+             "bound, with 'cens(censored, upper)'.")
+    }
+  )), call. = FALSE)
 }
 
 

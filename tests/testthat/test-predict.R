@@ -394,6 +394,38 @@ test_that("posterior_epred_zero_one_inflated_beta computes correctly", {
   expect_equal(result, expected)
 })
 
+test_that("a beta with masses at 0 and 1 has one density, mean and draw", {
+  # The masses and the integral of the density sum to one. The mean is
+  # the integral of y times the density.
+  mu <- 0.3
+  values <- list(phi = 4, zoi = 0.3, coi = 0.6, xi = -1.5, kappa = 2.5)
+  for (family in c("zero_one_inflated_beta", "ordbeta")) {
+    pars <- lapply(values[MVGAM_FAMILY_DPARS[[family]]], matrix)
+    density <- function(y) {
+      exp(vapply(y, function(yj) {
+        dispatch_log_lik(family, "logit", matrix(qlogis(mu)), yj, pars, NULL)
+      }, numeric(1L)))
+    }
+    inside <- integrate(density, 0, 1)$value
+    expect_equal(density(0) + inside + density(1), 1, tolerance = 1e-6)
+    mean_y <- density(1) + integrate(function(y) y * density(y), 0, 1)$value
+    needed <- pars[epred_extra_dpars_for(family)]
+    expect_equal(family_mean_from_kernel(family, matrix(mu), needed),
+                 matrix(mean_y), tolerance = 1e-6)
+  }
+  # The ordered beta cuts a logistic variable centred at logit(mu)
+  expect_equal(density(0), plogis(-1.5 - qlogis(mu)))
+  expect_equal(density(1), 1 - plogis(1 - qlogis(mu)))
+  set.seed(1)
+  n <- 20000L
+  long <- lapply(pars, function(x) matrix(x[1L], n, 1L))
+  y <- do.call(sample_from_family, c(
+    list("ordbeta", ndraws = n, epred = matrix(mu, n, 1L)), long
+  ))
+  expect_equal(c(mean(y == 0), mean(y == 1), mean(y)),
+               c(density(0), density(1), mean_y), tolerance = 0.03)
+})
+
 # ==============================================================================
 # Hurdle family tests
 # ==============================================================================

@@ -60,7 +60,8 @@
 #'   \item{A single proportion on `(0, 1)`}{[Beta()], with
 #'     [brms::zero_inflated_beta()] or
 #'     [brms::zero_one_inflated_beta()] when the bounds are
-#'     attainable.}
+#'     attainable. `"ordbeta"`, the ordered beta family of brms 2.24.0,
+#'     lets one predictor move the bounds and the mean.}
 #'   \item{Compositions and choices among categories}{[diri()] for
 #'     proportions summing to one, [multi()] for counts across
 #'     categories and [categ()] for one chosen category per unit.}

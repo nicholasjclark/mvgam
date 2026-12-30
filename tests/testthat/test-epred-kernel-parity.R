@@ -39,10 +39,13 @@ mk_prep <- function(ndraws = 5L, nobs = 4L, trials = NULL) {
       ndt = m(runif(n, 0.1, 0.3)),
       bs = m(runif(n, 1.5, 3.0)),
       bias = m(runif(n, 0.3, 0.7)),
-      xi = m(rep(0, n))
+      xi = m(rep(0, n)),
+      kappa = m(runif(n, 1, 3))
     ),
     data = list()
   )
+  # brms's own `get_dpar()` takes this class alone
+  class(prep) <- "brmsprep"
   if (!is.null(trials)) prep$data$trials <- trials
   prep
 }

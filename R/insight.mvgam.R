@@ -627,7 +627,7 @@ mvgam_model_info_families <- function() {
     ),
     categorical = c("categorical", "categ"),
     proportion = c(
-      "beta", "zero_inflated_beta", "zero_one_inflated_beta"
+      "beta", "zero_inflated_beta", "zero_one_inflated_beta", "ordbeta"
     ),
     multinomial = c("multinomial", "dirichlet_multinomial", "multi"),
     simplex = c("dirichlet", "dirichlet2", "diri")

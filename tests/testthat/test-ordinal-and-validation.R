@@ -210,6 +210,33 @@ test_that("brms's matrix-response families point at mvgam's own", {
   expect_true(validate_supported_family(brms::cumulative()))
 })
 
+test_that("a row censored towards its truncation bound is refused", {
+  dat <- data.frame(y = c(0.5, 1, 1.5), n = c(1, 2, 0),
+                    side = c("none", "right", "none"),
+                    left = c("none", "none", "left"))
+  check <- function(formula, family = gaussian()) {
+    validate_response_shapes(dat, formula, family)
+  }
+  expect_error(check(brms::bf(y | cens(side) + trunc(ub = 2) ~ 1)),
+               "first at row 2")
+  expect_error(check(brms::bf(y | cens(left) + trunc(lb = 0) ~ 1)),
+               "first at row 3")
+  # The bound lies on the other side, or at the edge of the support
+  expect_true(check(brms::bf(y | cens(side) + trunc(lb = 0) ~ 1)))
+  expect_true(check(brms::bf(n | cens(left) + trunc(lb = 0) ~ 1), poisson()))
+})
+
+test_that("brms 2.23.0's error on mo() by a factor is explained", {
+  fail <- function(formula) {
+    explain_mo_factor_error(stop("replacement has 2 rows, data has 3"),
+                            formula)
+  }
+  affected <- utils::packageVersion("brms") == "2.23.0"
+  expect_error(fail(y ~ mo(x) * f),
+               if (affected) "Update brms" else "replacement has 2 rows")
+  expect_error(fail(y ~ x * f), "replacement has 2 rows")
+})
+
 test_that("com_poisson waits for a brms whose Stan uses the mode", {
   family <- brms::brmsfamily("com_poisson")
   if (utils::packageVersion("brms") < "2.23.2") {

@@ -361,6 +361,8 @@ family_data_label <- function(family) {
     zero_inflated_poisson = "zero-inflated non-negative integer counts",
     zero_inflated_negbinomial = "zero-inflated non-negative integer counts",
     zero_inflated_beta = "zero-inflated proportions in [0, 1)",
+    zero_one_inflated_beta = "proportions in [0, 1]",
+    ordbeta = "proportions in [0, 1]",
     zero_inflated_binomial = "zero-inflated binomial counts",
     cumulative = "ordered categorical observations",
     sratio = "ordered categorical observations",
@@ -1656,7 +1658,8 @@ family_par_symbols <- function() {
     kappa = "\\kappa", nu = "\\nu", mu = "\\mu",
     hu = "\\pi^{(\\text{hu})}", zi = "\\pi^{(\\text{zi})}",
     p = "p", mphi = "\\omega", mtheta = "\\xi", mtail = "\\tau",
-    quantile = "q"
+    quantile = "q", zoi = "\\pi^{(\\text{zoi})}",
+    coi = "\\pi^{(\\text{coi})}", xi = "\\xi"
   )
 }
 
@@ -1787,6 +1790,14 @@ family_distribution_text <- function(fam_name, mu, obj) {
     ),
     zero_inflated_beta = paste0(
       "\\text{ZIBeta}(", mu, ", ", phi, ", ", zi, ")"
+    ),
+    zero_one_inflated_beta = paste0(
+      "\\text{ZOIBeta}(", mu, ", ", phi, ", ", par("zoi"), ", ",
+      par("coi"), ")"
+    ),
+    ordbeta = paste0(
+      "\\text{OrdBeta}(", mu, ", ", phi, ", ", par("xi"), ", ",
+      par("kappa"), ")"
     ),
     zero_inflated_binomial = paste0(
       "\\text{ZIBinomial}(", trials, ", ", mu, ", ", zi, ")"

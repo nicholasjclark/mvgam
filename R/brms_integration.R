@@ -232,7 +232,7 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
   # A row with a missing response stays on the trend's grid. brms's
   # notice of it is dropped.
   mock_setup <- without_missing_row_notice(eval_silent(
-    do.call(brms::brm, c(
+    explain_mo_factor_error(do.call(brms::brm, c(
       list(
         formula = formula,
         data = data,
@@ -247,7 +247,7 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
         rename = FALSE
       ),
       codegen_args_for(codegen, mvgam_codegen_stancode_options)
-    )),
+    )), formula),
     type = "message",
     silent = mvgam_quiet()
   ))
@@ -302,6 +302,31 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
     prior = extract_prior_from_setup(mock_setup, codegen),
     brmsfit = mock_setup
   )
+}
+
+
+#' Explain the error brms 2.23.0 gives for `mo(x) * f`
+#'
+#' That version cannot build a monotonic term crossed with a factor of
+#' three or more levels. It reports a mismatch in the rows of a data
+#' frame.
+#'
+#' @param expr A call to brms
+#' @param formula The formula of that call
+#' @return The value of `expr`
+#' @noRd
+explain_mo_factor_error <- function(expr, formula) {
+  withCallingHandlers(expr, error = function(e) {
+    if (utils::packageVersion("brms") == "2.23.0" &&
+        "mo" %in% formula_rhs_function_names(formula) &&
+        grepl("replacement has [0-9]+ rows, data has", conditionMessage(e))) {
+      stop(insight::format_error(c(
+        paste0("brms 2.23.0 fails when 'mo()' is crossed with a factor of ",
+               "three or more levels."),
+        i = "Update brms with 'install.packages(\"brms\")'."
+      )), call. = FALSE)
+    }
+  })
 }
 
 

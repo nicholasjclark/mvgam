@@ -66,7 +66,8 @@ it.}
 \item{A single proportion on \verb{(0, 1)}}{\code{\link[=Beta]{Beta()}}, with
 \code{\link[brms:brmsfamily]{brms::zero_inflated_beta()}} or
 \code{\link[brms:brmsfamily]{brms::zero_one_inflated_beta()}} when the bounds are
-attainable.}
+attainable. \code{"ordbeta"}, the ordered beta family of brms 2.24.0,
+lets one predictor move the bounds and the mean.}
 \item{Compositions and choices among categories}{\code{\link[=diri]{diri()}} for
 proportions summing to one, \code{\link[=multi]{multi()}} for counts across
 categories and \code{\link[=categ]{categ()}} for one chosen category per unit.}

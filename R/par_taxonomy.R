@@ -655,6 +655,7 @@ MVGAM_FAMILY_DPARS <- list(
   zero_inflated_beta_binomial = c("zi", "phi"),
   zero_inflated_beta = c("zi", "phi"),
   zero_one_inflated_beta = c("zoi", "coi", "phi"),
+  ordbeta = c("phi", "xi", "kappa"),
   zero_inflated_asym_laplace = c("zi", "sigma", "quantile"),
   hurdle_poisson = "hu", hurdle_negbinomial = c("hu", "shape"),
   hurdle_gamma = c("hu", "shape"), hurdle_lognormal = c("hu", "sigma"),
