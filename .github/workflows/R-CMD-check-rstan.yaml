@@ -69,7 +69,6 @@ jobs:
               collapse
               rmarkdown
               ape
-              mvabund
               future
               bridgesampling
               V8
