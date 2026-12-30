@@ -124,8 +124,9 @@ parameters (e.g. shape, scale, overdispersion). Only returned when
 <code>levels(data$series)</code> in the original model fit.</p></li>
 <li><p><code>train_observations</code>, <code>train_times</code> Lists of length <code>n_series</code>
 holding the training responses and the time of each hindcast
-column. A closure-unit family's <code>"expected"</code> and <code>"response"</code>
-hindcasts have one column per visit. Their times repeat.</p></li>
+column. Several rows of a series can share a time. The
+<code>"expected"</code>, <code>"response"</code> and <code>"link"</code> hindcasts have one column
+per row, whose times then repeat.</p></li>
 <li><p><code>test_observations</code>, <code>test_times</code> If <code><a href="https://generics.r-lib.org/reference/forecast.html" class="external-link">forecast()</a></code> produced the
 object, the corresponding test response vectors and time grids.
 <code>NULL</code> otherwise (e.g. from <code><a href="hindcast.mvgam.html">hindcast()</a></code>).</p></li>

@@ -101,6 +101,13 @@
 <li>Fixes to <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> priors and <code>mo()</code> terms, mainly in <code>trend_formula</code>
 </li>
 <li>The ordered beta family of brms 2.24.0 (<code>"ordbeta"</code>) is supported</li>
+<li>A <code>time</code> covariate in <code>trend_formula</code>, as in <code>s(time)</code>, is fitted on the values of <code>time</code>. Models whose times are not 1, 2, 3, … were fitted on the order of the times and should be refitted (thanks to <a href="https://github.com/npatt01" class="external-link">@npatt01</a> <a href="https://github.com/nicholasjclark/mvgam/issues/122" class="external-link">#122</a>)</li>
+<li>
+<code>trend_formula</code> takes matrix covariates, for distributed lag effects (thanks to <a href="https://github.com/matt-w-rees" class="external-link">@matt-w-rees</a> <a href="https://github.com/nicholasjclark/mvgam/issues/32" class="external-link">#32</a>)</li>
+<li>
+<code><a href="../reference/hindcast.mvgam.html">hindcast()</a></code> and <code><a href="https://generics.r-lib.org/reference/forecast.html" class="external-link">forecast()</a></code> keep one prediction for each row when a series has several rows at one time</li>
+<li>
+<code><a href="https://mc-stan.org/rstantools/reference/log_lik.html" class="external-link">log_lik()</a></code> and <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo()</a></code> support ten more brms families, such as <code>skew_normal()</code> and <code>frechet()</code> (thanks to <a href="https://github.com/noamross" class="external-link">@noamross</a> <a href="https://github.com/nicholasjclark/mvgam/issues/124" class="external-link">#124</a>)</li>
 <li>mvgam no longer warns about a model’s design: terms shared by the observation and trend formulas, a simplex <code><a href="../reference/jsdgam.html">jsdgam()</a></code> formula without a species term, a phylogeny that is not ultrametric or an intercept-only <code>nmix("poisson_poisson")</code>
 </li>
 <li>

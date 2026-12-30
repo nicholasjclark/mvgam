@@ -166,6 +166,8 @@ latent factor, or by series in a model without factors, as in
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>Data frame in long format, one row per series and time.
+Rows may repeat a time, such as several surveys on one day. They
+share the latent state there.
 A model with a trend needs a numeric <code>time</code> column and a factor
 <code>series</code> column, or the columns a trend constructor names through
 its <code>time</code> and <code>series</code> arguments. <code><a href="mvgam_data.html">mvgam_data()</a></code> checks a frame
@@ -395,6 +397,31 @@ rotation.</p>
 compatible. A <code>trend_map</code> that
 fixes any loading is refused. Its free entries take the default
 prior of class <code>Z</code>, which the structured prior would duplicate.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="distributed-lags">Distributed lags<a class="anchor" aria-label="anchor" href="#distributed-lags"></a></h2>
+
+
+<p>A covariate can act over several past times at once. Store its lagged
+values as a matrix column of <code>data</code>, one column per lag, with a
+second matrix column holding the lag numbers. A smooth of matrix
+columns sums over the lags, as in mgcv. Either formula takes one:</p><ul><li><p><code>s(lag, by = temp, k = 4)</code> has a linear effect of <code>temp</code> whose
+size varies smoothly with the lag. <code><a href="conditional_effects.mvgam.html">conditional_effects.mvgam()</a></code>
+draws the effect of one lag at a time.</p></li>
+<li><p><code>t2(temp, lag, k = c(6, 4))</code> has a nonlinear effect at each
+lag. It replaces mgcv's <code>te()</code>, which brms does not take. mgcv
+stops with an error when both margins have <code>k = 3</code>.</p></li>
+</ul><p>Every row holds the same lags. The part of a <code>t2()</code> surface that
+depends on the lag alone is then a constant, which the intercept
+duplicates. Give the coefficients a proper prior, such as
+<code>prior(normal(0, 1), class = b)</code>. Interpret the surface through
+differences between two values of <code>temp</code> at one lag, which that
+constant leaves unchanged. The
+<a href="https://ecogambler.netlify.app/blog/distributed-lags-mgcv/" class="external-link">distributed lags post</a>
+builds the matrices, fits a surface for each species and plots those
+differences. In <code>trend_formula</code>, the lagged values must be the same in
+every row of a series at one time. <code><a href="https://generics.r-lib.org/reference/forecast.html" class="external-link">forecast()</a></code> needs them in
+<code>newdata</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="terms-used-in-this-documentation">Terms used in this documentation<a class="anchor" aria-label="anchor" href="#terms-used-in-this-documentation"></a></h2>

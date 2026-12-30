@@ -84,6 +84,23 @@
   [`constant()`](https://paulbuerkner.com/brms/reference/constant.html)
   priors and `mo()` terms, mainly in `trend_formula`
 - The ordered beta family of brms 2.24.0 (`"ordbeta"`) is supported
+- A `time` covariate in `trend_formula`, as in `s(time)`, is fitted on
+  the values of `time`. Models whose times are not 1, 2, 3, … were
+  fitted on the order of the times and should be refitted (thanks to
+  [@npatt01](https://github.com/npatt01)
+  [\#122](https://github.com/nicholasjclark/mvgam/issues/122))
+- `trend_formula` takes matrix covariates, for distributed lag effects
+  (thanks to [@matt-w-rees](https://github.com/matt-w-rees)
+  [\#32](https://github.com/nicholasjclark/mvgam/issues/32))
+- [`hindcast()`](https://nicholasjclark.github.io/mvgam/reference/hindcast.mvgam.md)
+  and [`forecast()`](https://generics.r-lib.org/reference/forecast.html)
+  keep one prediction for each row when a series has several rows at one
+  time
+- [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html)
+  and [`loo()`](https://mc-stan.org/loo/reference/loo.html) support ten
+  more brms families, such as `skew_normal()` and `frechet()` (thanks to
+  [@noamross](https://github.com/noamross)
+  [\#124](https://github.com/nicholasjclark/mvgam/issues/124))
 - mvgam no longer warns about a model’s design: terms shared by the
   observation and trend formulas, a simplex
   [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)
