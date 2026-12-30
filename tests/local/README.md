@@ -194,7 +194,10 @@ of one to four. `CAR()` is the one trend that uses the time axis as a
 quantity: it raises its damping to the power of the gap. On a regular
 grid the rank of an occasion equals its value. Only an irregular grid
 exposes a derivation that counts occasions where it should measure the
-gaps between them.
+gaps between them. One fit puts `s(time)` and a distributed lag in
+`trend_formula`, with two surveys on some occasions. Its predicted trend
+mean must equal the one Stan stored. Each survey must keep its own
+prediction.
 
 **test-trend-hierarchical.R** fits `AR(gr = region, subgr = species,
 cor = TRUE)` over two regions of three Poisson species on ninety

@@ -23,8 +23,9 @@
 #'
 #'   \item `train_observations`, `train_times` Lists of length `n_series`
 #'     holding the training responses and the time of each hindcast
-#'     column. A closure-unit family's `"expected"` and `"response"`
-#'     hindcasts have one column per visit. Their times repeat.
+#'     column. Several rows of a series can share a time. The
+#'     `"expected"`, `"response"` and `"link"` hindcasts have one column
+#'     per row, whose times then repeat.
 #'
 #'   \item `test_observations`, `test_times` If `forecast()` produced the
 #'     object, the corresponding test response vectors and time grids.

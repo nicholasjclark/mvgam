@@ -82,8 +82,33 @@ family_dist_spec <- function(family_name, link, linpred, family_pars,
       list(mu = mu[, j], sigma = sigma[, j],
            quantile = family_pars$quantile[, j])
     }),
+    skew_normal = spec("skew_normal", function(j) {
+      list(mu = mu[, j], sigma = sigma[, j],
+           alpha = family_pars$alpha[, j])
+    }),
+    exgaussian = spec("exgaussian", function(j) {
+      list(mu = mu[, j], sigma = sigma[, j],
+           beta = family_pars$beta[, j])
+    }),
+    gen_extreme_value = spec("gen_extreme_value", function(j) {
+      list(mu = mu[, j], sigma = sigma[, j], xi = family_pars$xi[, j])
+    }),
+    von_mises = spec("von_mises", function(j) {
+      list(mu = mu[, j], kappa = family_pars$kappa[, j])
+    }),
     lognormal = spec("lnorm", function(j) {
       list(meanlog = linpred[, j], sdlog = sigma[, j])
+    }),
+    shifted_lognormal = spec("shifted_lnorm", function(j) {
+      list(meanlog = linpred[, j], sdlog = sigma[, j],
+           shift = family_pars$ndt[, j])
+    }),
+    inverse.gaussian = spec("inv_gaussian", function(j) {
+      list(mu = mu[, j], shape = shape[, j])
+    }),
+    # `mu` is the mean, as in brms
+    frechet = spec("frechet", function(j) {
+      list(scale = mu[, j] / gamma(1 - 1 / nu[, j]), shape = nu[, j])
     }),
     gamma = spec("gamma", function(j) {
       list(shape = shape[, j], rate = shape[, j] / mu[, j])
@@ -123,6 +148,9 @@ family_dist_spec <- function(family_name, link, linpred, family_pars,
     }),
     com_binomial = spec("cmb", function(j) {
       list(mu = mu[, j], nu = nu[, j], size = trials[j])
+    }),
+    discrete_weibull = spec("discrete_weibull", function(j) {
+      list(mu = mu[, j], shape = shape[, j])
     }),
     com_poisson = spec("com_poisson", function(j) {
       list(mu = mu[, j], shape = shape[, j])
@@ -187,8 +215,9 @@ family_dist_spec <- function(family_name, link, linpred, family_pars,
 
 #' The density, distribution or quantile function of a distribution
 #'
-#' Most come from base R. `bbinom`, `cmb`, `com_poisson`, `beta_nb`
-#' and `tweedie` use the package's own kernels.
+#' Most come from base R or from brms. `bbinom`, `cmb`, `com_poisson`,
+#' `beta_nb`, `tweedie` and the distribution function of `skew_normal`
+#' use the package's own kernels.
 #'
 #' @param dist Character distribution name from `family_dist_spec()`
 #' @param kind Character function kind, `"d"`, `"p"` or `"q"`
@@ -210,14 +239,19 @@ dist_fun <- function(dist, kind = c("d", "p", "q")) {
     cmb = switch(kind, d = dcmb, p = pcmb, q = NULL),
     com_poisson = switch(kind, d = dcom_poisson_mvgam,
                          p = pcom_poisson_mvgam, q = NULL),
-    asym_laplace = switch(kind, d = brms::dasym_laplace,
-                          p = brms::pasym_laplace, q = brms::qasym_laplace),
+    # brms's own `p` and `q` need the mnormt package
+    skew_normal = switch(kind, d = brms::dskew_normal,
+                         p = pskew_normal_mvgam, q = NULL),
     beta_nb = switch(kind, d = dbeta_nb_mvgam, p = pbeta_nb_mvgam,
                      q = NULL),
     tweedie = switch(kind, d = dtweedie_cpg, p = ptweedie_cpg,
                      q = NULL),
-    get(paste0(kind, dist), mode = "function",
-        envir = asNamespace("stats"))
+    # The default covers stats, then brms. brms has no quantile function
+    # for some of its distributions, which gives `NULL`.
+    get0(paste0(kind, dist), asNamespace("stats"), mode = "function",
+         inherits = FALSE) %||%
+      get0(paste0(kind, dist), asNamespace("brms"), mode = "function",
+           inherits = FALSE)
   )
 }
 

@@ -4134,11 +4134,14 @@ extract_and_validate_trend_components <- function(data, mv_spec,
   completes_grid <- trend_completes_time_grid(parsed_trend)
   if (completes_grid) {
     refuse_heavy_tails_on_ragged_grid(time_vals, series_vals, parsed_trend)
-    refuse_covariates_on_ragged_grid(time_vals, series_vals, covariates)
+    # The time column has a value in every cell of the grid
+    refuse_covariates_on_ragged_grid(time_vals, series_vals,
+                                     setdiff(covariates, time_var))
   } else if (!has_by_lv) {
     refuse_ragged_trend_grid(time_vals, series_vals)
   }
   trend_data <- trend_cell_frame(data, covariates, time_vals, series_vals,
+                                 dimensions$axes$time$values, time_var,
                                  has_by_lv, n_lv_for_grain,
                                  fill_grid = completes_grid)
   trend_metadata <- axis_record(
@@ -4169,24 +4172,6 @@ extract_and_validate_trend_components <- function(data, mv_spec,
   )
 }
 
-#' Trend covariates without the axis columns
-#'
-#' The caller adds `time` and `series` and groups on them. dplyr omits
-#' grouping columns from `across()`. Naming them in the selection
-#' errors with "Element `time` doesn't exist". A `trend_formula` that
-#' refers to the time or series variable, as in `~ s(time)` or a plain
-#' `~ time`, puts them in `trend_variables`. Grouping carries `time`
-#' through to the result. Both are dropped here.
-#'
-#' @param trend_variables Character vector of trend formula variables
-#' @return Character vector without `time` and `series`
-#' @noRd
-trend_covariate_names <- function(trend_variables) {
-  checkmate::assert_character(trend_variables, any.missing = FALSE)
-  setdiff(trend_variables, c("time", "series"))
-}
-
-
 #' The covariate columns of a trend formula
 #'
 #' Parses the formula `parse_trend_formula()` leaves once the trend
@@ -4205,13 +4190,12 @@ trend_formula_covariates <- function(base_formula) {
   # `allvars` names every column a term uses: a slope inside a random
   # effect, a grouping factor, a smooth's `by` and an offset alike.
   # brms refuses a call as a grouping factor. The parse runs after each
-  # `lv_axis()` is replaced. The axis columns are carried separately.
+  # `lv_axis()` is replaced by a column mvgam builds.
   base_formula <- detect_and_rewrite_by_lv(base_formula)$formula
   bterms <- brms_terms(rlang::new_formula(
     quote(.mvgam_lhs), rlang::f_rhs(base_formula)
   ))
-  setdiff(trend_covariate_names(all.vars(bterms$allvars)),
-          c(".mvgam_lhs", by_lv_rewrite_tokens()))
+  setdiff(all.vars(bterms$allvars), c(".mvgam_lhs", by_lv_rewrite_tokens()))
 }
 
 #' The series observed at fewer times than the frame holds
@@ -4357,7 +4341,11 @@ refuse_covariates_on_ragged_grid <- function(time_vals, series_vals,
 #'
 #' @param data The training frame, carrying its axis attributes.
 #' @param covariates The trend covariates.
-#' @param time_vals,series_vals The resolved axes.
+#' @param time_vals,series_vals The resolved axes. `time_vals` indexes
+#'   `time_axis`.
+#' @param time_axis The time of each occasion, in the data's own units.
+#'   A term of the time column takes these values, as prediction does.
+#' @param time_var Name of the time column
 #' @param has_by_lv,n_lv_for_grain The `by = lv_axis()` grain.
 #' @param fill_grid Whether to add a cell for each time a series has no
 #'   row at. Trend covariates are refused on such a grid. The added
@@ -4365,38 +4353,45 @@ refuse_covariates_on_ragged_grid <- function(time_vals, series_vals,
 #' @return A data frame sorted by time, then by series or factor.
 #' @noRd
 trend_cell_frame <- function(data, covariates, time_vals, series_vals,
-                             has_by_lv, n_lv_for_grain,
+                             time_axis, time_var, has_by_lv, n_lv_for_grain,
                              fill_grid = FALSE) {
   checkmate::assert_data_frame(data)
   checkmate::assert_character(covariates)
+  checkmate::assert_numeric(time_axis, any.missing = FALSE)
+  checkmate::assert_string(time_var)
   checkmate::assert_flag(has_by_lv)
   checkmate::assert_flag(fill_grid)
-  columns <- trend_covariate_names(covariates)
-  cells <- dplyr::mutate(data, time = time_vals, series = series_vals)
-  cells <- dplyr::summarise(
-    dplyr::group_by(cells, .data$time, .data$series),
-    dplyr::across(dplyr::all_of(columns), dplyr::first),
-    .groups = "drop"
+  # One row per combination of `by`, holding its first covariate values
+  first_rows <- function(frame, by) {
+    dplyr::summarise(
+      dplyr::group_by(frame, dplyr::across(dplyr::all_of(by))),
+      dplyr::across(dplyr::all_of(covariates), dplyr::first),
+      .groups = "drop"
+    )
+  }
+  cells <- first_rows(
+    dplyr::mutate(data, .cell_time = time_vals, series = series_vals),
+    by = c(".cell_time", "series")
   )
   if (fill_grid) {
     cells <- dplyr::full_join(
-      cross_grid(time = unique(cells$time), series = unique(cells$series)),
-      cells, by = c("time", "series")
+      cross_grid(.cell_time = unique(cells$.cell_time),
+                 series = unique(cells$series)),
+      cells, by = c(".cell_time", "series")
     )
   }
-  cells <- dplyr::arrange(cells, .data$time, .data$series)
+  cells <- dplyr::arrange(cells, .data$.cell_time, .data$series)
   if (has_by_lv) {
-    time_level <- dplyr::summarise(
-      dplyr::group_by(cells, .data$time),
-      dplyr::across(dplyr::all_of(columns), dplyr::first),
-      .groups = "drop"
-    )
+    time_level <- first_rows(cells, by = ".cell_time")
     cells <- dplyr::left_join(
-      expand_factor_axis(n_lv_for_grain, time = time_level$time),
-      time_level, by = "time"
+      expand_factor_axis(n_lv_for_grain, .cell_time = time_level$.cell_time),
+      time_level, by = ".cell_time"
     )
-    cells <- dplyr::arrange(cells, .data$time, .data[[factor_axis_column]])
+    cells <- dplyr::arrange(cells, .data$.cell_time,
+                            .data[[factor_axis_column]])
   }
+  cells[[time_var]] <- time_axis[cells$.cell_time]
+  cells$.cell_time <- NULL
   remove_mvgam_variables(cells)
 }
 
@@ -4453,7 +4448,8 @@ assert_trend_covariates_constant <- function(data, trend_variables,
   }
   per_cell <- dplyr::summarise(
     dplyr::group_by(frame, dplyr::across(dplyr::all_of(cell_vars))),
-    dplyr::across(dplyr::all_of(checked), ~ length(unique(.x)) > 1),
+    # `n_distinct()` compares a matrix column by row
+    dplyr::across(dplyr::all_of(checked), ~ dplyr::n_distinct(.x) > 1),
     .groups = "drop"
   )
   varying <- checked[vapply(checked, function(v) any(per_cell[[v]]),

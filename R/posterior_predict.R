@@ -234,10 +234,11 @@ rbeta_binomial_draws <- function(n, size, mu, phi) {
 #'   Required for: beta, beta_binomial, zero_inflated_beta,
 #'   zero_inflated_beta_binomial, zero_one_inflated_beta, ordbeta.
 #' @param shape Optional matrix `\\[ndraws x nobs\\]` of shape parameters.
-#'   Required for: gamma, negbinomial, weibull, frechet, inverse.gaussian,
+#'   Required for: gamma, negbinomial, weibull, inverse.gaussian,
 #'   hurdle_negbinomial, hurdle_gamma, discrete_weibull, com_poisson
-#' @param nu Optional matrix `\\[ndraws x nobs\\]` of degrees of freedom.
-#'   Required for: student
+#' @param nu Optional matrix `\\[ndraws x nobs\\]` of degrees of freedom,
+#'   or of tail shapes.
+#'   Required for: student, frechet
 #' @param trials Optional vector of trial counts (length 1 or nobs).
 #'   Required for: binomial, beta_binomial, zero_inflated_binomial,
 #'   zero_inflated_beta_binomial, com_binomial
@@ -358,9 +359,9 @@ sample_from_family <- function(family_name, ndraws, epred,
     },
 
     "frechet" = {
-      checkmate::assert_matrix(shape, nrows = ndraws, ncols = ncol(epred))
-      scale <- epred / gamma(1 - 1 / shape)
-      brms::rfrechet(length(epred), scale = scale, shape = shape)
+      checkmate::assert_matrix(nu, nrows = ndraws, ncols = ncol(epred))
+      scale <- epred / gamma(1 - 1 / nu)
+      brms::rfrechet(length(epred), scale = scale, shape = nu)
     },
 
     "gen_extreme_value" = {
@@ -654,7 +655,9 @@ sample_from_family <- function(family_name, ndraws, epred,
       spec = family_dist_spec(
         family_name, "identity", epred,
         list(sigma = sigma, shape = shape, phi = phi, nu = nu,
-             mphi = mphi, mtheta = mtheta, mtail = mtail),
+             alpha = alpha, ndt = ndt, xi = xi, quantile = quantile,
+             kappa = kappa, beta = beta, mphi = mphi, mtheta = mtheta,
+             mtail = mtail),
         trials
       ),
       discrete = family_uses_integers(family_name)

@@ -317,11 +317,9 @@ on_observation_scale <- function(type) {
 
 #' A posterior quantile at each occasion
 #'
-#' A closure-unit hindcast has one column per visit. Several visits
-#' can share an occasion. Their draws are pooled, giving the
-#' predictive for a visit chosen at random on that occasion. Every
-#' other matrix has one column per occasion and is summarised column
-#' by column.
+#' Several rows, such as repeat visits, can share an occasion. Their
+#' draws are pooled, giving the predictive for a row chosen at random
+#' on that occasion. An occasion of one column is summarised alone.
 #'
 #' @param draws_mat A `(ndraws x n_col)` matrix
 #' @param times The time of each column

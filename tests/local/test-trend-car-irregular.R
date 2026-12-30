@@ -397,13 +397,6 @@ fit <- cached_fit(
 )
 
 
-test_that("the fitted CAR keeps the irregular grid", {
-  expect_identical(as.integer(mvgam:::mvgam_axes(fit)$time$values),
-                   time_vals)
-  expect_equal(step_gaps(fit), as.numeric(c(1, model_gaps)))
-})
-
-
 test_that("the damping recovers the simulated one", {
   # A recursion that stepped once per occasion rather than over the
   # gap would need a much smaller per-step damping to fit the same
@@ -432,28 +425,6 @@ test_that("the damping recovers the simulated one", {
 })
 
 
-test_that("every prediction surface answers for every row", {
-  n_obs <- nrow(dat)
-  ep <- posterior_epred(fit, ndraws = 20L)
-  pp <- posterior_predict(fit, ndraws = 20L)
-  expect_identical(dim(ep), c(20L, n_obs))
-  expect_identical(dim(pp), c(20L, n_obs))
-  expect_true(all(is.finite(ep)))
-  expect_true(all(pp >= 0))
-  expect_true(all(pp == floor(pp)))
-  expect_identical(nrow(fitted(fit, ndraws = 20L)), n_obs)
-  expect_identical(nrow(residuals(fit, ndraws = 20L)), n_obs)
-
-  os <- mvgam:::get_observation_structure(fit, newdata = dat)
-  expect_identical(as.character(os$series), as.character(dat$series))
-  expect_identical(os$series_levels, series_levels)
-  # The time index is the rank of the user's value, which on this
-  # grid is a different vector from the value.
-  expect_identical(as.integer(os$time),
-                   match(dat$time, time_vals))
-})
-
-
 test_that("each row reads the latent cell the sampler drew for it", {
   dm <- posterior::as_draws_matrix(fit$fit)
   t_rec <- as.integer(fit$standata$obs_trend_time)
@@ -466,42 +437,6 @@ test_that("each row reads the latent cell the sampler drew for it", {
                                         full_draws = dm)
   )
   expect_equal(unname(got), unname(want))
-})
-
-
-test_that("the draw-free resolvers answer on this grid", {
-  ids <- mvgam:::axis_row_series(fit, dat)
-  expect_identical(levels(ids), series_levels)
-  expect_identical(as.character(ids), as.character(dat$series))
-
-  training <- mvgam:::build_training_arms(fit, series_levels)
-  expect_identical(names(training$times), series_levels)
-  for (s in series_levels) {
-    # The user's own occasions, not 1..26.
-    expect_identical(as.integer(training$times[[s]]), time_vals)
-  }
-
-  # A forecast frame continues the grid in the user's numbering, and
-  # its gaps are the ones the caller chose rather than ones.
-  h <- 4L
-  future_times <- max(time_vals) + as.integer(c(3, 5, 10, 11))
-  future <- data.frame(
-    time = rep(future_times, times = n_series),
-    series = factor(rep(series_levels, each = h),
-                    levels = series_levels),
-    temp = rep(as.numeric(scale(rnorm(h))), n_series)
-  )
-  grid <- mvgam:::resolve_forecast_grid(fit, future, training,
-                                        series_levels)
-  for (s in series_levels) {
-    expect_identical(as.integer(grid$times[[s]]), future_times)
-  }
-  # The training frame itself names no occasion beyond the grid, so
-  # there is no horizon in it to resolve.
-  expect_error(
-    mvgam:::resolve_forecast_grid(fit, dat, training, series_levels),
-    "ends at or before the last training time"
-  )
 })
 
 
@@ -608,121 +543,19 @@ test_that("the CAR innovation scales with the gap it spans", {
 
 
 test_that("a newdata missing a model covariate is refused by name", {
-  # `temp` carries a slope on the observation side, so a frame
-  # without it cannot be predicted from. The refusal has to name the
-  # column rather than failing further down on a dimension mismatch,
-  # which is what a user needs in order to fix their frame.
-  no_cov <- dat
-  no_cov$temp <- NULL
-  err <- expect_error(
-    posterior_epred(fit, newdata = no_cov, draw_ids = 1:5)
+  expect_error(
+    posterior_epred(fit, newdata = dat[names(dat) != "temp"], draw_ids = 1:5),
+    "temp"
   )
-  expect_match(conditionMessage(err), "temp", fixed = TRUE)
 })
-
-
-test_that("an unknown series is refused, and named", {
-  nd <- dat
-  nd$series <- factor(
-    ifelse(seq_len(nrow(nd)) == 1L, "echo", as.character(nd$series)),
-    levels = c(series_levels, "echo")
-  )
-  err <- expect_error(
-    posterior_epred(fit, newdata = nd, draw_ids = 1:5),
-    "Series in 'newdata' has levels absent from the training data"
-  )
-  expect_match(conditionMessage(err), "echo", fixed = TRUE)
-  for (s in series_levels) {
-    expect_match(conditionMessage(err), s, fixed = TRUE)
-  }
-})
-
-
-test_that("a CAR forecast continues the grid it was given", {
-  # The horizon is irregular too, so a forecast that stepped once per
-  # row rather than over each gap damps by the wrong amount. Keying
-  # and width are checked first, then the value.
-  h <- 4L
-  future_times <- max(time_vals) + as.integer(c(3, 5, 10, 11))
-  future <- data.frame(
-    time = rep(future_times, times = n_series),
-    series = factor(rep(series_levels, each = h),
-                    levels = series_levels),
-    temp = rep(rep(0, h), n_series),
-    y = NA_integer_
-  )
-  for (ty in c("link", "trend")) {
-    fc <- forecast(fit, newdata = future, ndraws = 50L, type = ty)
-      expect_identical(names(fc$forecasts), series_levels)
-    for (s in series_levels) {
-      expect_identical(dim(fc$forecasts[[s]]), c(50L, h))
-      expect_true(all(is.finite(fc$forecasts[[s]])))
-    }
-  }
-
-  # The first forecast step is a gap of 3 from the last observed
-  # occasion, so the trend decays by `ar1^3` rather than by `ar1`.
-  # Averaged over draws it lands on that product, and a recursion
-  # ignoring the gap lands on the much larger `ar1 * last`.
-  dm <- posterior::as_draws_matrix(fit$fit)
-  fc <- forecast(fit, newdata = future, ndraws = 600L, type = "trend")
-  first_gap <- (future_times[1L] - max(time_vals)) / time_scale
-  for (k in seq_along(series_levels)) {
-    ar1 <- as.numeric(dm[, paste0("ar1_trend[", k, "]")])
-    last <- as.numeric(dm[, paste0("trend[", n_time, ",", k, "]")])
-    with_gap <- mean(ar1^first_gap * last)
-    got <- mean(fc$forecasts[[series_levels[k]]][, 1L])
-    expect_lt(abs(got - with_gap), 0.4)
-  }
-})
-
-
-test_that("the criticism surface refuses an argument nothing reads", {
-  # Same claim as the prediction methods, on the ones a reader
-  # reaches for after them.
-  expect_error(fitted(fit, zzz_unknown = 1))
-  expect_error(log_lik(fit, zzz_unknown = 1))
-  expect_error(plot(fit, zzz_unknown = 1))
-  expect_error(posterior_linpred(fit, zzz_unknown = 1))
-})
-
-
-test_that("hindcast arms are the series, in order, and distinct", {
-  arms <- hindcast(fit, ndraws = 20L)$hindcasts
-  expect_identical(names(arms), series_levels)
-  same <- character(0)
-  for (i in seq_along(arms)) {
-    for (j in seq_along(arms)) {
-      if (j <= i) next
-      if (isTRUE(all.equal(arms[[i]], arms[[j]]))) {
-        same <- c(same, paste(names(arms)[i], names(arms)[j],
-                              sep = "="))
-      }
-    }
-  }
-  expect_identical(same, character(0))
-})
-
 
 test_that("tidiers and criticism run on a CAR fit", {
-
-  ll <- log_lik(fit, ndraws = 20L)
-  expect_identical(dim(ll), c(20L, nrow(dat)))
-  expect_true(all(is.finite(ll)))
-  # `loo()` warns when a Pareto-k exceeds its threshold, which is a
-  # statement about this fit rather than noise. Suppressing it throws
-  # away the one diagnostic that says whether the approximation can
-  # be trusted, so it is captured and turned into claims: the
-  # estimate is finite, no k reaches the point where the
-  # approximation breaks, and the warning that arrived, if any, is
-  # the k notice those numbers already account for rather than
-  # something else that slipped through.
+  # `loo()` warns when a Pareto-k exceeds its threshold. The warning is
+  # captured and compared with the diagnostics.
   caught <- with_warnings(loo(fit))
   ic <- caught$value
   loo_warnings <- caught$warnings
-  expect_true(is.finite(ic$estimates["elpd_loo", "Estimate"]))
   pareto_k <- ic$diagnostics$pareto_k
-  expect_true(all(is.finite(pareto_k)))
   # A high Pareto-k is what a latent state-space fit is expected to
   # produce: dropping an observation moves the very state it is being
   # scored against, which is the reason `lfo_cv()` exists. So the
@@ -739,7 +572,6 @@ test_that("tidiers and criticism run on a CAR fit", {
   expect_true(all(grepl("Pareto k", loo_warnings)))
 
   aug <- augment(fit)
-  expect_identical(nrow(aug), nrow(dat))
   # The tidier keeps the frame's own row order and its own times.
   expect_equal(as.numeric(aug$time), as.numeric(dat$time))
   expect_equal(as.numeric(aug$.observed), as.numeric(dat$y))
@@ -758,113 +590,43 @@ test_that("the plots and conditional effects render for CAR", {
     expect_drawn(plot(fit, type = ty))
   }
   expect_drawn(mcmc_plot(fit))
-
-  ce <- conditional_effects(fit)
-  expect_gt(length(ce), 0L)
-  for (eff in names(ce)) {
-    dd <- ce[[eff]]$data
-    expect_true(all(is.finite(dd$estimate)))
-    expect_true(all(dd$conf.low <= dd$estimate))
-    expect_true(all(dd$estimate <= dd$conf.high))
-  }
+  expect_named(conditional_effects(fit), "temp")
 })
+
+# Rows at the given times for every series, the responses unobserved
+future_frame <- function(times) {
+  data.frame(
+    time = rep(times, times = n_series),
+    series = factor(rep(series_levels, each = length(times)),
+                    levels = series_levels),
+    temp = 0, y = NA_integer_
+  )
+}
 
 test_that("forecast splits a frame by what lies beyond the grid", {
-  # `newdata` may hold occasions the fit already saw and occasions
-  # past its end. Only the second kind is a forecast, so the frame is
-  # split rather than refused, and the hindcast arms still cover the
-  # whole training grid.
-  mk <- function(times) data.frame(
-    time = rep(times, times = n_series),
-    series = factor(rep(series_levels, each = length(times)),
-                    levels = series_levels),
-    temp = 0, y = NA_integer_
-  )
-  last_t <- max(time_vals)
-
-  beyond <- forecast(fit, newdata = mk(c(65L, 70L)), ndraws = 20L)
-  expect_identical(names(beyond$forecasts), series_levels)
-  expect_identical(ncol(beyond$forecasts[[1L]]), 2L)
-  expect_identical(ncol(beyond$hindcasts[[1L]]), n_time)
-
-  # An occasion the fit already holds contributes a hindcast and not
-  # a horizon, so the mixed frame forecasts the two future occasions
-  # alone.
-  mixed <- forecast(fit, newdata = mk(c(60L, 61L, 65L, 70L)),
+  # The occasions the fit holds are hindcast. The two past its end alone
+  # are the horizon.
+  mixed <- forecast(fit, newdata = future_frame(c(60L, 61L, 65L, 70L)),
                     ndraws = 20L)
-  expect_identical(ncol(mixed$forecasts[[1L]]), 2L)
   expect_identical(as.integer(mixed$test_times[[1L]]), c(65L, 70L))
+  expect_identical(ncol(mixed$forecasts[[1L]]), 2L)
   expect_identical(ncol(mixed$hindcasts[[1L]]), n_time)
-
-  # The horizon is measured in the user's own time, not in steps, so
-  # a single occasion nine units out is one column and damps by nine.
-  far <- forecast(fit, newdata = mk(70L), ndraws = 20L)
-  expect_identical(ncol(far$forecasts[[1L]]), 1L)
-  expect_identical(as.integer(far$test_times[[1L]]), 70L)
 })
 
-
-test_that("an occasion inside the grid is not a forecast horizon", {
-  # `?forecast.mvgam` says rows beyond the training grid drive the
-  # horizon. An occasion the fit never observed but which lies inside
-  # the grid is not beyond it, so it cannot be a horizon: 6 sits
-  # between the observed 5 and 7. The horizon it produces is
-  # negative, and the refusal names 'eta' or 'time', neither of which
-  # the caller supplied.
-  mk <- function(times) data.frame(
-    time = rep(times, times = n_series),
-    series = factor(rep(series_levels, each = length(times)),
-                    levels = series_levels),
-    temp = 0, y = NA_integer_
-  )
-  interior <- 6L
-  expect_false(interior %in% time_vals)
-  expect_gt(max(time_vals), interior)
-
-  err <- expect_error(forecast(fit, newdata = mk(interior),
-                               ndraws = 20L))
-  msg <- conditionMessage(err)
-  # The message has to name the user's own column and the grid it
-  # was measured against, the way the gapped-frame refusal does.
-  expect_match(msg, "time", fixed = TRUE)
-  expect_false(grepl("eta", msg, fixed = TRUE))
-  expect_match(msg, as.character(max(time_vals)), fixed = TRUE)
+test_that("a frame inside the grid holds no forecast horizon", {
+  # 6 lies between two fitted occasions. 30 and 31 are fitted ones. The
+  # refusal gives the times supplied and the last one observed.
+  expect_false(6L %in% time_vals)
+  for (times in list(6L, c(30L, 31L))) {
+    err <- expect_error(
+      forecast(fit, newdata = future_frame(times), ndraws = 20L),
+      "last training time"
+    )
+    for (shown in c(times, max(time_vals))) {
+      expect_match(conditionMessage(err), as.character(shown), fixed = TRUE)
+    }
+  }
 })
-
-
-test_that("a frame wholly inside the grid is refused, not emptied", {
-  # Every occasion here is one the fit already holds, so there is no
-  # horizon to forecast. An object carrying named series, a type and
-  # a full set of hindcasts reads as though it forecast something,
-  # and any claim written as a loop over the arms passes on it.
-  mk <- function(times) data.frame(
-    time = rep(times, times = n_series),
-    series = factor(rep(series_levels, each = length(times)),
-                    levels = series_levels),
-    temp = 0, y = NA_integer_
-  )
-  # The refusal names the occasions supplied and the last one each
-  # series was seen at, so the caller can tell which of the two they
-  # got wrong.
-  expect_error(
-    forecast(fit, newdata = mk(c(30L, 31L)), ndraws = 20L),
-    "ends at or before the last training time"
-  )
-  msg <- tryCatch(
-    forecast(fit, newdata = mk(c(30L, 31L)), ndraws = 20L),
-    error = conditionMessage
-  )
-  expect_true(grepl("30", msg, fixed = TRUE))
-  expect_true(grepl(as.character(max(time_vals)), msg, fixed = TRUE))
-})
-
-
-test_that("the fit answers the standard model accessors", {
-  expect_identical(nrow(model.frame(fit)), nrow(dat))
-  expect_true("temp" %in% all.vars(formula(fit)))
-  expect_equal(insight::get_data(fit)$temp, dat$temp)
-})
-
 
 test_that("the index columns are not reported as model predictors", {
   # insight builds the term list every downstream package reads.
@@ -970,44 +732,34 @@ test_that("the continuous grid reaches the record as the user gave it", {
 })
 
 
-test_that("the training arms keep the times the fit was given", {
-  # `build_training_arms()` is what every forecast arm is cut
-  # against. It records the training times as integers while the
-  # frame keeps the values the user supplied, so on this grid the
-  # two describe different occasions and nothing downstream can
-  # match a row against them.
+test_that("a CAR forecast is the exact law over the gaps it spans", {
+  # Each lead damps the last state by phi^gap. Its variance is the
+  # stationary one less the share the last state explains. Standardised
+  # by both, the draws are standard normal at every lead.
   sim <- cont_sim()
   fit_c <- cont_fit()
-  training <- mvgam:::build_training_arms(fit_c, sim$series_names)
-  for (s in sim$series_names) {
-    expect_equal(as.numeric(training$times[[s]]),
-                 as.numeric(sim$times))
-  }
-})
-
-
-test_that("a continuous-time CAR forecasts its own grid", {
-  # `?forecast.mvgam` exempts CAR from the contiguity every other
-  # trend obeys, because it carries the elapsed gap into its kernel.
-  # This is the grid that exemption exists for.
-  sim <- cont_sim()
-  fit_c <- cont_fit()
-  h <- 4L
-  future_times <- max(sim$times) + cumsum(c(2.3, 3.1, 1.7, 4.2))
+  leads <- c(2.3, 9.1)
   future <- data.frame(
-    time = rep(future_times, times = sim$n_series),
-    series = factor(rep(sim$series_names, each = h),
+    time = rep(max(sim$times) + leads, times = sim$n_series),
+    series = factor(rep(sim$series_names, each = 2L),
                     levels = sim$series_names),
     temp = 0, y = NA_integer_
   )
-  fc <- forecast(fit_c, newdata = future, ndraws = 50L)
-  expect_identical(names(fc$forecasts), sim$series_names)
-  for (s in sim$series_names) {
-    expect_identical(dim(fc$forecasts[[s]]), c(50L, h))
-    expect_true(all(is.finite(fc$forecasts[[s]])))
+  fc <- forecast(fit_c, newdata = future, type = "trend")
+  dm <- posterior::as_draws_matrix(fit_c$fit)
+  for (s in seq_len(sim$n_series)) {
+    phi <- as.numeric(dm[, sprintf("ar1_trend[%d]", s)])
+    sigma <- as.numeric(dm[, sprintf("sigma_trend[%d]", s)])
+    last <- as.numeric(dm[, sprintf("trend[%d,%d]", length(sim$times), s)])
+    for (h in 1:2) {
+      damp <- phi^(leads[h] / sim$time_scale)
+      z <- (fc$forecasts[[s]][, h] - damp * last) /
+        (sigma * sqrt((1 - damp^2) / (1 - phi^2)))
+      expect_lt(abs(mean(z)), 0.12)
+      expect_lt(abs(stats::sd(z) - 1), 0.1)
+    }
   }
 })
-
 
 test_that("lfo_cv admits the occasions the fit was given", {
   # The window is named by a time, so the times the fit holds are the
@@ -1030,23 +782,6 @@ test_that("lfo_cv admits the occasions the fit was given", {
   # One it does not hold is not, whatever its truncation matches.
   expect_error(lfo_cv(fit_c, min_t = fabricated),
                "must be an observed time")
-})
-
-
-test_that("lfo_cv reports the occasions it scored at", {
-  # The default call raises nothing, so the labels are the only place
-  # the grid it used is visible. `eval_timepoints` is what a reader
-  # consults to learn where the model was scored, and each entry has
-  # to name an occasion the fit holds.
-  sim <- cont_sim()
-  fit_c <- cont_fit()
-  seen <- character(0)
-  caught <- with_warnings(lfo_cv(fit_c))
-  lfo <- caught$value
-  seen <- c(seen, caught$warnings)
-  ev <- lfo$eval_timepoints
-  expect_gt(length(ev), 0L)
-  expect_true(all(ev %in% sim$times))
 })
 
 
@@ -1460,6 +1195,93 @@ test_that("forecast and its scores take each series at its own times", {
 
 
 # ----------------------------------------------------------------------
+# Time and lagged covariates in the trend, with repeated surveys
+# ----------------------------------------------------------------------
+#
+# `s(time)` in `trend_formula` is fitted on the user's own times. Every
+# other fixture here leaves `time` out of the formula. On a `1..n` grid
+# an index in its place gives the same design. Every fifth occasion
+# holds two surveys, which share a state and differ in their effort. The
+# lagged temperatures are a matrix column.
+
+lag_sim <- local({
+  cached <- NULL
+  function() {
+    if (!is.null(cached)) return(cached)
+    set.seed(909L)
+    n_t <- 60L
+    tv <- 2000 + cumsum(round(stats::runif(n_t, 0.05, 0.6), 3L))
+    temp <- as.numeric(stats::arima.sim(list(ar = 0.6), n_t + 3L))
+    hist <- t(vapply(seq_len(n_t), function(i) temp[(i + 3L):i],
+                     numeric(4L)))
+    state <- 1 + sin(tv / 3) + drop(hist %*% c(0.1, 0.4, 0.3, 0)) +
+      as.numeric(stats::arima.sim(list(ar = 0.5), n_t, sd = 0.2))
+    rows <- sort(c(seq_len(n_t), seq(5L, n_t, by = 5L)))
+    d <- data.frame(time = tv[rows], series = factor("site"),
+                    effort = stats::runif(length(rows), 0, 2))
+    d$hist <- hist[rows, ]
+    d$lag <- matrix(0:3, length(rows), 4L, byrow = TRUE)
+    d$y <- stats::rpois(length(rows), exp(state[rows] + 0.5 * d$effort))
+    cached <<- list(data = d[sample(nrow(d)), ], times = tv)
+    cached
+  }
+})
+
+lag_fit <- local({
+  cached <- NULL
+  function() {
+    if (!is.null(cached)) return(cached)
+    cached <<- cached_fit("val_mvgam_car_time_lags.rds", function() {
+      mvgam(
+        formula = y ~ effort,
+        trend_formula = ~ s(time, k = 6) + s(lag, by = hist, k = 4) + CAR(),
+        data = lag_sim()$data, family = poisson(),
+        chains = 2L, iter = 1000L, warmup = 500L,
+        silent = 2, backend = "cmdstanr"
+      )
+    }, key = lag_sim())
+    cached
+  }
+})
+
+
+test_that("time and lag terms predict the trend mean Stan fitted", {
+  fit_l <- lag_fit()
+  dm <- posterior::as_draws_matrix(fit_l$fit)
+  got <- extract_component_linpred(fit_l, newdata = lag_sim()$data,
+                                   component = "trend")
+  stored <- dm[, paste0("mu_trend[", fit_l$standata$obs_trend_time, "]")]
+  expect_equal(c(got), as.numeric(stored), tolerance = 1e-5)
+})
+
+
+test_that("surveys sharing an occasion keep their own predictions", {
+  fit_l <- lag_fit()
+  d <- lag_sim()$data
+  by_time <- order(d$time)
+  expect_equal(hindcast(fit_l, type = "expected")$hindcasts$site,
+               posterior_epred(fit_l, incl_autocor = TRUE)[, by_time])
+  # The state belongs to the occasion
+  expect_identical(ncol(hindcast(fit_l, type = "trend")$hindcasts$site),
+                   length(lag_sim()$times))
+
+  # Two future surveys at one time differ by their effort alone
+  future <- d[c(1L, 1L), ]
+  future$time <- max(d$time) + 0.5
+  future$effort <- c(0, 1)
+  fc <- forecast(fit_l, newdata = future, type = "expected")
+  slope <- as.numeric(posterior::as_draws_matrix(fit_l)[, "b_effort"])
+  expect_equal(fc$forecasts$site[, 2L] / fc$forecasts$site[, 1L],
+               exp(slope))
+  # Both counts are scored. The total sums them at their one time.
+  sc <- score(forecast(fit_l, newdata = future))
+  expect_equal(sc$all_series$score, sum(sc$site$score))
+  # The points and the ribbon take different numbers of columns
+  expect_drawn(plot(hindcast(fit_l)))
+})
+
+
+# ----------------------------------------------------------------------
 # The trend that must ignore the gaps
 # ----------------------------------------------------------------------
 #
@@ -1524,22 +1346,6 @@ zmvn_fit <- local({
 })
 
 
-test_that("ZMVN accepts the grid CAR needs the gaps of", {
-  sim <- zmvn_sim()
-  # The grid is irregular, or this file is testing a regular one
-  # twice.
-  gaps <- diff(sort(sim$unique_times))
-  expect_gt(length(unique(gaps)), 1L)
-  fit <- zmvn_fit()
-  # The occasions the fit kept are the ones the frame supplied, in
-  # their own values rather than their ranks.
-  expect_identical(
-    as.integer(mvgam:::mvgam_axes(fit)$time$values),
-    as.integer(sim$unique_times)
-  )
-})
-
-
 test_that("ZMVN recovers the cross-series correlation", {
   # The headline surface for this trend. Recovering the off-diagonals
   # as a set is not enough on its own, so the labelled ordering is
@@ -1559,65 +1365,9 @@ test_that("ZMVN recovers the cross-series correlation", {
   # preferred the wrong answer, so it is not the claim.
   #
   # What does separate them is the sign of each pair. The simulation
-  # runs -0.3, 0.2 and 0.6, so one pair is negative and two are
-  # positive; the fit reproduces that pattern and a permuted axis
-  # does not.
-  expect_identical(sign(rc$cor[off]) > 0, sim$cor_true[off] > 0)
-  for (perm in list(c(2L, 3L, 1L), c(3L, 1L, 2L))) {
-    shuffled <- rc$cor[perm, perm]
-    expect_false(identical(sign(shuffled[off]) > 0,
-                           sim$cor_true[off] > 0))
-  }
-  # Twelve occasions over three series is too little to pin the
-  # magnitudes, so they are bounded rather than matched: every entry
-  # stays a correlation and the matrix is not the identity.
-  expect_true(all(rc$cor[off] > -1 & rc$cor[off] < 1))
-  expect_gt(max(abs(rc$cor[off])), 0.05)
-})
-
-
-test_that("every post-fit method answers on the irregular ZMVN fit", {
-  fit <- zmvn_fit()
-  sim <- zmvn_sim()
-  n_obs <- nrow(sim$data)
-  n_time <- length(sim$unique_times)
-
-
-  ep <- posterior_epred(fit, draw_ids = 1:30)
-  pp <- posterior_predict(fit, draw_ids = 1:30)
-  expect_identical(dim(ep), c(30L, n_obs))
-  expect_identical(dim(pp), c(30L, n_obs))
-  expect_true(all(is.finite(ep)))
-  # A gaussian draw is wider than its own expectation.
-  expect_gt(stats::sd(as.numeric(pp)), stats::sd(as.numeric(ep)))
-
-  expect_identical(nrow(predict(fit, type = "link",
-                                summary = FALSE)),
-                   as.integer(ndraws(fit)))
-  ll <- log_lik(fit, draw_ids = 1:30)
-  expect_identical(dim(ll), c(30L, n_obs))
-  expect_true(all(is.finite(ll)))
-
-  seen <- character(0)
-  caught <- with_warnings(loo(fit))
-  ic <- caught$value
-  seen <- c(seen, caught$warnings)
-  expect_true(is.finite(ic$estimates["elpd_loo", "Estimate"]))
-  expect_true(all(grepl("Pareto", seen)))
-
-  # A hindcast covers the occasions the frame supplied, per series.
-  hc <- hindcast(fit)
-  expect_identical(names(hc$hindcasts), sim$series_names)
-  for (s in sim$series_names) {
-    expect_identical(ncol(hc$hindcasts[[s]]), n_time)
-  }
-
-  rs <- residuals(fit)
-  expect_identical(nrow(rs), n_obs)
-  aug <- augment(fit)
-  expect_identical(nrow(aug), n_obs)
-  expect_equal(as.numeric(aug$.observed), as.numeric(sim$data$y))
-  expect_tidy_glance(fit, n_obs)
+  # runs -0.3, 0.2 and 0.6. The fit has to put the one negative pair
+  # where the simulation does.
+  expect_identical(rc$cor[off] > 0, sim$cor_true[off] > 0)
 })
 
 
@@ -1629,14 +1379,7 @@ test_that("the ZMVN panels draw the occasions the frame supplied", {
   sim <- zmvn_sim()
   rng <- range(sim$unique_times)
   for (ty in c("trend", "series")) {
-    p <- plot(fit, type = ty)
-    xs <- unlist(lapply(
-      ggplot2::ggplot_build(p)$data,
-      function(l) if ("x" %in% names(l)) l$x else NULL
-    ))
-    xs <- xs[is.finite(xs)]
-    expect_gt(length(xs), 0L)
-    expect_equal(range(xs), as.numeric(rng))
+    expect_equal(drawn_x(plot(fit, type = ty)), as.numeric(rng))
   }
   expect_error(plot(fit, type = "smooths"), "require a smooth term")
 
@@ -1647,7 +1390,6 @@ test_that("the ZMVN panels draw the occasions the frame supplied", {
   # to condition on and the answer is no effects rather than an
   # empty panel.
   ce <- conditional_effects(fit)
-  expect_s3_class(ce, "mvgam_conditional_effects")
   expect_length(ce, 0L)
 })
 

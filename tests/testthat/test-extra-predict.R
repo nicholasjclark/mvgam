@@ -142,3 +142,56 @@ test_that("sampled draws average to the mean the same predictor implies", {
   )
   expect_equal(stats::var(drawn), 5 + 25 * 0.5, tolerance = 0.05)
 })
+
+test_that("a family's density, mean, distribution and draws agree", {
+  # The density gives the mean `posterior_epred()` reports. Its integral
+  # is the distribution function. Draws bounded to a window follow it. A
+  # parameter lost or renamed on one route alone breaks the agreement.
+  values <- list(sigma = 0.7, alpha = 3, ndt = 0.2, nu = 4, shape = 2.5,
+                 beta = 0.6, xi = 0.15, quantile = 0.3)
+  support <- list(
+    skew_normal = c(-8, 10), exgaussian = c(-6, 25),
+    gen_extreme_value = c(-4.1, 500), shifted_lognormal = c(0.201, 100),
+    inverse.gaussian = c(0.01, 60), frechet = c(0.1, 1000),
+    asym_laplace = c(-60, 60)
+  )
+  mu <- 0.5
+  set.seed(1)
+  n <- 10000L
+  for (family in names(support)) {
+    pars <- lapply(values[MVGAM_FAMILY_DPARS[[family]]], matrix)
+    density <- function(y) {
+      exp(vapply(y, function(yj) {
+        dispatch_log_lik(family, "identity", matrix(mu), yj, pars, NULL)[1L]
+      }, numeric(1L)))
+    }
+    area <- function(f, lo, hi) {
+      cuts <- unique(pmin(pmax(c(lo, -5:5, 20, hi), lo), hi))
+      sum(mapply(function(a, b) integrate(f, a, b)$value,
+                 cuts[-length(cuts)], cuts[-1L]))
+    }
+    lo <- support[[family]][1L]
+    hi <- support[[family]][2L]
+    needed <- pars[epred_extra_dpars_for(family)]
+    expect_equal(area(function(y) y * density(y), lo, hi),
+                 c(family_mean_from_kernel(family, matrix(mu), needed)),
+                 tolerance = 1e-3, label = family)
+    spec <- family_dist_spec(family, "identity", matrix(mu), pars, NULL)
+    cdf <- c(dist_cdf(spec, matrix(mu), 1))
+    expect_equal(cdf, area(density, lo, 1), tolerance = 1e-4,
+                 label = family)
+    y <- do.call(sample_from_family, c(
+      list(family, ndraws = n, epred = matrix(mu, n, 1L), lb = 0.21,
+           ub = Inf, ntrys = 15),
+      lapply(pars, function(x) matrix(x[1L], n, 1L))
+    ))
+    below <- c(dist_cdf(spec, matrix(mu), 0.21))
+    expect_equal(mean(y <= 1), (cdf - below) / (1 - below),
+                 tolerance = 0.04, label = family)
+  }
+  # A small tail keeps its precision on either side of the centre
+  tail <- integrate(brms::dskew_normal, -Inf, -4, mu = 0, sigma = 1,
+                    alpha = -2, rel.tol = 1e-10)$value
+  expect_equal(pskew_normal_mvgam(-4, 0, 1, -2) / tail, 1)
+  expect_equal(pskew_normal_mvgam(4, 0, 1, 2, lower.tail = FALSE) / tail, 1)
+})

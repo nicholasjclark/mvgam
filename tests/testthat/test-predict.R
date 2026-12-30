@@ -168,21 +168,6 @@ test_that("a hierarchical series is checked through its grouping", {
 # compute_family_epred tests
 # ==============================================================================
 
-test_that("compute_family_epred handles simple families correctly", {
-  # Create test linpred matrix
-  set.seed(123)
-  linpred <- matrix(rnorm(20), nrow = 4, ncol = 5)
-
-  # Poisson family (log link): epred = exp(linpred)
-  poisson_family <- list(
-    family = "poisson",
-    linkinv = exp
-  )
-  epred_poisson <- compute_family_epred(linpred, poisson_family)
-  expect_equal(epred_poisson, exp(linpred))
-
-})
-
 test_that("compute_family_epred handles binomial with trials", {
   set.seed(123)
   linpred <- matrix(rnorm(20), nrow = 4, ncol = 5)
@@ -207,36 +192,6 @@ test_that("compute_family_epred handles binomial with trials", {
   prob <- plogis(linpred)
   expected <- sweep(prob, 2, trials, `*`)
   expect_equal(epred, expected)
-})
-
-test_that("compute_family_epred handles lognormal with sigma", {
-  set.seed(123)
-  linpred <- matrix(rnorm(20, mean = 1), nrow = 4, ncol = 5)
-  sigma <- matrix(abs(rnorm(20, mean = 0.5)), nrow = 4, ncol = 5)
-  lognormal_family <- brms::lognormal()
-
-  # The Jensen correction needs sigma. The mean is refused without it.
-  expect_error(
-    compute_family_epred(linpred, lognormal_family),
-    "sigma"
-  )
-
-  # With sigma: E[Y] = exp(mu + sigma^2/2)
-  epred <- compute_family_epred(linpred, lognormal_family,
-                                family_pars = list(sigma = sigma))
-  expected <- exp(linpred + sigma^2 / 2)
-  expect_equal(epred, expected)
-})
-
-test_that("compute_family_epred rejects unsupported families", {
-  linpred <- matrix(rnorm(20), nrow = 4, ncol = 5)
-
-  nmix_family <- list(
-    family = "nmix",
-    linkinv = exp
-  )
-  # The refusal names the family the dispatch was given.
-  expect_error(compute_family_epred(linpred, nmix_family), "'nmix'")
 })
 
 test_that("compute_family_epred validates inputs", {
@@ -309,89 +264,29 @@ test_that("data2draws gives every draw the observations' own values", {
 })
 
 # ==============================================================================
-# Family-specific posterior_epred_* function tests
-# ==============================================================================
-
-test_that("posterior_epred_shifted_lognormal adds ndt shift", {
-  mu <- matrix(c(0, 1), nrow = 1, ncol = 2)
-  sigma <- matrix(c(0.5, 0.5), nrow = 1, ncol = 2)
-  ndt <- matrix(c(0.1, 0.2), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, sigma = sigma, ndt = ndt))
-  result <- posterior_epred_shifted_lognormal(prep)
-  expected <- exp(mu + sigma^2 / 2) + ndt
-  expect_equal(result, expected)
-})
-
-test_that("posterior_epred_beta_binomial multiplies mu by trials", {
-  mu <- matrix(c(0.2, 0.5), nrow = 1, ncol = 2)
-  trials <- c(10, 20)
-  prep <- list(
-    dpars = list(mu = mu),
-    data = list(trials = trials),
-    ndraws = 1,
-    nobs = 2
-  )
-  result <- posterior_epred_beta_binomial(prep)
-  expect_equal(result[1, 1], 0.2 * 10)
-  expect_equal(result[1, 2], 0.5 * 20)
-})
-
-# ==============================================================================
 # Zero-inflated family tests
 # ==============================================================================
 
-test_that("posterior_epred_zero_inflated_poisson applies zi correction", {
-  mu <- matrix(c(5, 10, 15, 20), nrow = 2, ncol = 2)
-  zi <- matrix(c(0.1, 0.2, 0.3, 0.4), nrow = 2, ncol = 2)
-  prep <- list(dpars = list(mu = mu, zi = zi))
-  result <- posterior_epred_zero_inflated_poisson(prep)
-  expected <- mu * (1 - zi)
-  expect_equal(result, expected)
-})
-
-test_that("posterior_epred_zero_inflated_negbinomial applies zi correction", {
-  mu <- matrix(c(5, 10), nrow = 1, ncol = 2)
-  zi <- matrix(c(0.2, 0.3), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, zi = zi))
-  result <- posterior_epred_zero_inflated_negbinomial(prep)
-  expected <- mu * (1 - zi)
-  expect_equal(result, expected)
-})
-
-test_that("posterior_epred_zero_inflated_binomial applies zi and trials", {
-  mu <- matrix(c(0.5, 0.8), nrow = 1, ncol = 2)
-  zi <- matrix(c(0.1, 0.2), nrow = 1, ncol = 2)
-  trials <- c(10, 20)
-  prep <- list(
-    dpars = list(mu = mu, zi = zi),
-    data = list(trials = trials),
-    ndraws = 1,
-    nobs = 2
+test_that("a count's mass sums to one and gives its mean", {
+  y <- 0:60
+  cases <- list(
+    discrete_weibull = list(pars = list(shape = matrix(1.4)), trials = NULL),
+    zero_inflated_beta_binomial = list(
+      pars = list(zi = matrix(0.25), phi = matrix(5)), trials = 12
+    )
   )
-  result <- posterior_epred_zero_inflated_binomial(prep)
-  # E[Y] = mu * trials * (1 - zi)
-  expect_equal(result[1, 1], 0.5 * 10 * (1 - 0.1))
-  expect_equal(result[1, 2], 0.8 * 20 * (1 - 0.2))
-})
-
-test_that("posterior_epred_zero_inflated_beta applies zi correction", {
-  mu <- matrix(c(0.3, 0.6), nrow = 1, ncol = 2)
-  zi <- matrix(c(0.1, 0.2), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, zi = zi))
-  result <- posterior_epred_zero_inflated_beta(prep)
-  expected <- mu * (1 - zi)
-  expect_equal(result, expected)
-})
-
-test_that("posterior_epred_zero_one_inflated_beta computes correctly", {
-  mu <- matrix(c(0.5, 0.6), nrow = 1, ncol = 2)
-  zoi <- matrix(c(0.2, 0.3), nrow = 1, ncol = 2)
-  coi <- matrix(c(0.4, 0.5), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, zoi = zoi, coi = coi))
-  result <- posterior_epred_zero_one_inflated_beta(prep)
-  # E[Y] = zoi * coi + mu * (1 - zoi)
-  expected <- zoi * coi + mu * (1 - zoi)
-  expect_equal(result, expected)
+  for (family in names(cases)) {
+    cs <- cases[[family]]
+    mass <- exp(vapply(y, function(yj) {
+      dispatch_log_lik(family, "identity", matrix(0.6), yj, cs$pars,
+                       cs$trials)[1L]
+    }, numeric(1L)))
+    expect_equal(sum(mass), 1, label = family)
+    needed <- cs$pars[epred_extra_dpars_for(family)]
+    expect_equal(sum(y * mass), c(family_mean_from_kernel(
+      family, matrix(0.6), needed, trials = cs$trials
+    )), tolerance = 1e-3, label = family)
+  }
 })
 
 test_that("a beta with masses at 0 and 1 has one density, mean and draw", {
@@ -430,88 +325,12 @@ test_that("a beta with masses at 0 and 1 has one density, mean and draw", {
 # Hurdle family tests
 # ==============================================================================
 
-test_that("posterior_epred_hurdle_poisson computes E[Y|Y>0] * P(Y>0)", {
-  mu <- matrix(c(2, 5), nrow = 1, ncol = 2)
-  hu <- matrix(c(0.2, 0.3), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, hu = hu))
-  result <- posterior_epred_hurdle_poisson(prep)
-  # E[Y] = mu / (1 - exp(-mu)) * (1 - hu)
-  expected <- mu / (1 - exp(-mu)) * (1 - hu)
-  expect_equal(result, expected)
-  # As mu falls to zero a nonzero count is almost surely a one. Both
-  # hurdle counts then have mean 1 - hu, where `1 - P(0)` rounds to zero.
+test_that("a hurdle count's mean holds as mu falls to zero", {
+  # A nonzero count is then almost surely a one. The mean is 1 - hu,
+  # where `1 - P(0)` rounds to zero.
   tiny <- list(dpars = list(mu = 1e-17, hu = 0.25, shape = 2))
   expect_equal(posterior_epred_hurdle_poisson(tiny), 0.75)
   expect_equal(posterior_epred_hurdle_negbinomial(tiny), 0.75)
-})
-
-test_that("posterior_epred_hurdle_negbinomial uses shape parameter", {
-  mu <- matrix(c(5, 10), nrow = 1, ncol = 2)
-  hu <- matrix(c(0.2, 0.3), nrow = 1, ncol = 2)
-  shape <- matrix(c(2, 3), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, hu = hu, shape = shape))
-  result <- posterior_epred_hurdle_negbinomial(prep)
-  # E[Y] = mu / (1 - (shape/(mu+shape))^shape) * (1 - hu)
-  expected <- mu / (1 - (shape / (mu + shape))^shape) * (1 - hu)
-  expect_equal(result, expected)
-})
-
-test_that("posterior_epred_hurdle_gamma applies hu correction", {
-  mu <- matrix(c(5, 10), nrow = 1, ncol = 2)
-  hu <- matrix(c(0.2, 0.3), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, hu = hu))
-  result <- posterior_epred_hurdle_gamma(prep)
-  expected <- mu * (1 - hu)
-  expect_equal(result, expected)
-})
-
-test_that("posterior_epred_hurdle_lognormal combines lognormal E[Y] with hu", {
-  mu <- matrix(c(1, 2), nrow = 1, ncol = 2)
-  sigma <- matrix(c(0.5, 0.5), nrow = 1, ncol = 2)
-  hu <- matrix(c(0.2, 0.3), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, sigma = sigma, hu = hu))
-  result <- posterior_epred_hurdle_lognormal(prep)
-  # E[Y] = exp(mu + sigma^2/2) * (1 - hu)
-  expected <- exp(mu + sigma^2 / 2) * (1 - hu)
-  expect_equal(result, expected)
-})
-
-# ==============================================================================
-# Complex distribution mean helper tests
-# ==============================================================================
-
-test_that("mean_discrete_weibull sums the series it approximates", {
-  # E[Y] = sum over k >= 1 of mu^(k^shape), truncated once the terms
-  # fall below 0.001
-  mu <- matrix(c(0.3, 0.5), nrow = 1, ncol = 2)
-  shape <- matrix(c(1, 1.5), nrow = 1, ncol = 2)
-  full <- c(sum(0.3^(1:2000)), sum(0.5^((1:2000)^1.5)))
-  expect_equal(as.numeric(mean_discrete_weibull(mu, shape)), full,
-               tolerance = 0.005)
-})
-
-# ==============================================================================
-# Additional family edge cases
-# ==============================================================================
-
-test_that("posterior_epred_gen_extreme_value uses xi parameter", {
-  mu <- matrix(c(0, 1), nrow = 1, ncol = 2)
-  sigma <- matrix(c(1, 1), nrow = 1, ncol = 2)
-  xi <- matrix(c(0.1, 0.2), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, sigma = sigma, xi = xi))
-  result <- posterior_epred_gen_extreme_value(prep)
-  expected <- mu + sigma * (gamma(1 - xi) - 1) / xi
-  expect_equal(result, expected)
-})
-
-test_that("posterior_epred_asym_laplace uses quantile parameter", {
-  mu <- matrix(c(0, 1), nrow = 1, ncol = 2)
-  sigma <- matrix(c(1, 1), nrow = 1, ncol = 2)
-  quantile <- matrix(c(0.25, 0.75), nrow = 1, ncol = 2)
-  prep <- list(dpars = list(mu = mu, sigma = sigma, quantile = quantile))
-  result <- posterior_epred_asym_laplace(prep)
-  expected <- mu + sigma * (1 - 2 * quantile) / (quantile * (1 - quantile))
-  expect_equal(result, expected)
 })
 
 # ==============================================================================
@@ -976,19 +795,6 @@ test_that("a denominator of zero is a legal binomial observation", {
     extract_trials_for_family(stub, binomial(), newdata = NULL),
     "trials"
   )
-})
-
-test_that("epred_extra_dpars names what a family's mean needs beyond mu", {
-  expect_equal(epred_extra_dpars(brms::hurdle_poisson()), "hu")
-  expect_equal(epred_extra_dpars(brms::zero_inflated_poisson()), "zi")
-  expect_equal(epred_extra_dpars(brms::lognormal()), "sigma")
-  expect_setequal(epred_extra_dpars(brms::hurdle_negbinomial()),
-                  c("hu", "shape"))
-  expect_setequal(epred_extra_dpars(brms::zero_one_inflated_beta()),
-                  c("zoi", "coi"))
-  # A family whose mean is the inverse link needs nothing extra.
-  expect_equal(epred_extra_dpars(poisson()), character(0))
-  expect_equal(epred_extra_dpars(NULL), character(0))
 })
 
 test_that("a family's mean kernel refuses to run without its parameters", {

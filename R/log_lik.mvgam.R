@@ -555,6 +555,31 @@ log_lik_zero_inflated_binomial <- function(linpred, link, y,
   )
 }
 
+log_lik_zero_inflated_beta_binomial <- function(linpred, link, y,
+                                                family_pars, trials) {
+  mu <- inv_link(linpred, link)
+  zero_inflated_log_density(
+    linpred, y, family_pars$zi,
+    log_base = function(yj, j) {
+      dbeta_binomial_mvgam(yj, size = as.integer(trials[j]), mu = mu[, j],
+                           phi = family_pars$phi[, j], log = TRUE)
+    }
+  )
+}
+
+log_lik_zero_inflated_asym_laplace <- function(linpred, link, y,
+                                               family_pars, trials) {
+  mu <- inv_link(linpred, link)
+  zero_inflated_log_density(
+    linpred, y, family_pars$zi,
+    log_base = function(yj, j) {
+      brms::dasym_laplace(yj, mu = mu[, j], sigma = family_pars$sigma[, j],
+                          quantile = family_pars$quantile[, j], log = TRUE)
+    },
+    base_has_zero = FALSE
+  )
+}
+
 log_lik_zero_inflated_beta <- function(linpred, link, y,
                                        family_pars, trials) {
   mu <- inv_link(linpred, link)

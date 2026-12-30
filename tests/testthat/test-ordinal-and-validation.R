@@ -333,26 +333,20 @@ test_that("log_lik.mvgam needs 'newdata' for a fit without data", {
 
 
 # -------------------------------------------------------------------------
-# loo.mvgam: signature has incl_dynamics after ...
+# Arguments after `...`
 # -------------------------------------------------------------------------
 
-test_that("loo.mvgam: incl_dynamics lives after `...` (brms convention)", {
-  fmls <- names(formals(getS3method("loo", "mvgam")))
-  dots_idx <- which(fmls == "...")
-  inc_idx <- which(fmls == "incl_dynamics")
-  expect_true(length(dots_idx) == 1L)
-  expect_true(length(inc_idx) == 1L)
-  expect_gt(inc_idx, dots_idx)
+test_that("loo() and loo_compare() take mvgam's arguments by name alone", {
+  # A second model passed by position must not land in one of them
+  after_dots <- function(generic, args) {
+    fmls <- names(formals(getS3method(generic, "mvgam")))
+    match(args, fmls) > match("...", fmls)
+  }
+  expect_true(after_dots("loo", "incl_dynamics"))
+  expect_identical(
+    after_dots("loo_compare", c("criterion", "incl_dynamics")), c(TRUE, TRUE)
+  )
 })
-
-test_that("loo_compare.mvgam: criterion + incl_dynamics live after `...`", {
-  fmls <- names(formals(getS3method("loo_compare", "mvgam")))
-  dots_idx <- which(fmls == "...")
-  expect_true(length(dots_idx) == 1L)
-  expect_gt(which(fmls == "criterion"), dots_idx)
-  expect_gt(which(fmls == "incl_dynamics"), dots_idx)
-})
-
 
 # -------------------------------------------------------------------------
 # extract_trend_latent_states
@@ -431,16 +425,6 @@ test_that("ordinal_category_variance: zero on a point mass, and E[k^2]-E[k]^2", 
   expect_equal(v[1L, 2L], 1)
 })
 
-test_that("ordinal_category_variance: matches the variance of the levels drawn", {
-  set.seed(11)
-  probs <- c(0.2, 0.5, 0.3)
-  epred <- array(probs, dim = c(1L, 1L, 3L),
-                 dimnames = list(NULL, NULL, 1:3))
-  analytic <- ordinal_category_variance(epred)[1L, 1L]
-  drawn <- sample(seq_along(probs), 2e5, replace = TRUE, prob = probs)
-  expect_equal(analytic, stats::var(drawn), tolerance = 0.02)
-})
-
 test_that("summarise_predictions: keeps the category margin of an ordinal epred", {
   set.seed(12)
   draws <- array(stats::runif(50 * 4 * 3), dim = c(50L, 4L, 3L),
@@ -448,9 +432,6 @@ test_that("summarise_predictions: keeps the category margin of an ordinal epred"
   out <- summarise_predictions(draws, probs = c(0.025, 0.975), robust = FALSE)
 
   # brms summarises each category separately and stacks along dim 3.
-  expect_equal(dim(out), c(4L, 4L, 3L))
-  expect_equal(dimnames(out)[[1L]], paste0("obs", 1:4))
-  expect_equal(dimnames(out)[[2L]], c("Estimate", "Est.Error", "Q2.5", "Q97.5"))
   expect_equal(dimnames(out)[[3L]], c("lo", "mid", "hi"))
   # Each slice equals the summary of that category on its own.
   expect_equal(

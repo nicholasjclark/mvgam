@@ -295,6 +295,8 @@ mvgam_imputation_forwarded <- c(
 #'   `~ x:lv_axis() + AR()`. A formula built with [bquote()], such as
 #'   `bquote(~ s(x, k = .(k)) + AR())`, also works.
 #' @param data Data frame in long format, one row per series and time.
+#'   Rows may repeat a time, such as several surveys on one day. They
+#'   share the latent state there.
 #'   A model with a trend needs a numeric `time` column and a factor
 #'   `series` column, or the columns a trend constructor names through
 #'   its `time` and `series` arguments. [mvgam_data()] checks a frame
@@ -500,6 +502,31 @@ mvgam_imputation_forwarded <- c(
 #' compatible. A `trend_map` that
 #' fixes any loading is refused. Its free entries take the default
 #' prior of class `Z`, which the structured prior would duplicate.
+#'
+#' @section Distributed lags:
+#' A covariate can act over several past times at once. Store its lagged
+#' values as a matrix column of `data`, one column per lag, with a
+#' second matrix column holding the lag numbers. A smooth of matrix
+#' columns sums over the lags, as in mgcv. Either formula takes one:
+#' \itemize{
+#'   \item `s(lag, by = temp, k = 4)` has a linear effect of `temp` whose
+#'     size varies smoothly with the lag. [conditional_effects.mvgam()]
+#'     draws the effect of one lag at a time.
+#'   \item `t2(temp, lag, k = c(6, 4))` has a nonlinear effect at each
+#'     lag. It replaces mgcv's `te()`, which brms does not take. mgcv
+#'     stops with an error when both margins have `k = 3`.
+#' }
+#' Every row holds the same lags. The part of a `t2()` surface that
+#' depends on the lag alone is then a constant, which the intercept
+#' duplicates. Give the coefficients a proper prior, such as
+#' `prior(normal(0, 1), class = b)`. Interpret the surface through
+#' differences between two values of `temp` at one lag, which that
+#' constant leaves unchanged. The
+#' [distributed lags post](https://ecogambler.netlify.app/blog/distributed-lags-mgcv/)
+#' builds the matrices, fits a surface for each species and plots those
+#' differences. In `trend_formula`, the lagged values must be the same in
+#' every row of a series at one time. `forecast()` needs them in
+#' `newdata`.
 #'
 #' @section Terms used in this documentation:
 #' \describe{

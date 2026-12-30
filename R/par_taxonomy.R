@@ -640,7 +640,7 @@ MVGAM_FAMILY_DPARS <- list(
   gaussian = "sigma", student = c("sigma", "nu"),
   skew_normal = c("sigma", "alpha"), lognormal = "sigma",
   shifted_lognormal = c("sigma", "ndt"), gamma = "shape",
-  weibull = "shape", frechet = "shape", inverse.gaussian = "shape",
+  weibull = "shape", frechet = "nu", inverse.gaussian = "shape",
   exgaussian = c("sigma", "beta"), beta = "phi",
   gen_extreme_value = c("sigma", "xi"),
   asym_laplace = c("sigma", "quantile"), wiener = c("bs", "ndt", "bias"),

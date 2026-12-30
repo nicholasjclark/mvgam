@@ -797,9 +797,8 @@ prepare_by_lv_trend <- function(mvgam_fit, newdata, full_draws,
     colnames(newdata)
   )
   lv_newdata <- expand_factor_axis(n_lv, .row_id = seq_len(nrow(newdata)))
-  for (col in attach_cols) {
-    lv_newdata[[col]] <- newdata[[col]][lv_newdata$.row_id]
-  }
+  lv_newdata[attach_cols] <- newdata[lv_newdata$.row_id, attach_cols,
+                                     drop = FALSE]
 
   prep <- prepare_linpred_data(
     draws = trend_draws, brmsfit = trend_model,
@@ -838,13 +837,11 @@ project_factor_rows <- function(mu_factor, projection) {
   s_idx <- projection$series
   n_rows <- length(s_idx)
   checkmate::assert_matrix(mu_factor, ncols = n_rows * n_lv)
-  n_series <- dim(projection$Z)[2L]
-  out <- matrix(NA_real_, nrow = nrow(mu_factor), ncol = n_rows)
-  for (d in seq_len(nrow(mu_factor))) {
-    mu_d <- matrix(mu_factor[d, ], nrow = n_rows, ncol = n_lv, byrow = TRUE)
-    Z_d <- matrix(projection$Z[d, , ], nrow = n_series, ncol = n_lv)
-    # Per row i: dot(Z_d[series_i, :], mu_d[i, :])
-    out[d, ] <- rowSums(Z_d[s_idx, , drop = FALSE] * mu_d)
+  out <- matrix(0, nrow = nrow(mu_factor), ncol = n_rows)
+  for (k in seq_len(n_lv)) {
+    of_factor <- seq.int(k, by = n_lv, length.out = n_rows)
+    out <- out + projection$Z[, s_idx, k] *
+      mu_factor[, of_factor, drop = FALSE]
   }
   out
 }

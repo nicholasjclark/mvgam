@@ -396,19 +396,34 @@ test_that("com_binomial() refuses non-logit links", {
 
 # ---- time as a covariate inside trend_formula ----------------------
 
-test_that("trend_covariate_names() drops the grouping columns", {
-  # `time` and `series` are added by the caller and grouped on before
-  # the summarise, and dplyr omits grouping columns from `across()`.
-  # Naming them in the selection fails with "Element `time` doesn't
-  # exist", which is what broke every trend_formula referring to time.
-  expect_identical(mvgam:::trend_covariate_names(c("time", "x")), "x")
-  expect_identical(mvgam:::trend_covariate_names(c("series", "x")), "x")
-  expect_identical(mvgam:::trend_covariate_names(c("time", "series")),
-                   character(0))
-  expect_identical(mvgam:::trend_covariate_names(c("x", "z")), c("x", "z"))
-  expect_identical(mvgam:::trend_covariate_names(character(0)), character(0))
-  expect_error(mvgam:::trend_covariate_names(1:3), "character")
-  expect_error(mvgam:::trend_covariate_names(c("x", NA)), "missing")
+test_that("trend_cell_frame() keeps the times and matrix covariates", {
+  # Prediction evaluates `s(time)` at the data's own times. The design
+  # takes the same values and not the index of each occasion.
+  d <- data.frame(time = rep(c(2001, 2004.5, 2010), 2L),
+                  series = gl(2L, 3L, labels = c("a", "b")))
+  d$lags <- matrix(1:12, nrow = 6L)
+  cells <- function(time_var = "time") {
+    mvgam:::trend_cell_frame(
+      d, covariates = c("time", "lags"), time_vals = rep(1:3, 2L),
+      series_vals = d$series, time_axis = c(2001, 2004.5, 2010),
+      time_var = time_var, has_by_lv = FALSE, n_lv_for_grain = NULL
+    )
+  }
+  expect_equal(cells()$time, rep(c(2001, 2004.5, 2010), each = 2L))
+  expect_equal(unname(cells()$lags), d$lags[c(1L, 4L, 2L, 5L, 3L, 6L), ])
+  # With another time axis, a `time` covariate keeps its own values
+  d$time <- d$time * 10
+  expect_equal(cells("week")$time, rep(c(20010, 20045, 20100), each = 2L))
+})
+
+test_that("a series is observed where any of its responses is", {
+  # `forecast()` starts after the last of these times
+  frame <- data.frame(y1 = c(1, 2, 3, NA), y2 = c(1, 2, NA, NA))
+  seen <- mvgam:::axis_observed_times(
+    frame, rep("a", 4L), "a", c(5, 6, 9, 11),
+    response_vars = c(y1 = "y1", y2 = "y2")
+  )
+  expect_equal(seen, list(c(5, 6, 9)))
 })
 
 test_that("mvgam_codegen_options() refuses malformed settings", {

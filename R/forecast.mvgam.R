@@ -565,9 +565,8 @@ build_training_arms <- function(object, series_levels, resp = NULL,
   })
   names(observations) <- series_levels
   # The occasions as the user supplied them, continuous ones included.
-  # A closure-unit family has one row per visit. Its `expected` and
-  # `response` hindcasts take one column per row, which `row_times`
-  # labels. `times` holds each occasion once, for every other surface.
+  # An occasion may hold several rows, such as repeat visits.
+  # `row_times` has one entry per row. `times` holds each occasion once.
   row_times <- lapply(series_rows, function(rows) d[[time_var]][rows])
   times <- lapply(row_times, function(t) sort(unique(t)))
 
@@ -587,11 +586,9 @@ build_training_arms <- function(object, series_levels, resp = NULL,
 
 #' The time of each column of a hindcast or forecast matrix
 #'
-#' A closure-unit family's `expected` and `response` predictions take
-#' one column per visit row, as does the `link` of a multi-season fit.
-#' Every other type takes one column per occasion. `plot()`,
-#' `summary()` and `score()` pair each column with its time by
-#' position.
+#' `hindcast_per_row()` says which types take one column per row. Every
+#' other type takes one column per occasion. `plot()`, `summary()` and
+#' `score()` pair each column with its time by position.
 #'
 #' @param object A fitted `mvgam` object
 #' @param type The prediction type
@@ -608,12 +605,13 @@ column_times <- function(object, type, resp, grid) {
 
 #' Does a hindcast take one column per row of the frame?
 #'
-#' A closure-unit family has one row per visit. Its detection-
-#' marginalised `expected` and `response` predictions vary by visit.
-#' `trend` belongs to the occasion. So does `link`, except in a
-#' multi-season fit, whose sites share an occasion and differ in their
-#' covariates. The response's own family decides: a multivariate fit's
-#' top-level family is a placeholder.
+#' Rows that share an occasion can differ in their observation
+#' covariates. Their `expected`, `response` and `link` predictions then
+#' differ. `trend` and `latent_state` belong to the occasion. The `link`
+#' of a single-season closure-unit family is its latent state's
+#' predictor, which the visits of an occasion share. The response's own
+#' family decides: a multivariate fit's top-level family is a
+#' placeholder.
 #'
 #' @param object A fitted `mvgam` object
 #' @param type The prediction type
@@ -623,9 +621,9 @@ column_times <- function(object, type, resp, grid) {
 hindcast_per_row <- function(object, type, resp) {
   checkmate::assert_string(type)
   family <- model_families(object, resp)
-  uses_closure_unit_layout(family) &&
-    (type %in% c("expected", "response") ||
-       (type == "link" && is_multi_season_family(family)))
+  type %in% c("expected", "response") ||
+    (type == "link" && (!uses_closure_unit_layout(family) ||
+                          is_multi_season_family(family)))
 }
 
 
@@ -751,8 +749,10 @@ resolve_forecast_grid <- function(object, newdata, training,
     fc_data <- fc_data[
       order(fc_data[[time_var]]), , drop = FALSE
     ]
-    # One row per occasion, which every series shares
-    return(list(data = fc_data, times = fc_times, row_times = fc_times,
+    row_times <- lapply(fc_times, function(t) {
+      fc_data[[time_var]][fc_data[[time_var]] %in% t]
+    })
+    return(list(data = fc_data, times = fc_times, row_times = row_times,
                 observations = fc_observations,
                 time_var = time_var))
   }
@@ -799,7 +799,7 @@ resolve_forecast_grid <- function(object, newdata, training,
                      fc_data[[time_var]])
   fc_data <- fc_data[row_order, , drop = FALSE]
   fc_series <- fc_series[row_order]
-  # A closure-unit frame holds several visit rows per occasion
+  # An occasion may hold several rows
   row_times <- lapply(stats::setNames(nm = series_levels), function(lv) {
     fc_data[[time_var]][fc_series == lv]
   })
@@ -912,7 +912,7 @@ build_hindcast_arms <- function(object, training, type, draw_idx,
     }))
   }
 
-  # One row per occasion unless the prediction varies by visit
+  # One row per occasion unless the prediction varies by row
   series_frame <- function(lv, arm_resp) {
     sub <- training$data[training$series_rows[[lv]], , drop = FALSE]
     if (hindcast_per_row(object, type, arm_resp)) {
@@ -968,7 +968,8 @@ hindcast_draws <- function(object, sub_data, type, draw_idx,
   checkmate::assert_data_frame(sub_data)
   checkmate::assert_integerish(draw_idx, lower = 1L, min.len = 1L)
   sample_family <- type == "response" && obs_uncertainty
-  if (hindcast_per_row(object, type, resp)) {
+  if (uses_closure_unit_layout(model_families(object, resp)) &&
+        hindcast_per_row(object, type, resp)) {
     full <- predictor_for_type(type, sample_family)(
       object, newdata = sub_data, draw_ids = draw_idx,
       process_error = process_error, incl_autocor = !process_error,
@@ -1195,8 +1196,8 @@ build_trendless_forecast_arms <- function(object, fc_grid, type,
 #'   the frame, all in the rows of the grid. It gives the draws to
 #'   return. `NULL` returns the draws of `type`.
 #' @param per_row Whether each row of the grid keeps its own column.
-#'   Otherwise each occasion takes its first row. The default follows
-#'   `type`. A caller whose `effect_of` gives one value per occasion
+#'   Otherwise each occasion takes the mean of its rows. The default
+#'   follows `type`. A caller whose `effect_of` gives one value per occasion
 #'   passes `FALSE`.
 #' @return Named list of draws matrices, one per reported series
 #' @noRd
@@ -1852,10 +1853,10 @@ pw_cap_link_family <- function(families) {
 #' @param obs_struct Observation structure of the forecast grid
 #' @param ndraws_use Number of draws
 #' @param series_levels The series to report
-#' @param per_row Whether each visit row of a closure unit keeps its
-#'   own column. Otherwise each occasion takes the mean of its rows. An
-#'   occasion of one row, or of visits sharing one value, keeps that
-#'   value. The sites of a multi-season occasion are averaged.
+#' @param per_row Whether each row keeps its own column. Otherwise each
+#'   occasion takes the mean of its rows. An occasion of one row, or of
+#'   visits sharing one value, keeps that value. The sites of a
+#'   multi-season occasion are averaged.
 #' @return Named list of `[ndraws_use, h_s]` matrices, one column per
 #'   forecast time of each series, or per row with `per_row`
 #' @noRd
@@ -1874,8 +1875,9 @@ slice_per_series <- function(mat, fc_grid, obs_struct,
     rows <- which(
       obs_struct$series_int == match(lv, obs_struct$series_levels)
     )
-    if (per_row) return(mat[, rows, drop = FALSE])
     occasion <- match(raw_times[rows], as.numeric(ts))
+    # The rows of a wide frame can precede a later series' horizon
+    if (per_row) return(mat[, rows[!is.na(occasion)], drop = FALSE])
     absent <- setdiff(seq_along(ts), occasion)
     if (length(absent)) {
       stop_mvgam_fault(

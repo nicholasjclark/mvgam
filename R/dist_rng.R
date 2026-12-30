@@ -1,7 +1,8 @@
 # Random-number generators for the 'discrete_weibull' and 'beta_nb'
 # observation families, called by posterior_predict() for those
 # families. brms does not export the equivalent generators. The
-# COM-Poisson kernels are in R/dist_com_poisson.R.
+# COM-Poisson kernels are in R/dist_com_poisson.R. The skew-normal
+# distribution function is here too.
 
 
 #' Whether each value is a count a discrete distribution can take
@@ -101,4 +102,50 @@ pbeta_nb_mvgam <- function(q, mu, shape, mtail, lower.tail = TRUE,
     acc <- log1mexp(-acc)
   }
   if (log.p) acc else exp(acc)
+}
+
+
+#' Skew-normal distribution function
+#'
+#' Under the brms parameterisation, `mu` the mean and `sigma` the
+#' standard deviation. For a standardised `z <= 0` and `alpha >= 0` it
+#' is `(1 / pi)` times the integral of `exp(-z^2 / (2 sin(phi)^2))` over
+#' `phi` from 0 to `atan(1 / alpha)`, from Owen's T function. The
+#' integrand has one sign, which leaves no cancellation in the tail. A
+#' negative `alpha` takes `2 pnorm(z)` less the value at `-alpha`. The
+#' upper tail at `z > 0` is the lower tail at `-z` under `-alpha`.
+#'
+#' The integrand rises over a range of `log(phi)` about one unit wide,
+#' for any `z`. The rule runs over `log(phi)`, from the point where the
+#' integrand is `exp(-40)` of its largest value.
+#'
+#' @param q Quantiles
+#' @param mu,sigma,alpha Mean, standard deviation and skewness
+#' @param lower.tail,log.p As in [stats::pnorm()]
+#' @return Probabilities, as long as the longest argument
+#' @noRd
+pskew_normal_mvgam <- function(q, mu, sigma, alpha, lower.tail = TRUE,
+                               log.p = FALSE) {
+  a <- recycle_args(q = q, mu = mu, sigma = sigma, alpha = alpha)
+  delta <- a$alpha / sqrt(1 + a$alpha^2)
+  omega <- a$sigma / sqrt(1 - 2 / pi * delta^2)
+  z <- (a$q - a$mu) / omega + delta * sqrt(2 / pi)
+  # The tail on the side of `z` away from the centre
+  is_lower <- z <= 0
+  skew <- ifelse(is_lower, a$alpha, -a$alpha)
+  z <- pmax(abs(z), 1e-12)
+  # `1 + alpha^2` is `1 / sin(phi)^2` at the upper limit
+  to <- log(asin(1 / sqrt(1 + skew^2)))
+  from <- log(asin(1 / sqrt(1 + skew^2 + 80 / z^2)))
+  half <- (to - from) / 2
+  nodes <- gauss_legendre(64L)
+  tail <- 0
+  for (k in seq_along(nodes$x)) {
+    phi <- exp(from + half * (1 + nodes$x[k]))
+    tail <- tail + nodes$w[k] * phi * exp(-z^2 / (2 * sin(phi)^2))
+  }
+  tail <- tail * half / pi
+  tail <- ifelse(skew < 0, 2 * stats::pnorm(-z) - tail, tail)
+  p <- ifelse(is_lower == lower.tail, tail, 1 - tail)
+  if (log.p) log(p) else p
 }

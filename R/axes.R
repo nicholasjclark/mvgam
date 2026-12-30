@@ -455,13 +455,14 @@ axis_observed_times <- function(data, series_vals, series_axis, times,
   }
 
   # A series padded with `NA` responses has rows to the end of the
-  # grid and observations to its own end.
+  # grid and observations to its own end. A row holding any one of
+  # several responses is an observation of its series.
   labels <- as.character(series_vals)
-  observed <- rep(TRUE, length(labels))
-  for (resp in response_vars) {
-    if (!is.null(data[[resp]])) {
-      observed <- observed & !is.na(data[[resp]])
-    }
+  held <- intersect(response_vars, names(data))
+  observed <- if (length(held)) {
+    Reduce(`|`, lapply(held, function(resp) !is.na(data[[resp]])))
+  } else {
+    rep(TRUE, length(labels))
   }
   lapply(as.character(series_axis), function(lv) {
     seen <- as.numeric(times[labels == lv & observed])

@@ -22,6 +22,10 @@
 * A `constant()` prior holds a trend parameter at its value, as in brms. `prior(constant(1), class = sigma_trend)` fixes the latent scales of a multivariate probit
 * Fixes to `constant()` priors and `mo()` terms, mainly in `trend_formula`
 * The ordered beta family of brms 2.24.0 (`"ordbeta"`) is supported
+* A `time` covariate in `trend_formula`, as in `s(time)`, is fitted on the values of `time`. Models whose times are not 1, 2, 3, ... were fitted on the order of the times and should be refitted (thanks to @npatt01 #122)
+* `trend_formula` takes matrix covariates, for distributed lag effects (thanks to @matt-w-rees #32)
+* `hindcast()` and `forecast()` keep one prediction for each row when a series has several rows at one time
+* `log_lik()` and `loo()` support ten more brms families, such as `skew_normal()` and `frechet()` (thanks to @noamross #124)
 * mvgam no longer warns about a model's design: terms shared by the observation and trend formulas, a simplex `jsdgam()` formula without a species term, a phylogeny that is not ultrametric or an intercept-only `nmix("poisson_poisson")`
 * `dpar` returns a distributional parameter, such as `sigma` in `bf(y ~ x, sigma ~ z)`, from `posterior_epred()`, `fitted()` and `conditional_effects()`. The marginaleffects functions take it too
 * A `beta_nb()` response with a lower `trunc()` bound alone, or with right censoring, made `log_lik()`, `loo()` and `residuals()` loop forever. They now return (thanks to @chenyangsu #129)

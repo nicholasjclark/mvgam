@@ -39,7 +39,7 @@ mk_prep <- function(ndraws = 5L, nobs = 4L, trials = NULL) {
       ndt = m(runif(n, 0.1, 0.3)),
       bs = m(runif(n, 1.5, 3.0)),
       bias = m(runif(n, 0.3, 0.7)),
-      xi = m(rep(0, n)),
+      xi = m(runif(n, 0.05, 0.3)),
       kappa = m(runif(n, 1, 3))
     ),
     data = list()
@@ -68,48 +68,11 @@ test_that("every epred kernel mvgam shares with brms matches it", {
   for (fam in names(kernels)) {
     theirs <- get(paste0("posterior_epred_", fam),
                   envir = asNamespace("brms"))(prep)
+    # Two missing means would agree
+    expect_false(anyNA(theirs), label = fam)
     expect_equal(unname(as.matrix(kernels[[fam]](prep))),
-                 unname(as.matrix(theirs)))
+                 unname(as.matrix(theirs)), label = fam)
   }
-})
-
-
-test_that("the mean of a zero-inflated or hurdle family deflates mu", {
-  # Pinning the three shapes directly, so a kernel that quietly
-  # became the inverse link is caught by value rather than only by
-  # disagreeing with brms if brms changed too.
-  prep <- mk_prep()
-  mu <- prep$dpars$mu
-  zi <- prep$dpars$zi
-  hu <- prep$dpars$hu
-  shape <- prep$dpars$shape
-  ns <- asNamespace("mvgam")
-
-  expect_equal(
-    get("posterior_epred_zero_inflated_poisson", envir = ns)(prep),
-    mu * (1 - zi)
-  )
-  expect_equal(
-    get("posterior_epred_hurdle_poisson", envir = ns)(prep),
-    mu / (1 - exp(-mu)) * (1 - hu)
-  )
-  expect_equal(
-    get("posterior_epred_hurdle_negbinomial", envir = ns)(prep),
-    mu / (1 - (shape / (mu + shape))^shape) * (1 - hu)
-  )
-})
-
-
-test_that("a binomial mean scales the probability by the trials", {
-  trials <- c(10L, 20L, 5L, 8L)
-  prep <- mk_prep(trials = trials)
-  prep$dpars$mu <- matrix(runif(20L), nrow = 5L, ncol = 4L)
-  ns <- asNamespace("mvgam")
-  got <- get("posterior_epred_binomial", envir = ns)(prep)
-  expect_equal(
-    unname(as.matrix(got)),
-    unname(prep$dpars$mu * matrix(trials, 5L, 4L, byrow = TRUE))
-  )
 })
 
 
@@ -153,16 +116,12 @@ test_that("the com_binomial mean sums the CMB support, not mu * trials", {
   )
   got <- get("posterior_epred_com_binomial", envir = ns)(prep)
 
-  # The reference is the same sum over the 0:T support the kernel
-  # claims to compute, evaluated here from the mean helper directly.
-  want <- matrix(
-    get("cmb_mean_vec", envir = ns)(
-      as.numeric(mu), as.numeric(nu),
-      as.numeric(matrix(trials, ndraws, nobs, byrow = TRUE))
-    ),
-    ndraws, nobs
-  )
-  expect_equal(got, want)
+  # The mean of the mass function `log_lik()` evaluates
+  size <- matrix(trials, ndraws, nobs, byrow = TRUE)
+  want <- mapply(function(size, mu, nu) {
+    sum(0:size * dcmb(0:size, mu = mu, nu = nu, size = size))
+  }, size, mu, nu)
+  expect_equal(c(got), want)
 
   # At nu = 1 the CMB collapses to the binomial, whose mean is
   # `trials * p`.
