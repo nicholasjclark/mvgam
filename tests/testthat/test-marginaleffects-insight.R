@@ -85,6 +85,14 @@ test_that("special terms and memberships file their columns", {
                   c("sdx", "s", "w1", "w2"))
 })
 
+test_that("a grid's factor of an integer covariate becomes numeric again", {
+  # marginaleffects makes a factor of an integer `mo()` covariate
+  grid <- data.frame(m = factor(c(2, 4)), g = factor(c("a", "b")))
+  out <- restore_numeric_columns(grid, data.frame(m = 1:4, g = gl(2L, 2L)))
+  expect_identical(out$m, c(2, 4))
+  expect_identical(out$g, grid$g)
+})
+
 test_that("non-linear sub-formulas give terms and a grouping", {
   # The top-level right-hand side of a non-linear formula names the
   # parameters `a` and `b`. Their sub-formulas hold the covariates.

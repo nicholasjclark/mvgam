@@ -247,11 +247,11 @@ update_stan_header <- function(lines) {
 
 #' Gather the prior accumulations in transformed parameters
 #'
-#' Moves every top-level `lprior +=` statement to the line after
+#' Moves the top-level `lprior +=` statements to the line after
 #' `real lprior = 0;`. brms writes these statements at the end of the
-#' block. Each takes a parameter, data or a quantity declared with its
-#' value in the block's declarations. None uses a quantity the block
-#' assigns later.
+#' block. A statement using a quantity the block declares or assigns
+#' after that line keeps its place. The prior on `b[2]` is one when a
+#' `constant()` prior fixes `b[1]`. brms then assigns `b` by element.
 #'
 #' @param lines Character vector of Stan code lines
 #'
@@ -268,6 +268,16 @@ reorganize_lprior_statements <- function(lines) {
   init <- which(st$top & grepl("^real\\s+lprior\\s*=\\s*0\\s*;", st$head))
   moving <- st$top & grepl("^lprior\\s*\\+=", st$head)
   if (length(init) == 0L || !any(moving)) return(lines)
+
+  text <- function(i) paste(lines[st$start[i]:st$end[i]], collapse = "\n")
+  later <- paste(vapply(which(!moving & st$start > st$end[init[1L]]), text,
+                        character(1L)), collapse = "\n")
+  later <- c(names(stancode_declarations(later)),
+             extract_computed_variables(later))
+  moving[moving] <- vapply(which(moving), function(i) {
+    !any(extract_stan_identifiers(text(i)) %in% later)
+  }, logical(1L))
+  if (!any(moving)) return(lines)
 
   relocate_lines(lines, statement_lines(st[moving, ]), st$end[init[1L]] + 1L)
 }

@@ -503,7 +503,25 @@ unit_rows <- function(prep) {
 }
 
 
-#' The variables the `mo()` terms of a model take
+#' The degree of a `mo()` call
+#'
+#' `mo(x)` has degree 0, a step at each level. Degrees 1 and 2 are
+#' monotonic splines, which brms offers from the version whose `mo()`
+#' takes `degree`.
+#'
+#' @param call The call as text
+#' @return Integer degree
+#' @noRd
+mo_degree <- function(call) {
+  term <- eval(str2lang(call), list(mo = brms::mo), globalenv())
+  as.integer(term$degree %||% 0L)
+}
+
+
+#' The variables the stepped `mo()` terms of a model take
+#'
+#' A monotonic spline is left out. brms holds it constant beyond its
+#' boundary knots, which may lie outside the fitted values.
 #'
 #' @param formula The model's `brmsformula`
 #' @return Character vector of variable names, possibly empty
@@ -514,6 +532,7 @@ mo_variables <- function(formula) {
     if (!inherits(sp, "formula")) return(NULL)
     find_calls(rlang::f_rhs(sp), "mo")
   }))
+  calls <- Filter(function(cl) mo_degree(cl) == 0L, calls)
   unique(unlist(lapply(calls, function(cl) all.vars(str2lang(cl)[[2L]]))))
 }
 

@@ -251,6 +251,7 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
     type = "message",
     silent = mvgam_quiet()
   ))
+  check_smooth_settings(mock_setup$basis)
 
   # Add version metadata to prevent restructure() from calling update()
   # standata() and prepare_predictions() call restructure() which checks version
@@ -301,6 +302,55 @@ setup_brms_lightweight <- function(formula, data, family = gaussian(),
     prior = extract_prior_from_setup(mock_setup, codegen),
     brmsfit = mock_setup
   )
+}
+
+
+#' Check for smooth settings a fit would leave out
+#'
+#' brms builds a smooth from its basis and penalty alone. The shape
+#' constraint of a 'scam' basis, or of mgcv's `sc` basis, would be left
+#' out of the fit. 'scam' marks the constrained coefficients in
+#' `p.ident`. mgcv holds the constraints in `Ain`. A `t2()` smooth
+#' keeps them in its margins. brms 2.23.0 and earlier do not check.
+#' Such a smooth is refused.
+#'
+#' brms estimates the SD of every penalised basis under a prior of its
+#' own. A smoothing parameter fixed by `sp` or shared by `id` has no
+#' effect. The smooth fitted without it is valid. Either argument gives
+#' a warning.
+#'
+#' @param basis The `basis` of a `brmsfit`, or one part of it: a
+#'   response, a distributional parameter or a non-linear parameter
+#' @return `TRUE`, invisibly, or an error
+#' @noRd
+check_smooth_settings <- function(basis) {
+  constrained <- function(sm) {
+    !is.null(sm[["p.ident"]]) || !is.null(sm[["Ain"]]) ||
+      any(vapply(sm[["margin"]], constrained, logical(1L)))
+  }
+  for (term in names(basis[["sm"]])) {
+    if (any(vapply(basis$sm[[term]]$sm, constrained, logical(1L)))) {
+      stop(insight::format_error(c(
+        paste0("Smooth term '", term, "' has shape constraints, which are ",
+               "not supported."),
+        i = paste0("Use 'mo()' for a monotonic effect of an integer or an ",
+                   "ordered factor.")
+      )), call. = FALSE)
+    }
+    unused <- intersect(c("sp", "id"), names(as.list(str2lang(term))))
+    if (length(unused)) {
+      warning(insight::format_warning(c(
+        paste0("Smooth term '", term, "' ignores ",
+               paste0("'", unused, "'", collapse = " and "), "."),
+        x = "Each smooth's SD is estimated under its own prior.",
+        i = "Control the smoothness with a prior on class 'sds'."
+      )), call. = FALSE)
+    }
+  }
+  for (part in c("resps", "dpars", "nlpars")) {
+    lapply(basis[[part]], check_smooth_settings)
+  }
+  invisible(TRUE)
 }
 
 

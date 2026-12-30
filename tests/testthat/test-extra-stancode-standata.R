@@ -1450,6 +1450,69 @@ test_that("stancode integrates custom priors correctly", {
                  "inv_gamma(3, 1.07)")
 })
 
+test_that("a smooth with shape constraints is refused in either formula", {
+  # The basis marks its coefficients in `p.ident`, as those of 'scam' do
+  registerS3method(
+    "smooth.construct", "shape.smooth.spec",
+    function(object, data, knots) {
+      class(object) <- "ps.smooth.spec"
+      out <- mgcv::smooth.construct(object, data, knots)
+      out$p.ident <- rep(TRUE, ncol(out$X))
+      out
+    },
+    envir = asNamespace("mgcv")
+  )
+  dat <- data.frame(time = 1:30, series = factor("a"), x = runif(30),
+                    z = runif(30), y = rnorm(30))
+  code <- function(formula, trend_formula = ~ AR()) {
+    stancode(mvgam_formula(formula, trend_formula), data = dat,
+             family = gaussian())
+  }
+  refused <- "shape\\s+constraints"
+  expect_error(code(y ~ s(x, bs = "shape")), refused)
+  expect_error(code(y ~ t2(x, z, k = 5, bs = c("cr", "shape"))), refused)
+  expect_error(code(brms::bf(y ~ 1, sigma ~ s(x, bs = "shape"))), refused)
+  expect_error(code(y ~ 1, ~ s(x, bs = "shape") + AR()), refused)
+  expect_warning(code(y ~ 1, ~ s(x, k = 5, sp = 10) + AR()), "ignores 'sp'")
+})
+
+
+test_that("each trend quantity is assigned before the trend uses it", {
+  dat <- data.frame(time = 1:40, series = factor("a"), g = gl(4L, 10L),
+                    x = rnorm(40), w = rnorm(40), m = rep(1:4, 10L),
+                    k = rep(1:4, each = 10L), y = rnorm(40))
+  # Line of the first match of each pattern, in the order given
+  places <- function(patterns, trend_formula, formula = y ~ 1, prior = NULL) {
+    code <- stancode(mvgam_formula(formula, trend_formula), data = dat,
+                     family = gaussian(), prior = prior)
+    lines <- strsplit(as.character(code), "\n", fixed = TRUE)[[1L]]
+    vapply(patterns, function(p) grep(p, lines, fixed = TRUE)[1L], 1L)
+  }
+  in_order <- function(at) {
+    expect_false(anyNA(at))
+    expect_false(is.unsorted(at, strictly = TRUE))
+  }
+  # Terms sharing an `id` share one simplex, copied to the second term
+  in_order(places(c("simo_2_trend = simo_1_trend", "mo(simo_1_trend"),
+                  ~ mo(m, id = "a") + mo(k, id = "a") + AR()))
+  in_order(places(
+    c("[M_1_trend] sd_1_trend;", "sd_1_trend = rep_vector(0.3",
+      "r_1_1_trend = "),
+    ~ (1 | g) + AR(),
+    prior = brms::prior(constant(0.3), class = sd_trend)
+  ))
+  # One coefficient is fixed. The other's prior follows its assignment.
+  one_fixed <- function(class) {
+    brms::set_prior("constant(0.5)", class = class, coef = "x") +
+      brms::set_prior("normal(0, 0.6)", class = class, coef = "w")
+  }
+  in_order(places(c("b_trend[2] = ", "normal_lpdf(b_trend[2]"),
+                  ~ x + w + AR(), prior = one_fixed("b_trend")))
+  in_order(places(c("b[2] = ", "normal_lpdf(b[2]"), ~ AR(),
+                  formula = y ~ x + w, prior = one_fixed("b")))
+})
+
+
 test_that("stancode validates input parameters", {
   data <- setup_stan_test_data()$univariate
 

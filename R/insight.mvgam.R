@@ -431,6 +431,33 @@ find_predictors.mvgam <- function(x, effects = "fixed",
 }
 
 
+# marginaleffects treats the covariate of a `mo(x)` term as
+# categorical. A monotonic spline is defined between the observed
+# values. Its term is listed as the bare covariate, which takes the
+# grid of its own class. insight splits a formula at its `~`. The
+# trend's terms come from mvgam's own parse.
+#' @importFrom insight find_terms
+#' @export
+find_terms.mvgam <- function(x, flatten = FALSE, ...) {
+  bare <- function(term) {
+    if (!grepl("\\bmo\\(", term)) return(term)
+    expr <- str2lang(term)
+    splines <- Filter(function(cl) mo_degree(cl) > 0L, find_calls(expr, "mo"))
+    if (length(splines) == 0L) return(term)
+    covariates <- vapply(splines, function(cl) {
+      deparse1(str2lang(cl)[[2L]])
+    }, character(1L))
+    deparse1(replace_calls(expr, stats::setNames(covariates, splines)))
+  }
+  terms <- NextMethod(flatten = FALSE)
+  terms$trend <- mvgam_side_terms(x$trend_formula)$labels
+  terms <- rapply(terms[lengths(terms) > 0L], function(labels) {
+    vapply(labels, bare, character(1L), USE.NAMES = FALSE)
+  }, classes = "character", how = "replace")
+  if (flatten) unique(unlist(terms, use.names = FALSE)) else terms
+}
+
+
 #' @importFrom insight find_random
 #' @export
 find_random.mvgam <- function(x, split_nested = FALSE, flatten = FALSE,

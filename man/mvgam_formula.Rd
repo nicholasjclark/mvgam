@@ -69,6 +69,12 @@ the response was observed.
 \item \code{cs()}, which shifts an ordinal response's thresholds
 \item the brms autocorrelation terms
 }
+
+Both formulas refuse a smooth with shape constraints, such as
+\code{s(x, bs = "mpi")} from \pkg{scam} or
+\code{s(x, bs = "sc", xt = "m+")} from \pkg{mgcv}. brms fits the basis
+without its constraint. \code{mo()} gives a monotonic effect of an integer
+or an ordered factor in either formula.
 }
 \section{Multivariate models}{
 

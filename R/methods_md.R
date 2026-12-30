@@ -1048,6 +1048,15 @@ term_glossary <- function(obj) {
   for (s in classes$mo) {
     v <- escape_math_text(s$var)
     sym <- term_symbols("mo", s, obj)
+    if (s$degree > 0L) {
+      defs <- c(defs, gloss(
+        paste0(sym[["m"]], "(", v, ")"), "monotonic ",
+        c("linear", "quadratic")[s$degree], " spline of $", v,
+        "$ with $D_{", v, "}$ knots, built from a Dirichlet simplex $",
+        sym[["zeta"]], "$ and basis functions $I_j$ that rise from 0 to 1"
+      ))
+      next
+    }
     defs <- c(defs, gloss(
       paste0(sym[["m"]], "(", v, ")"), "monotonic step transform of ",
       "ordinal $", v, "$, built from a Dirichlet simplex $", sym[["zeta"]],
@@ -2325,8 +2334,8 @@ predictor_sp_specs <- function(obj, lp) {
 #'   `kind` (`"mo"`, `"me"`,
 #'   `"mi"` or `"sp"` for several parts), its subscript `key`, its
 #'   symbol `beta`, the LaTeX `value` it multiplies and its parts: `mo`
-#'   (each with the transform's subscript `sub`, ordinal `var` and
-#'   `simo` prior label), `me` (each `me_call_spec()`) and `mi` (the
+#'   (each with the transform's subscript `sub`, variable `var`, `simo`
+#'   prior label and spline `degree`, 0 for steps), `me` (each `me_call_spec()`) and `mi` (the
 #'   imputed variables)
 #' @noRd
 sp_coef_spec <- function(obj, special, j) {
@@ -2370,7 +2379,8 @@ sp_coef_spec <- function(obj, special, j) {
       paste0(key, ",", escape_math_text(mo_vars[[k]]))
     }
     list(sub = sub, var = mo_vars[[k]],
-         simo = if (is.na(id)) paste0(coef, k) else id)
+         simo = if (is.na(id)) paste0(coef, k) else id,
+         degree = mo_degree(calls_mo[[k]]))
   })
   values <- c(
     vapply(mo, function(t) {
@@ -3197,7 +3207,8 @@ category_specific_rhs <- function(obj) {
 #'
 #' A smooth is a sum of basis functions. A Gaussian process takes its
 #' kernel. A monotonic term is a cumulative step transform from a
-#' Dirichlet simplex (Burkner and Charpentier 2020). A measurement-error
+#' Dirichlet simplex (Burkner and Charpentier 2020), or a sum of
+#' increasing spline functions weighted by one. A measurement-error
 #' term observes a latent covariate with known SD. The latent covariate
 #' has a population mean and SD. A group's intercepts and varying slopes
 #' are jointly normal. The Priors section states each hyperparameter's
@@ -3237,6 +3248,16 @@ term_definition_rows <- function(obj) {
   mo <- lapply(classes$mo, function(s) {
     v <- escape_math_text(s$var)
     sym <- term_symbols("mo", s, obj)
+    if (s$degree > 0L) {
+      # A linear spline has one basis function per knot interval, a
+      # quadratic one per knot
+      last <- paste0("D_{", v, "}", if (s$degree == 1L) " - 1")
+      return(row(
+        paste0(sym[["m"]], "(", v, ")"), "=",
+        paste0("(D_{", v, "} - 1) \\sum_{j=1}^{", last, "} ",
+               sym[["zeta_j"]], " I_j(", v, ")")
+      ))
+    }
     row(paste0(sym[["m"]], "(", v, ")"), "=",
         paste0("(D_{", v, "} - 1) \\sum_{j=1}^{", v, "} ", sym[["zeta_j"]]))
   })

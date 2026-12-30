@@ -395,6 +395,14 @@ test_that("a monotonic term reads each level as brms codes it", {
                     sdata, "", 1L, 2L)),
     matrix(2 * (0.25 + 0.75), 1L, 2L)
   )
+  # A monotonic spline's `Xmo` holds a basis function per element of the
+  # simplex. The first row is partway up, the second at the top.
+  sdata$Xmo_1 <- rbind(c(1, 0.5), c(1, 1))
+  expect_equal(
+    unname(mo_value(as_plain_matrix(posterior::as_draws_matrix(draws)),
+                    sdata, "", 1L, 2L)),
+    matrix(2 * c(0.25 + 0.75 * 0.5, 1), 1L, 2L)
+  )
 })
 
 

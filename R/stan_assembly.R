@@ -6339,12 +6339,18 @@ mu_is_zero <- function(mu_code, mu_name) {
     identical(which(zero_start), which(assigned))
 }
 
+#' The Stan types a trend program declares, as a pattern
+#' @noRd
+stan_type_rx <- "(?:real|int|vector|matrix|array|simplex)"
+
 #' Does a supporting declaration compute a value?
 #'
 #' A declaration without a value belongs to the data or parameters
-#' block. A constant, such as `rep_vector(0.0, N)` or `1.5`, needs no
-#' place in the order of dependence. Every other assignment is a
-#' computation that `mu_trend` waits for.
+#' block. A variable declared as a constant, such as
+#' `rep_vector(0.0, N)` or `1.5`, needs no place in the order of
+#' dependence. Every other assignment is a computation that `mu_trend`
+#' waits for. A `constant()` prior is one: `sd_1 = rep_vector(1, M_1);`
+#' follows the declaration of `sd_1`.
 #'
 #' @param declaration One Stan declaration
 #' @return Logical scalar
@@ -6353,6 +6359,9 @@ should_include_in_transformed_parameters <- function(declaration) {
   checkmate::assert_string(declaration, min.chars = 1L)
   if (!grepl("=", declaration)) {
     return(FALSE)
+  }
+  if (!grepl(paste0("^\\s*", stan_type_rx, "\\b"), declaration, perl = TRUE)) {
+    return(TRUE)
   }
   constants <- c("=\\s*rep_(vector|matrix)\\s*\\(\\s*[0-9]",
                  "=\\s*[0-9]+\\.?[0-9]*\\s*;\\s*$")
@@ -6418,8 +6427,8 @@ find_variable_declarations <- function(stancode, referenced_vars,
     }
     searched <<- c(searched, var)
     pattern <- paste0(
-      "^\\s*((real|int|vector|matrix|array).*?\\b", var, "\\b.*?[;=]|",
-      var, "\\s*=\\s*[^;]+;)"
+      "^\\s*(", stan_type_rx, ".*?\\b", var, "\\b.*?[;=]|",
+      var, "(\\[[^\\]]*\\])*\\s*=\\s*[^;]+;)"
     )
     matches <- grep(pattern, lines, value = TRUE, perl = TRUE)
     if (length(matches) == 0L) {
@@ -6489,19 +6498,19 @@ reconstruct_mu_trend_with_renamed_vars <- function(mu_construction,
   for (decl in supporting) {
     include <- should_include_in_transformed_parameters(decl)
     if (!include && !grepl("=", decl) &&
-        grepl("^\\s*(vector|matrix|real|int|array)", decl)) {
+        grepl(paste0("^\\s*", stan_type_rx), decl, perl = TRUE)) {
       declared <- regmatches(
         decl, regexec("([a-zA-Z_][a-zA-Z0-9_]*)\\s*;", decl)
       )[[1L]]
       include <- length(declared) > 1L && any(grepl(
-        paste0("^\\s*", declared[2L], "\\s*="), supporting
+        paste0("^\\s*", declared[2L], "(\\[[^]]*\\])*\\s*="), supporting
       ))
     }
     if (!include) {
       next
     }
     assigned <- regmatches(decl, regexec(paste0(
-      "\\b(?:vector|matrix|real|int|array)\\s*(?:\\[[^\\]]*\\])*\\s+",
+      "\\b", stan_type_rx, "\\s*(?:\\[[^\\]]*\\])*\\s+",
       "([a-zA-Z_][a-zA-Z0-9_]*)\\s*="
     ), decl, perl = TRUE))[[1L]]
     if (length(assigned) > 1L) {
@@ -6841,20 +6850,21 @@ stan_function_calls <- function(stan_code) {
 #' The variables a piece of Stan code assigns
 #'
 #' A declaration with a value, `vector[N] gp_pred_1 = ...`, assigns
-#' one. So does an assignment at the start of a line, `s_1_1 = ...`.
+#' one. So does an assignment at the start of a line, `s_1_1 = ...` or
+#' `b[1] = ...`.
 #'
 #' @param stan_code Stan code
 #' @return Character vector of names, reserved words excluded
 #' @noRd
 extract_computed_variables <- function(stan_code) {
   checkmate::assert_string(stan_code)
-  typed <- paste0("\\b(?:vector|matrix|real|int|array)\\s*",
+  typed <- paste0("\\b", stan_type_rx, "\\s*",
                   "(?:\\[[^\\]]*\\])*\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\s*=")
   declared <- regmatches(stan_code, gregexpr(typed, stan_code,
                                              perl = TRUE))[[1L]]
   declared <- sub(typed, "\\1", declared, perl = TRUE)
   lines <- strsplit(stan_code, "\n")[[1L]]
-  direct <- "^\\s*([a-zA-Z_][a-zA-Z0-9_]*)\\s*=.*$"
+  direct <- "^\\s*([a-zA-Z_][a-zA-Z0-9_]*)(?:\\[[^\\]]*\\])*\\s*=.*$"
   assigned <- sub(direct, "\\1", grep(direct, lines, value = TRUE,
                                        perl = TRUE), perl = TRUE)
   out <- c(declared, assigned)

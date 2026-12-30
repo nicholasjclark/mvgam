@@ -1250,7 +1250,9 @@ replace_calls <- function(expr, map) {
 #'
 #' `mo(x)` is `D * sum(simo[1:x])` at the ordered level `x` of a variable
 #' with `D + 1` levels. `Xmo` and `simo` number the monotonic variables
-#' of a predictor.
+#' of a predictor. `mo(x, degree = 2)` is a monotonic spline, whose `Xmo`
+#' is a matrix with one basis function per element of the simplex. Its
+#' value is `D * sum(simo * Xmo[n, ])`.
 #'
 #' @inheritParams fixed_design
 #' @param draws Plain `[ndraws x npar]` matrix of the posterior
@@ -1261,9 +1263,13 @@ mo_value <- function(draws, sdata, sfx, m, n_obs) {
   stem <- paste0(sfx, "_", m)
   D <- sdata_entry(sdata, paste0("Jmo", sfx))[[m]]
   simo <- draw_columns(draws, paste0("simo", stem, "[", seq_len(D), "]"))
-  x <- validate_monotonic_indices(
-    sdata_entry(sdata, paste0("Xmo", stem)), paste0("Xmo", stem), D, n_obs
-  )
+  Xmo <- sdata_entry(sdata, paste0("Xmo", stem))
+  if (is.matrix(Xmo)) {
+    checkmate::assert_matrix(Xmo, mode = "numeric", any.missing = FALSE,
+                             nrows = n_obs, ncols = D)
+    return(D * tcrossprod(simo, Xmo))
+  }
+  x <- validate_monotonic_indices(Xmo, paste0("Xmo", stem), D, n_obs)
   # The share of the full effect reached at each level, 0 at the first
   cumulative <- matrix(0, nrow(simo), D + 1L)
   for (k in seq_len(D)) {

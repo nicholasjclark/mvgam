@@ -114,6 +114,7 @@ get_predict.mvgam <- function(model,
                               dpar = NULL) {
   checkmate::assert_class(model, "mvgam")
   checkmate::assert_data_frame(newdata, min.rows = 1L)
+  newdata <- restore_numeric_columns(newdata, model$data)
   # conditional_effects() and species_effects() set the response, the
   # trend setting, the draws and the distributional parameter as an
   # attribute of their copy of the model. marginaleffects would warn on
@@ -326,6 +327,25 @@ dpar_prediction_type <- function(type, dpar) {
     paste0("'dpar' is not supported with type = '", type, "'."),
     i = "Use type = 'expected' or type = 'link'."
   )), call. = FALSE)
+}
+
+
+#' Give a grid's factor columns the numeric class of the fitted data
+#'
+#' marginaleffects takes a `mo()` covariate as categorical. It turns an
+#' integer covariate into a factor in the grid. brms requires integers.
+#'
+#' @param newdata The prediction frame
+#' @param data The fitted data
+#' @return `newdata`, with each such column numeric
+#' @noRd
+restore_numeric_columns <- function(newdata, data) {
+  for (v in intersect(names(newdata), names(data))) {
+    if (is.factor(newdata[[v]]) && is.numeric(data[[v]])) {
+      newdata[[v]] <- as.numeric(as.character(newdata[[v]]))
+    }
+  }
+  newdata
 }
 
 

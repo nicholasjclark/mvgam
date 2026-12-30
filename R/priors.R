@@ -1788,6 +1788,12 @@ validate_model_formulas <- function(formula, trend_formula) {
 #'   \item the brms autocorrelation terms
 #' }
 #'
+#' Both formulas refuse a smooth with shape constraints, such as
+#' `s(x, bs = "mpi")` from \pkg{scam} or
+#' `s(x, bs = "sc", xt = "m+")` from \pkg{mgcv}. brms fits the basis
+#' without its constraint. `mo()` gives a monotonic effect of an integer
+#' or an ordered factor in either formula.
+#'
 #' @section Multivariate models:
 #' A multivariate model, written with `mvbind()` or `bf() + bf()`, takes
 #' one trend constructor for all of its responses. Each response can
