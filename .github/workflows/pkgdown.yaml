@@ -94,6 +94,14 @@ jobs:
           mv docs/llms.txt docs/llms-full.txt
           cp pkgdown/llms.txt docs/llms.txt
 
+      # pkgdown marks each redirect page `noindex`. Google then drops the
+      # old address and may ignore the redirect. The refresh and the
+      # canonical link stay, which name the page replacing it.
+      - name: Let search engines follow the redirects
+        run: |
+          grep -rlZ --include='*.html' 'http-equiv="refresh"' docs |
+            xargs -0 -r sed -i '/<meta name="robots" content="noindex">/d'
+
       # Search Console reported pkgdown's sitemap.xml as unreadable. That
       # file opens with `<urlset xmlns = '...'>` and no XML declaration.
       # sitemap-pages.xml lists the same pages in the form the sitemap
