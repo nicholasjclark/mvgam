@@ -118,6 +118,11 @@ NULL
 #'   whose correlations are all small. Defaults to `FALSE`.
 #' @param supported_only Logical. `TRUE` leaves blank every pair whose
 #'   `prob_nonzero` is at most `prob_threshold`. Defaults to `FALSE`.
+#' @param series Names or positions of the series, or species, to
+#'   report. `NULL` (the default) takes them all. `plot()` draws one
+#'   series' correlation with each other series as an estimate and
+#'   interval. It draws the heatmap among several. `summary()` keeps the
+#'   pairs that include a chosen series.
 #' @param ... Unused. Anything passed here is refused.
 #' @rdname mvgam_residcor-class
 #' @method plot mvgam_residcor
@@ -128,6 +133,7 @@ plot.mvgam_residcor <- function(
   cluster = FALSE,
   rescale = FALSE,
   supported_only = FALSE,
+  series = NULL,
   ...
 ) {
   type <- match.arg(type)
@@ -137,13 +143,62 @@ plot.mvgam_residcor <- function(
   rlang::check_dots_empty()
   set_color_scheme_local()
 
+  if (!is.null(series)) {
+    assert_residcor_summarised(x)
+    series <- unique(resolve_series(series, x[["series_names"]]))
+  }
+  if (length(series) == 1L) {
+    return(residcor_intervals(x, type, series, supported_only))
+  }
   scale_name <- if (type == "correlation") {
     "Posterior\ncorrelation"
   } else {
     "Posterior\npartial\ncorrelation"
   }
-  residcor_heatmap(residcor_panel(x, type, cluster, supported_only),
+  residcor_heatmap(residcor_panel(x, type, cluster, supported_only, series),
                    scale_name, rescale)
+}
+
+
+#' One series' correlation with every other, with its interval
+#'
+#' @param x A summarised `mvgam_residcor`
+#' @param type `"correlation"` or `"precision"`
+#' @param series Position of the series
+#' @param supported_only Keep the pairs `sig_cor` keeps
+#' @return A `ggplot` object
+#' @noRd
+residcor_intervals <- function(x, type, series, supported_only) {
+  field <- if (type == "correlation") "cor" else "prec"
+  estimate <- residcor_estimate(x, field)
+  prob <- x[[if (field == "cor") "prob_nonzero" else "prec_prob_nonzero"]]
+  rows <- data.frame(
+    row = x[["series_names"]],
+    Estimate = estimate[, series],
+    Q_lower = x[[paste0(field, "_lower")]][, series],
+    Q_upper = x[[paste0(field, "_upper")]][, series],
+    sig = prob[, series] > x[["prob_threshold"]]
+  )[-series, , drop = FALSE]
+  if (supported_only) rows <- rows[rows$sig, , drop = FALSE]
+  effect_intervals(
+    rows, rows_lab = NULL,
+    x_lab = paste(if (field == "cor") "Correlation" else "Partial correlation",
+                  "with", x[["series_names"]][series])
+  )
+}
+
+
+#' The correlation or partial correlation estimates of an object
+#'
+#' @param x A summarised `mvgam_residcor`
+#' @param field `"cor"` or `"prec"`
+#' @return Numeric matrix, or an error when `field` was not computed
+#' @noRd
+residcor_estimate <- function(x, field) {
+  x[[field]] %||% stop(insight::format_error(c(
+    "The 'mvgam_residcor' object holds no partial correlations.",
+    i = "Pass 'partial = TRUE' to 'residual_cor()' to compute them."
+  )), call. = FALSE)
 }
 
 
@@ -157,19 +212,18 @@ plot.mvgam_residcor <- function(
 #' @param type `"correlation"` or `"precision"`
 #' @param cluster Reorder by `cluster_cormat()`
 #' @param supported_only Blank every pair that is not supported
+#' @param series Positions of the series to draw, or `NULL` for all
 #' @return Frame from `support_panel()`
 #' @noRd
 residcor_panel <- function(x, type = "correlation", cluster = FALSE,
-                           supported_only = FALSE) {
+                           supported_only = FALSE, series = NULL) {
   assert_residcor_summarised(x)
   field <- if (type == "correlation") "cor" else "prec"
-  estimate <- x[[field]] %||% stop(insight::format_error(c(
-    "The 'mvgam_residcor' object holds no partial correlations.",
-    i = "Pass 'partial = TRUE' to 'residual_cor()' to compute them."
-  )), call. = FALSE)
+  estimate <- residcor_estimate(x, field)
   prob <- x[[if (field == "cor") "prob_nonzero" else "prec_prob_nonzero"]]
   # The cluster order comes from every estimate, blanked or not
   idx <- if (cluster) cluster_cormat(estimate) else seq_len(nrow(estimate))
+  if (!is.null(series)) idx <- idx[idx %in% series]
   support_panel(estimate, prob, x[["prob_threshold"]], supported_only,
                 rows = idx, cols = idx, lower_only = TRUE)
 }

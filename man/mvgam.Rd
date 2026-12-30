@@ -61,7 +61,7 @@ frames, or a \code{mids} object from \pkg{mice}, is also accepted.
 \item{newdata}{Optional held-out \code{data.frame}, stored on the fit
 as \code{object$test_data}. Fitting draws no forecasts. \code{forecast()}
 called without \code{newdata} forecasts these times, carrying the fitted
-latent state forward. \code{plot(fit, type = "series")} overlays them.
+latent state forward. \code{plot(fit, type = "data")} overlays them.
 \code{posterior_predict()} on these data uses the covariate part alone.
 The section 'Which prediction function?' of \code{\link[=predict.mvgam]{predict.mvgam()}}
 compares the two.}

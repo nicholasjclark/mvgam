@@ -221,3 +221,22 @@ test_that("jsdgam accepts the formulas mvgam accepts", {
   expect_true(grepl("matrix[N_series_trend, N_lv_trend] Z", code,
                     fixed = TRUE))
 })
+
+test_that("n_lv = 0 fits the species without factors", {
+  dat <- build_jsdgam_toy()
+  build <- function(...) {
+    jsdgam(y ~ elev + (1 + elev | species), data = dat, species = species,
+           family = poisson(), run_model = FALSE, silent = 2, ...)
+  }
+  alone <- build(n_lv = 0L)
+  # The program is that of the observation model alone
+  plain <- mvgam(y ~ elev + (1 + elev | species),
+                 data = transform(dat, series = species),
+                 family = poisson(), run_model = FALSE, silent = 2)
+  expect_identical(alone$stancode, plain$stancode)
+  # The number of factors can change either way on a refit
+  factors <- update(alone, n_lv = 2L, run_model = FALSE)
+  expect_identical(factors$stancode, build(n_lv = 2L)$stancode)
+  expect_identical(update(factors, n_lv = 0L, run_model = FALSE)$stancode,
+                   alone$stancode)
+})

@@ -121,9 +121,10 @@ contemporaneous shocks. Its transition matrix spreads each shock
 across series at every step. The two correlations can differ
 substantially.
 
-Intervals and spreads of correlations are computed on the Fisher-z
-scale, \code{atanh(r)}, then back-transformed. The intervals stay inside
-\verb{(-1, 1)}. The reported matrix summarises each entry
+The estimate and interval of a correlation are computed on the
+Fisher-z scale, \code{atanh(r)}, then back-transformed. The intervals stay
+inside \verb{(-1, 1)}. \code{Est.Error} is the spread of the correlation's own
+draws. The reported matrix summarises each entry
 separately. It need not be positive semi-definite, most visibly when
 a few factors drive many series. A computation that factorises the
 matrix, such as \code{\link[=chol]{chol()}}, takes \code{summary = FALSE}, whose per-draw

@@ -34,4 +34,16 @@ test_that("summary and print report each species and effect's own cell", {
     one, FALSE, c(0.025, 0.975), 0.95, dimnames(one)[2:3]
   )
   expect_identical(levels(plot(x)$data$row), c("b", "a"))
+  # Several fits: each panel holds its own fit's estimates for the
+  # chosen species
+  y <- x
+  y$species <- mvgam:::summarise_signed_array(
+    one * 3, FALSE, c(0.025, 0.975), 0.95, dimnames(one)[2:3]
+  )
+  fits <- structure(list(first = x, second = y),
+                    class = "mvgam_species_effects_list")
+  drawn <- plot(fits, species = "b")$data
+  expect_identical(paste(drawn$model, drawn$row, drawn$Estimate),
+                   c("first b -1", "second b -3"))
+  expect_error(plot(fits, species = "z"), "Unknown series name")
 })

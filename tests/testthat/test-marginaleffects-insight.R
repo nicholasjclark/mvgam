@@ -218,26 +218,24 @@ series_stub <- function(levels = c("s1", "s2", "s3"),
 test_that("resolve_series_arg resolves each accepted form", {
   resolved <- function(series, object = series_stub()) {
     out <- mvgam:::resolve_series_arg(series, object)
-    c(out$kind, out$level)
+    c(out$kind, out$levels)
   }
-  expect_identical(resolved(NULL), c("none", NA))
-  expect_identical(resolved("all"), c("all", NA))
-  expect_identical(resolved("s2"), c("one", "s2"))
-  expect_identical(resolved(3L), c("one", "s3"))
+  expect_identical(resolved(NULL), "none")
+  expect_identical(resolved("all"), "all")
+  expect_identical(resolved("s2"), c("some", "s2"))
+  expect_identical(resolved(c(3L, 1L)), c("some", "s3", "s1"))
   # The levels come from the axis record. A frame without a series
   # column resolves the same level.
   expect_identical(resolved("s2", series_stub(with_series_col = FALSE)),
-                   c("one", "s2"))
+                   c("some", "s2"))
 })
 
-test_that("resolve_series_arg refuses what names no single series", {
+test_that("resolve_series_arg refuses what names no series", {
   stub <- series_stub()
   expect_error(mvgam:::resolve_series_arg("not_a_series", stub),
                "Unknown series name")
   expect_error(mvgam:::resolve_series_arg(99L, stub),
                "out of range")
-  expect_error(mvgam:::resolve_series_arg(c("s1", "s2"), stub),
-               "NULL, 'all', a series name")
   empty <- structure(
     list(
       data = data.frame(y = 1:3),

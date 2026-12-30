@@ -71,8 +71,9 @@ draws one panel per effect at the reference series, as brms does
 for a grouping factor. A factor model whose \code{trend_formula} uses
 \code{\link[=lv_axis]{lv_axis()}} gives each series its own effect. \code{NULL} then draws a
 panel per series. \code{"all"} draws a panel per series for any model.
-A single integer or character value picks one series and filters
-the prediction grid to its observations.}
+Names or integer positions choose the series to draw. One series
+fills the panel. Several take a panel each. \code{points} then shows
+the observations of the series drawn.}
 
 \item{resp}{Character specifying which response variable for
 multivariate models. NULL (default) returns predictions for all

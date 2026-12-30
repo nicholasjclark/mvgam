@@ -55,16 +55,15 @@ test_that("jsdgam rejects n_lv > n_species even under MGP", {
   )
 })
 
-test_that("jsdgam rejects n_lv = 0", {
+test_that("jsdgam refuses factor arguments without factors", {
   dat <- build_jsdgam_toy()
   expect_error(
     jsdgam(
-      formula = y ~ 1, factor_formula = ~ -1,
-      data = dat, species = species,
-      family = poisson(), n_lv = 0L,
-      run_model = FALSE, silent = 2, validate = FALSE
+      formula = y ~ 1, factor_formula = ~ -1 + elev:lv_axis(),
+      data = dat, species = species, traits = data.frame(size = 1:4),
+      family = poisson(), n_lv = 0L, run_model = FALSE, silent = 2
     ),
-    "not >= 1"
+    "Given: 'factor_formula', 'traits'"
   )
 })
 

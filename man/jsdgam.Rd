@@ -72,7 +72,7 @@ composition matrix.}
 \item{newdata}{Optional held-out \code{data.frame}, stored on the fit
 as \code{object$test_data}. Fitting draws no forecasts. \code{forecast()}
 called without \code{newdata} forecasts these times, carrying the fitted
-latent state forward. \code{plot(fit, type = "series")} overlays them.
+latent state forward. \code{plot(fit, type = "data")} overlays them.
 \code{posterior_predict()} on these data uses the covariate part alone.
 The section 'Which prediction function?' of \code{\link[=predict.mvgam]{predict.mvgam()}}
 compares the two.}
@@ -120,8 +120,11 @@ loading. The light tails keep chains from stalling at extreme
 values. \code{prior(student_t(3, 0, 1), class = "Z")} gives heavier
 tails.}
 
-\item{n_lv}{Integer number of latent factors, from 1 to the number
-of species. Defaults to 2. The residual covariance
+\item{n_lv}{Integer number of latent factors, from 0 to the number
+of species. Defaults to 2. \code{n_lv = 0} fits the species' responses
+to the covariates of \code{formula} without any factors. Compare its
+\code{\link[=species_effects]{species_effects()}} with those of a factor model to see what the
+factors change. The residual covariance
 \verb{Z Z' + diag(Psi^2)} has rank at most the number of species.
 Further columns of \code{Z} add nothing.
 

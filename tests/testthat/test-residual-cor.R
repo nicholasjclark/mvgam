@@ -316,7 +316,7 @@ mk_full_cov_struct_jittered <- function(Sigma, ndraws = 200L, sd = 0.05) {
   )
 }
 
-test_that("residual_cor populates cor_ess / cov_ess per off-diagonal entry", {
+test_that("residual_cor gives each pair its error and ESS", {
   Sigma <- matrix(c(1.0, 0.6, 0.2,
                     0.6, 1.0, 0.4,
                     0.2, 0.4, 1.0), 3, 3)
@@ -332,6 +332,8 @@ test_that("residual_cor populates cor_ess / cov_ess per off-diagonal entry", {
                sqrt(cov_struct$params$Sigma_trend[, 1L, 1L] *
                       cov_struct$params$Sigma_trend[, 2L, 2L]))
   expect_equal(res$cor_ess[1L, 2L], posterior::ess_basic(z))
+  # The error is the spread of the correlation, on its own scale
+  expect_equal(res$cor_se[1L, 2L], stats::sd(tanh(z)))
   expect_equal(res$cov_ess[1L, 2L],
                posterior::ess_basic(cov_struct$params$Sigma_trend[, 1L, 2L]))
 })
@@ -464,6 +466,13 @@ test_that("summary.mvgam_residcor returns tidy tibble sorted by prob_nonzero", {
   expect_equal(s$Estimate[1L], cov2cor(Sigma)[1, 2], tolerance = 0.05)
   expect_equal(abs(s$Estimate), sort(abs(s$Estimate), decreasing = TRUE),
                tolerance = 0.05)
+  # One series: its own pairs, itself first, and the same values drawn
+  third <- summary(res, series = 3L)
+  expect_identical(unique(third$series_1), res$series_names[3L])
+  expect_equal(third$Estimate[match(res$series_names[1:2], third$series_2)],
+               unname(res$cor[3L, 1:2]))
+  drawn <- plot(res, series = 3L)$data
+  expect_equal(drawn$Q_lower, unname(res$cor_lower[1:2, 3L]))
 })
 
 

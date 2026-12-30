@@ -26,7 +26,45 @@ expand_factor_axis <- function(n_lv, ...) {
   factor_col <- stats::setNames(
     list(factor(seq_len(n_lv))), factor_axis_column
   )
-  do.call(cross_grid, c(list(...), factor_col))
+  grid <- do.call(cross_grid, c(list(...), factor_col))
+  if (n_lv == 1L) {
+    # R refuses to choose a coding for a factor of one level. This one
+    # is never used: `refuse_redundant_lv_axis()` refuses its terms.
+    attr(grid[[factor_axis_column]], "contrasts") <-
+      matrix(0, nrow = 1L, ncol = 1L, dimnames = list("1", "1"))
+  }
+  grid
+}
+
+#' Refuse an `lv_axis()` term that a single factor makes redundant
+#'
+#' With one factor, `lv_axis()` is the same for every row of the trend's
+#' design. `x * lv_axis()` then holds the slope of `x` twice. A formula
+#' with an intercept and `lv_axis()` holds the intercept twice.
+#'
+#' @param formula The trend formula, `lv_axis()` replaced by
+#'   `factor_axis_column`
+#' @return `TRUE`, invisibly
+#' @noRd
+refuse_redundant_lv_axis <- function(formula) {
+  checkmate::assert_class(formula, "formula")
+  tt <- stats::terms(formula)
+  parts <- strsplit(attr(tt, "term.labels"), ":", fixed = TRUE)
+  effects <- vapply(parts, function(p) {
+    paste(sort(setdiff(p, factor_axis_column)), collapse = ":")
+  }, character(1L))
+  if (attr(tt, "intercept") == 1L) effects <- c("", effects)
+  repeated <- unique(effects[duplicated(effects)])
+  if (length(repeated) == 0L) {
+    return(invisible(TRUE))
+  }
+  shown <- ifelse(repeated == "", "the intercept", paste0("'", repeated, "'"))
+  stop(insight::format_error(c(
+    "The 'lv_axis()' terms repeat an effect of the single latent factor.",
+    x = paste0("Repeated: ", paste(shown, collapse = ", "), "."),
+    i = paste0("Keep one term for each effect, such as 'x:lv_axis()' in ",
+               "place of 'x * lv_axis()'.")
+  )), call. = FALSE)
 }
 
 #' Vary a trend effect along the trend's axis
@@ -187,13 +225,18 @@ is_legacy_trend_symbol <- function(expr) {
 #' @param series_var The trend's series column, refused in a term.
 #'   `NULL` refuses nothing, for a caller that needs the columns of a
 #'   formula `extract_and_validate_trend_components()` checks later.
+#' @param single_factor Does the axis hold one factor? The `by` of a
+#'   `gp()` is then dropped, which leaves the same process. brms codes
+#'   that `by` as a factor, which R refuses for one level.
 #' @return A list of `has_by_lv`, `n_by_lv`, the number of
 #'   replacements, `deprecated_trend_seen` and the rewritten
 #'   `formula`.
 #' @noRd
 detect_and_rewrite_by_lv <- function(formula, target = factor_axis_column,
-                                     series_var = NULL) {
+                                     series_var = NULL,
+                                     single_factor = FALSE) {
   checkmate::assert_class(formula, "formula")
+  checkmate::assert_flag(single_factor)
   checkmate::assert_string(target, min.chars = 1L)
   checkmate::assert_string(series_var, null.ok = TRUE)
 
@@ -204,6 +247,7 @@ detect_and_rewrite_by_lv <- function(formula, target = factor_axis_column,
   state$n_by_lv <- 0L
   state$deprecated_trend_seen <- FALSE
   state$target <- as.symbol(target)
+  state$single_factor <- single_factor
   new_rhs <- walk_by_lv(rhs, state, depth = 0L)
 
   list(
@@ -254,8 +298,9 @@ refuse_series_terms <- function(rhs, series_var) {
 #' is replaced the same way.
 #'
 #' @param expr Language object to rewrite
-#' @param state Environment holding the `target` symbol and the counters
-#'   `n_by_lv` and `deprecated_trend_seen`, updated in place
+#' @param state Environment holding the `target` symbol, the flag
+#'   `single_factor` and the counters `n_by_lv` and
+#'   `deprecated_trend_seen`, updated in place
 #' @param depth Integer recursion depth, capped at 50
 #' @return The rewritten language object
 #' @noRd
@@ -290,6 +335,10 @@ walk_by_lv <- function(expr, state, depth = 0L) {
     args[legacy] <- list(state$target)
   }
   tail <- lapply(args[-1L], walk_by_lv, state = state, depth = depth + 1L)
+  if (state$single_factor && "gp" %in% call_head_name(expr) &&
+        identical(tail$by, state$target)) {
+    tail$by <- NULL
+  }
   rlang::call2(args[[1L]], !!!tail)
 }
 

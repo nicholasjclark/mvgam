@@ -3,9 +3,13 @@
 \name{species_effects}
 \alias{species_effects}
 \alias{species_effects.mvgam}
+\alias{species_effects.list}
 \alias{summary.mvgam_species_effects}
 \alias{print.mvgam_species_effects}
+\alias{summary.mvgam_species_effects_list}
+\alias{print.mvgam_species_effects_list}
 \alias{plot.mvgam_species_effects}
+\alias{plot.mvgam_species_effects_list}
 \title{How each species responds to covariates}
 \usage{
 species_effects(object, ...)
@@ -22,14 +26,36 @@ species_effects(object, ...)
   resp = NULL
 )
 
+\method{species_effects}{list}(object, variables, ...)
+
 \method{summary}{mvgam_species_effects}(object, type = c("species", "traits"), ...)
 
 \method{print}{mvgam_species_effects}(x, digits = 2L, ...)
 
-\method{plot}{mvgam_species_effects}(x, type = c("species", "traits"), supported_only = FALSE, ...)
+\method{summary}{mvgam_species_effects_list}(object, type = c("species", "traits"), ...)
+
+\method{print}{mvgam_species_effects_list}(x, digits = 2L, ...)
+
+\method{plot}{mvgam_species_effects}(
+  x,
+  type = c("species", "traits"),
+  supported_only = FALSE,
+  species = NULL,
+  ...
+)
+
+\method{plot}{mvgam_species_effects_list}(
+  x,
+  type = c("species", "traits"),
+  supported_only = FALSE,
+  species = NULL,
+  ...
+)
 }
 \arguments{
-\item{object}{A fitted \code{mvgam} object of several series.}
+\item{object}{A fitted \code{mvgam} object of several series. A named list
+of such fits compares their effects. For \code{summary()}, the object
+\code{species_effects()} returned.}
 
 \item{...}{Unused. Anything passed here is refused.}
 
@@ -63,6 +89,9 @@ panel, or \code{"traits"} for the trait by covariate panel of a
 
 \item{supported_only}{Logical. \code{TRUE} leaves blank every effect whose
 \code{prob_nonzero} is at most \code{prob_threshold}. Defaults to \code{FALSE}.}
+
+\item{species}{Character vector of the species to draw. \code{NULL} (the
+default) draws every species.}
 }
 \value{
 An object of class \code{mvgam_species_effects}. \code{print()} counts
@@ -118,6 +147,12 @@ smooth of the covariate or of the trait gives the effect averaged over
 the fitted rows. A factor trait gives one effect per level, its
 difference from the reference level. A covariate of \code{factor_formula}
 reaches no trait. Its trait effects are zero.
+
+\emph{Comparing fits}. A covariate's effect can change when latent factors
+or other terms join a model. Free factors can line up with a covariate
+and leave its effects uncertain. A list of fits shows this. Its
+\code{print()} counts the clear responses in each fit, its \code{summary()} gains
+a \code{model} column and its \code{plot()} gives each fit a panel.
 
 \emph{Sign probability}. \code{prob_nonzero} is the larger of the posterior
 probabilities that an effect is positive and that it is negative.
@@ -188,7 +223,8 @@ University Press. \doi{10.1017/9781108591720}
 \seealso{
 \code{\link[=residual_cor]{residual_cor()}} for the associations the covariates leave,
 \code{\link[=conditional_effects.mvgam]{conditional_effects.mvgam()}} for the shape of an effect,
-\code{\link[=variance_partition]{variance_partition()}} for how much each source moves a species
+\code{\link[=variance_partition]{variance_partition()}} for how much each source moves a species,
+\code{\link[=compare_loadings]{compare_loadings()}} to compare the loadings of two fits
 }
 \author{
 Nicholas J Clark

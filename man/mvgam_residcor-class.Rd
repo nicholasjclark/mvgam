@@ -14,6 +14,7 @@
   cluster = FALSE,
   rescale = FALSE,
   supported_only = FALSE,
+  series = NULL,
   ...
 )
 
@@ -26,7 +27,7 @@
   ...
 )
 
-\method{summary}{mvgam_residcor}(object, ...)
+\method{summary}{mvgam_residcor}(object, series = NULL, ...)
 
 \method{print}{mvgam_residcor}(x, digits = 2L, ...)
 }
@@ -51,6 +52,12 @@ whose correlations are all small. Defaults to \code{FALSE}.}
 
 \item{supported_only}{Logical. \code{TRUE} leaves blank every pair whose
 \code{prob_nonzero} is at most \code{prob_threshold}. Defaults to \code{FALSE}.}
+
+\item{series}{Names or positions of the series, or species, to
+report. \code{NULL} (the default) takes them all. \code{plot()} draws one
+series' correlation with each other series as an estimate and
+interval. It draws the heatmap among several. \code{summary()} keeps the
+pairs that include a chosen series.}
 
 \item{...}{Unused. Anything passed here is refused.}
 

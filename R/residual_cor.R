@@ -81,9 +81,10 @@
 #' across series at every step. The two correlations can differ
 #' substantially.
 #'
-#' Intervals and spreads of correlations are computed on the Fisher-z
-#' scale, `atanh(r)`, then back-transformed. The intervals stay inside
-#' `(-1, 1)`. The reported matrix summarises each entry
+#' The estimate and interval of a correlation are computed on the
+#' Fisher-z scale, `atanh(r)`, then back-transformed. The intervals stay
+#' inside `(-1, 1)`. `Est.Error` is the spread of the correlation's own
+#' draws. The reported matrix summarises each entry
 #' separately. It need not be positive semi-definite, most visibly when
 #' a few factors drive many series. A computation that factorises the
 #' matrix, such as [chol()], takes `summary = FALSE`, whose per-draw
@@ -787,6 +788,9 @@ summarise_signed_array <- function(arr, robust, probs, prob_threshold,
                                    back = identity) {
   stats <- summarise_unconstrained_array(transform(arr), robust, probs,
                                          dim_names, back = back)
+  # `back` maps a location. A spread is taken from the draws of `arr`.
+  spread <- if (robust) stats::mad else stats::sd
+  stats$se[] <- apply(arr, 2:3, spread)
   signs <- sign_probabilities(arr, dim_names)
   stats$sig <- stats$point
   stats$sig[signs$prob_nonzero <= prob_threshold] <- 0
@@ -823,8 +827,8 @@ sign_probabilities <- function(arr, dim_names) {
 #' @param probs Length-2 interval probabilities
 #' @param dim_names List of the row and column labels
 #' @param back Function mapping the scale of `arr` to the reported
-#'   scale. It is applied to the point estimate, spread and bounds.
-#'   The ESS is that of `arr`
+#'   scale. It is applied to the point estimate and bounds. The spread
+#'   and the ESS are those of `arr`
 #' @return List of labelled matrices `point`, `se`, `lower`, `upper`
 #'   and `ess`. A constant cell has `NA` ESS
 #' @noRd
@@ -842,7 +846,7 @@ summarise_unconstrained_array <- function(arr, robust, probs, dim_names,
   }))
   name_matrices(list(
     point = as_cells(stats[, 1L]),
-    se = as_cells(stats[, 2L]),
+    se = matrix(stats[, 2L], shape[1L], shape[2L]),
     lower = as_cells(stats[, 3L]),
     upper = as_cells(stats[, 4L]),
     ess = matrix(ess, shape[1L], shape[2L])
@@ -997,7 +1001,7 @@ assert_residcor_summarised <- function(x) {
 #' @rdname mvgam_residcor-class
 #' @method summary mvgam_residcor
 #' @export
-summary.mvgam_residcor <- function(object, ...) {
+summary.mvgam_residcor <- function(object, series = NULL, ...) {
   checkmate::assert_class(object, "mvgam_residcor")
   rlang::check_dots_empty()
 
@@ -1019,6 +1023,14 @@ summary.mvgam_residcor <- function(object, ...) {
   }
 
   pairs <- which(upper.tri(cor_mat), arr.ind = TRUE)
+  if (!is.null(series)) {
+    chosen <- resolve_series(series, series_names)
+    pairs <- pairs[pairs[, 1L] %in% chosen | pairs[, 2L] %in% chosen, ,
+                   drop = FALSE]
+    # A chosen series comes first in its pairs
+    swap <- !pairs[, 1L] %in% chosen
+    pairs[swap, ] <- pairs[swap, 2:1]
+  }
   rows <- pairs[, 1L]
   cols <- pairs[, 2L]
   threshold <- object[["prob_threshold"]]

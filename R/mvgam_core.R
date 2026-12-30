@@ -306,7 +306,7 @@ mvgam_imputation_forwarded <- c(
 #' @param newdata Optional held-out `data.frame`, stored on the fit
 #'   as `object$test_data`. Fitting draws no forecasts. `forecast()`
 #'   called without `newdata` forecasts these times, carrying the fitted
-#'   latent state forward. `plot(fit, type = "series")` overlays them.
+#'   latent state forward. `plot(fit, type = "data")` overlays them.
 #'   `posterior_predict()` on these data uses the covariate part alone.
 #'   The section 'Which prediction function?' of [predict.mvgam()]
 #'   compares the two.

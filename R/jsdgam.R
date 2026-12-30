@@ -71,8 +71,11 @@
 #'   sampling units, often `time` or `site`. Defaults to `time`.
 #' @param species The unquoted name of the factor column indexing the
 #'   species. Defaults to `series`, as in other mvgam models.
-#' @param n_lv Integer number of latent factors, from 1 to the number
-#'   of species. Defaults to 2. The residual covariance
+#' @param n_lv Integer number of latent factors, from 0 to the number
+#'   of species. Defaults to 2. `n_lv = 0` fits the species' responses
+#'   to the covariates of `formula` without any factors. Compare its
+#'   [species_effects()] with those of a factor model to see what the
+#'   factors change. The residual covariance
 #'   `Z Z' + diag(Psi^2)` has rank at most the number of species.
 #'   Further columns of `Z` add nothing.
 #'
@@ -336,7 +339,10 @@ jsdgam <- function(formula,
     names(data),
     must.include = if (is_mv_formula) unit_chr else c(unit_chr, species_chr)
   )
-  checkmate::assert_int(n_lv, lower = 1)
+  checkmate::assert_int(n_lv, lower = 0)
+  if (n_lv == 0) {
+    refuse_factor_arguments(factor_formula, traits, phylo, loadings_prior)
+  }
 
   if (is_mv_formula) {
     species_levels <- names(formula$forms)
@@ -355,11 +361,13 @@ jsdgam <- function(formula,
   }
   # Checked here as well as in `mvgam()`, where the error would name
   # series. This one names species.
-  validate_n_lv_ceiling(
-    n_lv         = n_lv,
-    n_species    = n_species,
-    fit_function = "jsdgam"
-  )
+  if (n_lv > 0) {
+    validate_n_lv_ceiling(
+      n_lv         = n_lv,
+      n_species    = n_species,
+      fit_function = "jsdgam"
+    )
+  }
 
   # The unit becomes the time axis.
   assert_axis_column(data, unit_chr, "time")
@@ -454,8 +462,11 @@ jsdgam <- function(formula,
   }
 
   # The trend is `factor_formula` with `ZMVN(n_lv = )` added. The call
-  # joins the formula as written, its other terms untouched.
-  if (!length(trend_constructor_calls(rlang::f_rhs(factor_formula)))) {
+  # joins the formula as written, its other terms untouched. A model
+  # without factors has no trend.
+  if (n_lv == 0) {
+    trend_formula_out <- NULL
+  } else if (!length(trend_constructor_calls(rlang::f_rhs(factor_formula)))) {
     trend_formula_out <- rlang::new_formula(
       NULL,
       call("+", rlang::f_rhs(factor_formula),
@@ -482,12 +493,14 @@ jsdgam <- function(formula,
 
   forward_args <- list(
     formula = formula,
-    trend_formula = trend_formula_out,
     data = data_train,
     backend = backend,
     threads = threads,
     run_model = run_model
   )
+  if (!is.null(trend_formula_out)) {
+    forward_args$trend_formula <- trend_formula_out
+  }
   # A family named in a multivariate formula belongs to its response.
   # The default `binomial()` is forwarded only for a single response.
   # A `family` the caller gives reaches the responses naming none.
@@ -548,6 +561,34 @@ jsdgam <- function(formula,
   # and `mvgam_prefit` for a stub, with `jsdgam` after `mvgam`.
   class(fit) <- append(class(fit), "jsdgam", after = 1L)
   fit
+}
+
+
+#' Refuse the arguments that act on factors in a model without any
+#'
+#' @param factor_formula,traits,phylo,loadings_prior The arguments of
+#'   [jsdgam()]
+#' @return `NULL`, invisibly
+#' @noRd
+refuse_factor_arguments <- function(factor_formula, traits, phylo,
+                                    loadings_prior) {
+  rhs <- rlang::f_rhs(factor_formula)
+  given <- c(
+    factor_formula = length(all.vars(rhs)) > 0L ||
+      length(trend_constructor_calls(rhs)) > 0L,
+    traits = !is.null(traits),
+    phylo = !is.null(phylo),
+    loadings_prior = !is.null(loadings_prior)
+  )
+  if (any(given)) {
+    stop(insight::format_error(c(
+      "Arguments that describe latent factors need 'n_lv' of 1 or more.",
+      x = paste0("Given: ", paste0("'", names(given)[given], "'",
+                                   collapse = ", "), "."),
+      i = "With 'n_lv = 0', put covariates in 'formula'."
+    )), call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 

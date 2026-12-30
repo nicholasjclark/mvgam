@@ -43,8 +43,9 @@
 #'   for a grouping factor. A factor model whose `trend_formula` uses
 #'   [lv_axis()] gives each series its own effect. `NULL` then draws a
 #'   panel per series. `"all"` draws a panel per series for any model.
-#'   A single integer or character value picks one series and filters
-#'   the prediction grid to its observations.
+#'   Names or integer positions choose the series to draw. One series
+#'   fills the panel. Several take a panel each. `points` then shows
+#'   the observations of the series drawn.
 #' @param dpar Character naming a distributional parameter with a
 #'   formula of its own, such as `sigma` in `bf(y ~ x, sigma ~ z)`. The
 #'   panels then draw that parameter in place of the response, as
@@ -178,7 +179,7 @@ conditional_effects.mvgam <- function(x,
   if (type %in% c("latent_state", "detection")) {
     require_closure_unit_predict_type(x$family, type)
   }
-  # `series` takes NULL, "all", a name or an index. One checkmate
+  # `series` takes NULL, "all", names or positions. One checkmate
   # assertion cannot validate all four. `resolve_series_arg()`
   # validates each form and raises a typed error.
   series_mode <- resolve_series_arg(series, x)
@@ -252,7 +253,8 @@ conditional_effects.mvgam <- function(x,
 
   # marginaleffects caps `condition` at three variables. Faceting by
   # series adds a fourth to a three-variable effect.
-  if (identical(series_mode$kind, "all") &&
+  if ((identical(series_mode$kind, "all") ||
+         length(series_mode$levels) > 1L) &&
         any(lengths(cond_labs) >= 3L)) {
     stop(insight::format_error(c(
       "Cannot facet by series when an effect already has three variables.",
@@ -313,7 +315,24 @@ conditional_effects.mvgam <- function(x,
   series_names <- c(
     series_var, jsdgam_axis_names(x)$species
   )
+  # The chosen series enter the prediction grid by value
+  chosen <- series_grid_values(series_mode, x)
+  if (length(chosen)) {
+    clash <- intersect(names(conditions), c(names(chosen), series_names))
+    if (length(clash)) {
+      stop(insight::format_error(c(
+        "'series' and 'conditions' each choose the series.",
+        x = paste0("In 'conditions': ",
+                   paste0("'", clash, "'", collapse = ", "), "."),
+        i = "Remove it from 'conditions' or drop 'series'."
+      )), call. = FALSE)
+    }
+  }
   out <- lapply(cond_labs, function(cond) {
+    # An effect of the species column takes the chosen series there
+    if (length(chosen) == 1L && any(series_names %in% cond)) {
+      names(chosen) <- intersect(cond, series_names)[1L]
+    }
     pp_args <- list(
       condition = cond,
       draw = TRUE,
@@ -338,14 +357,11 @@ conditional_effects.mvgam <- function(x,
       }
       pp_args$condition <- c(cond, series_var)
     } else if (facet_by_default && length(cond) < 3L &&
+                 !any(series_names %in% c(cond, names(conditions)))) {
+      pp_args$condition <- c(cond, series_var)
+    } else if (length(series_mode$levels) > 1L &&
                  !any(series_names %in% cond)) {
       pp_args$condition <- c(cond, series_var)
-    } else if (identical(series_mode$kind, "one")) {
-      # Restrict the prediction grid to one series's observations.
-      rows <- axis_row_series(x, x$data) %||% x$data[[series_var]]
-      pp_args$newdata <- x$data[
-        !is.na(rows) & rows == series_mode$level, , drop = FALSE
-      ]
     }
     shown <- pp_args$condition
     held <- intersect(names(conditions), shown)
@@ -360,16 +376,20 @@ conditional_effects.mvgam <- function(x,
     # holds a variable given values at them. A variable held at several
     # values joins the drawn ones. One held at a single value comes last
     # and takes no aesthetic.
+    conditions <- c(conditions, chosen[setdiff(names(chosen), shown)])
     several <- lengths(conditions) > 1L
-    if (!is.null(conditions)) {
+    if (length(conditions) || length(chosen)) {
+      drawn <- stats::setNames(vector("list", length(shown)), shown)
+      drawn_chosen <- intersect(names(chosen), shown)
+      drawn[drawn_chosen] <- chosen[drawn_chosen]
       pp_args$condition <- c(
-        stats::setNames(vector("list", length(shown)), shown),
-        conditions[several], conditions[!several]
+        drawn, conditions[several], conditions[!several]
       )
     }
+    p <- do.call(marginaleffects::plot_predictions,
+                 c(list(model), pp_args, list(...)))
     p <- style_effect_panel(
-      do.call(marginaleffects::plot_predictions,
-              c(list(model), pp_args, list(...))),
+      keep_drawn_points(p, pp_args$condition),
       c(shown, names(conditions)[several]), series_var,
       fixed = names(conditions)[!several]
     )
@@ -677,11 +697,11 @@ split_term_labels <- function(lab) {
 
 
 # The `series` argument as a mode the dispatch loop branches on. The
-# list holds `kind`, one of "none", "all" or "one". Its `level` names
-# the one series. `resolve_series()` checks a name or an index.
+# list holds `kind`, one of "none", "all" or "some". Its `levels` name
+# the chosen series. `resolve_series()` checks names and positions.
 resolve_series_arg <- function(series, x) {
   if (is.null(series)) {
-    return(list(kind = "none", level = NA_character_))
+    return(list(kind = "none", levels = character(0L)))
   }
   # The axis record names the series. A fit whose series comes from
   # `gr` and `subgr` has no series column. The record holds its
@@ -694,16 +714,78 @@ resolve_series_arg <- function(series, x) {
       i = "Drop the 'series' argument for a fit with one time series."
     )), call. = FALSE)
   }
-  if (length(series) != 1L) {
+  if (!length(series)) {
     stop(insight::format_error(
-      "'series' must be NULL, 'all', a series name or a 1-based index."
+      "'series' must be NULL, 'all', series names or 1-based positions."
     ), call. = FALSE)
   }
   if (identical(series, "all")) {
-    return(list(kind = "all", level = NA_character_))
+    return(list(kind = "all", levels = character(0L)))
   }
-  list(kind = "one",
-       level = series_levels[resolve_series(series, series_levels)])
+  list(kind = "some",
+       levels = unique(series_levels[resolve_series(series, series_levels)]))
+}
+
+
+#' The grid columns that place a prediction on the chosen series
+#'
+#' A fit deriving its series from `gr` and `subgr` has no series column.
+#' The grouping values of the one chosen series place it.
+#'
+#' @param mode The list `resolve_series_arg()` returns
+#' @param x A fitted `mvgam` object
+#' @return Named list of values, one entry per column. Empty when no
+#'   series was chosen.
+#' @noRd
+series_grid_values <- function(mode, x) {
+  if (!identical(mode$kind, "some")) {
+    return(list())
+  }
+  axes <- axis_vars(x)
+  if (axes$series_var %in% names(x$data)) {
+    return(stats::setNames(list(mode$levels), axes$series_var))
+  }
+  if (length(mode$levels) > 1L) {
+    stop(insight::format_error(c(
+      "Several series need a series column in the data.",
+      x = "The fit derives its series from the trend grouping.",
+      i = paste0("Choose one series, or add a '", axes$series_var,
+                 "' column to the data.")
+    )), call. = FALSE)
+  }
+  row <- match(mode$levels, as.character(axis_row_series(x, x$data)))
+  lapply(x$data[row, c(axes$gr_var, axes$subgr_var), drop = FALSE],
+         as.character)
+}
+
+
+#' Keep the overlaid observations of the groups a panel draws
+#'
+#' marginaleffects overlays every observation of the data. A panel that
+#' holds a grouping variable at chosen levels keeps the rows of those
+#' levels.
+#'
+#' @param p The `plot_predictions()` panel
+#' @param condition The `condition` the panel was drawn with
+#' @return The panel, its point layers filtered
+#' @noRd
+keep_drawn_points <- function(p, condition) {
+  if (!is.list(condition)) {
+    return(p)
+  }
+  # Layers are environments, changed in place
+  for (layer in p$layers) {
+    if (!inherits(layer$geom, "GeomPoint") || !is.data.frame(layer$data)) {
+      next
+    }
+    for (v in intersect(names(condition), names(layer$data))) {
+      column <- layer$data[[v]]
+      if (is.null(condition[[v]]) || is.numeric(column)) next
+      keep <- as.character(column) %in% as.character(condition[[v]])
+      layer$data <- droplevels(layer$data[keep, , drop = FALSE])
+    }
+  }
+  p
 }
 
 

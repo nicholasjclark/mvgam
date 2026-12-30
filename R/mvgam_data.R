@@ -1,6 +1,6 @@
 # Pre-fit data inspection. `mvgam_data()` runs the data checks of
 # `mvgam()` without building a model. `series_obs_plot()` draws its
-# plot and the plot of `plot(fit, type = "series")`.
+# plot and the plot of `plot(fit, type = "data")`.
 
 
 #' Inspect long-format data before fitting an `mvgam`
@@ -52,7 +52,7 @@
 #'   to [mvgam()]. A formula variable found here, such as a matrix
 #'   covariate, need not be a column of `data`.
 #' @param plot Logical. `TRUE` (default) draws the observed series
-#'   with the panels of `plot(fit, type = "series")`. Several series
+#'   with the panels of `plot(fit, type = "data")`. Several series
 #'   draw as one facet each. One series draws four panels: the time
 #'   series, a histogram, the ACF and the empirical CDF.
 #' @param newdata Optional held-out data in the long format of

@@ -57,7 +57,24 @@ test_that("with factors only per-factor slopes rotate with the loadings", {
   )
 })
 
-test_that("lv_axis() refuses a varying covariate and a single factor", {
+test_that("a single factor takes lv_axis() effects through its loadings", {
+  # Without the loadings an effect reaches every series alike
+  for (term in list(~ elev:lv_axis() - 1, ~ gp(elev, by = lv_axis(), k = 4) - 1,
+                    ~ s(elev, k = 4, by = lv_axis()) - 1)) {
+    expect_match(lv_prefit(term, n_lv = 1L)$stancode, "trend = lv_mu_trend * Z'",
+                 fixed = TRUE)
+  }
+  # The slope changes sign with the loadings
+  expect_identical(
+    fit_factor_identification(lv_prefit(~ elev:lv_axis() - 1, n_lv = 1L)),
+    "rotation"
+  )
+  expect_error(lv_prefit(~ elev * lv_axis() - 1, n_lv = 1L),
+               "Repeated: 'elev'")
+  expect_error(lv_prefit(~ lv_axis(), n_lv = 1L), "the intercept")
+})
+
+test_that("lv_axis() refuses a varying covariate", {
   dat <- lv_dat(4)
   dat$elev <- rnorm(nrow(dat))
   refused <- function(trend_formula, ...) {
@@ -69,8 +86,6 @@ test_that("lv_axis() refuses a varying covariate and a single factor", {
   # differs among the series.
   expect_error(refused(~ elev:lv_axis() + AR(n_lv = 2)),
                "A trend covariate varies within one time")
-  expect_error(refused(~ s(time, by = lv_axis()) + AR(n_lv = 1)),
-               "requires at least two latent factors")
   expect_error(refused(~ elev:series + AR()),
                "is not supported in a 'trend_formula' term")
   expect_error(lv_prefit(~ s(elev, k = 5, by = lv_axis()) - 1, n_lv = 4L),

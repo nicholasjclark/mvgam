@@ -1,5 +1,5 @@
 # Exploratory plots of the observed time series held on a fitted
-# `mvgam` object, drawn by `plot.mvgam(x, type = "series")`. Plots of
+# `mvgam` object, drawn by `plot.mvgam(x, type = "data")`. Plots of
 # data before a fit go through `mvgam_data(plot = TRUE)`.
 
 #' Observed time series exploratory plot
@@ -298,7 +298,7 @@ series_site_plot <- function(dat, ylab) {
     ggplot2::geom_col(fill = mvgam_colour("mid"), width = 0.7) +
     ggplot2::scale_x_continuous(limits = c(0, 1),
                                 expand = ggplot2::expansion(c(0, 0.02))) +
-    ggplot2::labs(x = "Proportion of units above zero", y = NULL) +
+    ggplot2::labs(x = "Proportion of sites above zero", y = NULL) +
     mvgam_theme()
   patchwork::wrap_plots(
     above,

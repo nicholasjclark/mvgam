@@ -6,7 +6,7 @@
 \usage{
 \method{plot}{mvgam}(
   x,
-  type = c("residuals", "smooths", "trend", "factors", "series", "latent_state"),
+  type = c("residuals", "smooths", "trend", "factors", "data", "latent_state", "series"),
   series = NULL,
   resp = NULL,
   ndraws = NULL,
@@ -40,12 +40,12 @@ single-season detection model or a \code{\link[=jsdgam]{jsdgam()}} fit does.}
 time column keys sites refuses it. \code{\link[=ordinate]{ordinate()}} draws its
 sites' scores. \code{\link[=active_factors]{active_factors()}} reports the variance each
 factor carries.}
-\item{\code{"series"}}{The observed data the fit carries. An \code{\link[=occ]{occ()}},
+\item{\code{"data"}}{The observed data the fit carries. An \code{\link[=occ]{occ()}},
 \code{\link[=nmix]{nmix()}} or \code{\link[=distsamp]{distsamp()}} fit draws each closure unit's total.
 A fit whose \code{time} keys sites, as a single-season detection
 model or a \code{\link[=jsdgam]{jsdgam()}} fit does, draws each series' proportion
 of sites above zero and its mean over sites. \code{\link[=mvgam_data]{mvgam_data()}}
-plots data before a fit.}
+plots data before a fit. \code{"series"} draws the same plot.}
 \item{\code{"latent_state"}}{The latent state of an \code{\link[=occ]{occ()}},
 \code{\link[=nmix]{nmix()}} or \code{\link[=distsamp]{distsamp()}} fit drawn from the covariates and the
 fitted trend,
@@ -56,7 +56,7 @@ interval per site. \code{hindcast(type = "latent_state")}
 conditions each unit on its visits as well.}
 }}
 
-\item{series}{A series index or name. \code{"trend"} and \code{"series"} also
+\item{series}{A series index or name. \code{"trend"} and \code{"data"} also
 take \code{"all"}, their default. \code{"residuals"} draws one series, the
 first by default. \code{"latent_state"} draws the series it names, all
 by default. \code{"smooths"} and \code{"factors"} ignore it.}
@@ -67,7 +67,7 @@ responses.}
 
 \item{ndraws}{The number of posterior draws, or \code{NULL} for every
 draw. \code{"residuals"} takes 100 by default. \code{"factors"} and
-\code{"series"} ignore it.}
+\code{"data"} ignore it.}
 
 \item{component}{\code{NULL} (the default) for the summed trend, or the
 names of state components of the trend, with \code{type = "trend"}.
@@ -99,6 +99,9 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
 
 # Residual diagnostics, the default
 plot(mod)
+
+# The observed data
+plot(mod, type = "data")
 
 # The smooth of x and the latent AR(1) trend
 plot(mod, type = "smooths")

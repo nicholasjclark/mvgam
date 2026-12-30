@@ -68,8 +68,9 @@ test_that("type = 'factors' routes to plot_factors", {
   expect_equal(plot(.make_stub_mvgam(), type = "factors"), "fac")
 })
 
-test_that("type = 'series' routes to plot_mvgam_series", {
+test_that("types 'data' and 'series' draw the observed data", {
   f <- .install_route_mock("plot_mvgam_series", value = "ts")
+  expect_equal(plot(.make_stub_mvgam(), type = "data"), "ts")
   expect_equal(plot(.make_stub_mvgam(), type = "series"), "ts")
 })
 

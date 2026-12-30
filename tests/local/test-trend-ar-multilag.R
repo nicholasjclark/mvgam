@@ -886,18 +886,28 @@ test_that("the series argument selects among this fit's own levels", {
   expect_true("series" %in% colnames(d_all))
   expect_setequal(as.character(unique(d_all$series)), lev)
 
-  # Naming one series filters to it. On a single-series fit this is
-  # satisfied by a filter that does nothing, which is why it is
-  # asserted here instead.
-  one <- conditional_effects(fit, series = lev[1L])
+  # One named series draws that series' own curve and observations. A
+  # grid that ignores the choice draws the first series. The second is
+  # named here.
+  of <- function(d, s) as.numeric(d$estimate[as.character(d$series) == s])
+  one <- conditional_effects(fit, series = lev[2L], points = TRUE)
   d_one <- one[[1L]]$data
-  expect_lt(nrow(d_one), nrow(d_all))
-  expect_setequal(as.character(unique(d_one$series)), lev[1L])
+  expect_equal(of(d_one, lev[2L]), of(d_all, lev[2L]))
+  points_of <- function(p) {
+    layer <- Filter(function(l) inherits(l$geom, "GeomPoint"), p$layers)[[1L]]
+    unique(as.character(layer$data$series))
+  }
+  expect_identical(points_of(one[[1L]]), lev[2L])
+
+  # Several named series draw the panels `"all"` gives them
+  two <- conditional_effects(fit, series = lev[2:1], points = TRUE)[[1L]]
+  expect_equal(of(two$data, lev[1L]), of(d_all, lev[1L]))
+  expect_setequal(points_of(two), lev[1:2])
 
   # An index resolves to the level at that position, so it and the
   # name give the same answer. Position, not alphabetical rank: this
   # fit's first level is `gamma`, which sorts second.
-  by_int <- conditional_effects(fit, series = 1L)
+  by_int <- conditional_effects(fit, series = 2L)
   expect_equal(by_int[[1L]]$data$estimate, d_one$estimate)
 })
 
@@ -908,8 +918,9 @@ test_that("the series argument refuses what it cannot resolve", {
   expect_error(conditional_effects(fit, series = "not_a_series"),
                "Unknown series name")
   expect_error(conditional_effects(fit, series = n_lev + 1L), "out of range")
-  expect_error(conditional_effects(fit, series = c("a", "b")),
-               "NULL, 'all', a series name")
+  expect_error(conditional_effects(fit, series = 1L,
+                                   conditions = list(series = "gamma")),
+               "each choose the series")
 })
 
 

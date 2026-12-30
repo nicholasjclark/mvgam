@@ -26,12 +26,12 @@
 #'       time column keys sites refuses it. [ordinate()] draws its
 #'       sites' scores. [active_factors()] reports the variance each
 #'       factor carries.}
-#'     \item{`"series"`}{The observed data the fit carries. An [occ()],
+#'     \item{`"data"`}{The observed data the fit carries. An [occ()],
 #'       [nmix()] or [distsamp()] fit draws each closure unit's total.
 #'       A fit whose `time` keys sites, as a single-season detection
 #'       model or a [jsdgam()] fit does, draws each series' proportion
 #'       of sites above zero and its mean over sites. [mvgam_data()]
-#'       plots data before a fit.}
+#'       plots data before a fit. `"series"` draws the same plot.}
 #'     \item{`"latent_state"`}{The latent state of an [occ()],
 #'       [nmix()] or [distsamp()] fit drawn from the covariates and the
 #'       fitted trend,
@@ -41,14 +41,14 @@
 #'       interval per site. `hindcast(type = "latent_state")`
 #'       conditions each unit on its visits as well.}
 #'   }
-#' @param series A series index or name. `"trend"` and `"series"` also
+#' @param series A series index or name. `"trend"` and `"data"` also
 #'   take `"all"`, their default. `"residuals"` draws one series, the
 #'   first by default. `"latent_state"` draws the series it names, all
 #'   by default. `"smooths"` and `"factors"` ignore it.
 #' @inheritParams forecast.mvgam
 #' @param ndraws The number of posterior draws, or `NULL` for every
 #'   draw. `"residuals"` takes 100 by default. `"factors"` and
-#'   `"series"` ignore it.
+#'   `"data"` ignore it.
 #' @param ... Further arguments to the function that draws the plot,
 #'   such as `smooths` for [conditional_smooths.mvgam()].
 #'
@@ -71,6 +71,9 @@
 #' # Residual diagnostics, the default
 #' plot(mod)
 #'
+#' # The observed data
+#' plot(mod, type = "data")
+#'
 #' # The smooth of x and the latent AR(1) trend
 #' plot(mod, type = "smooths")
 #' plot(mod, type = "trend")
@@ -89,8 +92,8 @@
 #' @export
 plot.mvgam <- function(
   x,
-  type = c("residuals", "smooths", "trend", "factors", "series",
-            "latent_state"),
+  type = c("residuals", "smooths", "trend", "factors", "data",
+            "latent_state", "series"),
   series = NULL,
   resp = NULL,
   ndraws = NULL,
@@ -100,6 +103,7 @@ plot.mvgam <- function(
   checkmate::assert_class(x, "mvgam")
   require_fitted_model(x, "plot")
   type <- match.arg(type)
+  if (type == "series") type <- "data"
   checkmate::assert_string(resp, null.ok = TRUE)
   component <- resolve_trend_component(x, component, type)
 
@@ -123,8 +127,7 @@ plot.mvgam <- function(
       ...
     ),
     factors = plot_factors(x, ...),
-    series = plot_mvgam_series(object = x, series = series, resp = resp,
-                               ...),
+    data = plot_mvgam_series(object = x, series = series, resp = resp, ...),
     latent_state = plot_latent_state(x, series = series, ndraws = ndraws,
                                      ...)
   )

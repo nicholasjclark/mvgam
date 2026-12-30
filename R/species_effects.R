@@ -8,7 +8,9 @@
 #' respond positively, which negatively and which the data leave
 #' uncertain.
 #'
-#' @param object A fitted `mvgam` object of several series.
+#' @param object A fitted `mvgam` object of several series. A named list
+#'   of such fits compares their effects. For `summary()`, the object
+#'   `species_effects()` returned.
 #' @param variables Character vector of the covariates to report, each
 #'   a column of the data that a formula of the model uses.
 #' @param ... Unused. Anything passed here is refused.
@@ -59,6 +61,12 @@
 #' difference from the reference level. A covariate of `factor_formula`
 #' reaches no trait. Its trait effects are zero.
 #'
+#' *Comparing fits*. A covariate's effect can change when latent factors
+#' or other terms join a model. Free factors can line up with a covariate
+#' and leave its effects uncertain. A list of fits shows this. Its
+#' `print()` counts the clear responses in each fit, its `summary()` gains
+#' a `model` column and its `plot()` gives each fit a panel.
+#'
 #' *Sign probability*. `prob_nonzero` is the larger of the posterior
 #' probabilities that an effect is positive and that it is negative.
 #'
@@ -80,7 +88,8 @@
 #'
 #' @seealso [residual_cor()] for the associations the covariates leave,
 #'   [conditional_effects.mvgam()] for the shape of an effect,
-#'   [variance_partition()] for how much each source moves a species
+#'   [variance_partition()] for how much each source moves a species,
+#'   [compare_loadings()] to compare the loadings of two fits
 #'
 #' @inherit jsdgam examples
 #'
@@ -161,6 +170,17 @@ species_effects.mvgam <- function(object, variables, ...,
     ),
     class = "mvgam_species_effects"
   )
+}
+
+
+#' @rdname species_effects
+#' @method species_effects list
+#' @export
+species_effects.list <- function(object, variables, ...) {
+  checkmate::assert_list(object, types = "mvgam", min.len = 1L,
+                         names = "unique")
+  structure(lapply(object, species_effects, variables = variables, ...),
+            class = "mvgam_species_effects_list")
 }
 
 
@@ -424,18 +444,10 @@ summary.mvgam_species_effects <- function(object,
 #' @export
 print.mvgam_species_effects <- function(x, digits = 2L, ...) {
   rlang::check_dots_empty()
-  stats <- x$species
-  above <- stats$sig != 0
-  counts <- data.frame(
-    effect = colnames(stats$point),
-    positive = colSums(above & stats$point > 0),
-    negative = colSums(above & stats$point < 0),
-    species = nrow(stats$point)
-  )
   cat_titled_table(
     paste0("Species by sign of response, prob_nonzero > ",
            x$prob_threshold, ", ", length(x$draw_ids), " draws"),
-    counts, digits,
+    sign_counts(x), digits,
     c("summary() gives each species' estimate and interval.",
       if (!is.null(x$traits)) {
         "summary(type = \"traits\") gives the trait effects."
@@ -446,17 +458,77 @@ print.mvgam_species_effects <- function(x, digits = 2L, ...) {
 }
 
 
+#' The number of species with a clear response of each sign
+#'
+#' @param x An `mvgam_species_effects` object
+#' @return Data frame, one row per effect
+#' @noRd
+sign_counts <- function(x) {
+  stats <- x$species
+  above <- stats$sig != 0
+  data.frame(
+    effect = colnames(stats$point),
+    positive = colSums(above & stats$point > 0),
+    negative = colSums(above & stats$point < 0),
+    species = nrow(stats$point)
+  )
+}
+
+
+#' @rdname species_effects
+#' @method summary mvgam_species_effects_list
+#' @export
+summary.mvgam_species_effects_list <- function(object,
+                                               type = c("species", "traits"),
+                                               ...) {
+  type <- match.arg(type)
+  rlang::check_dots_empty()
+  # One fit may call its species column `series` and another `species`.
+  # The first fit names the column.
+  rows_name <- if (type == "species") object[[1L]]$species_column else "trait"
+  rows <- lapply(names(object), function(model) {
+    data.frame(model = model,
+               effect_rows(effects_panel(object[[model]], type), rows_name,
+                           object[[model]]$probs),
+               check.names = FALSE)
+  })
+  tibble::as_tibble(do.call(rbind, rows))
+}
+
+
+#' @rdname species_effects
+#' @method print mvgam_species_effects_list
+#' @export
+print.mvgam_species_effects_list <- function(x, digits = 2L, ...) {
+  rlang::check_dots_empty()
+  counts <- do.call(rbind, lapply(names(x), function(model) {
+    data.frame(model = model, sign_counts(x[[model]]))
+  }))
+  cat_titled_table(
+    paste0("Species by sign of response, prob_nonzero > ",
+           x[[1L]]$prob_threshold),
+    counts, digits,
+    "summary() gives each species' estimate and interval in each model.",
+    max_rows = 20L
+  )
+  invisible(x)
+}
+
+
 #' @param supported_only Logical. `TRUE` leaves blank every effect whose
 #'   `prob_nonzero` is at most `prob_threshold`. Defaults to `FALSE`.
+#' @param species Character vector of the species to draw. `NULL` (the
+#'   default) draws every species.
 #' @rdname species_effects
 #' @method plot mvgam_species_effects
 #' @export
 plot.mvgam_species_effects <- function(x, type = c("species", "traits"),
-                                       supported_only = FALSE, ...) {
+                                       supported_only = FALSE,
+                                       species = NULL, ...) {
   type <- match.arg(type)
   checkmate::assert_flag(supported_only)
   rlang::check_dots_empty()
-  stats <- effects_panel(x, type)
+  stats <- keep_species(effects_panel(x, type), species, type)
   rows_lab <- if (type == "species") x$species_column else "Trait"
   set_color_scheme_local()
   # One effect fills one column of a heatmap. Its estimates then take
@@ -477,26 +549,85 @@ plot.mvgam_species_effects <- function(x, type = c("species", "traits"),
 }
 
 
+#' @rdname species_effects
+#' @method plot mvgam_species_effects_list
+#' @export
+plot.mvgam_species_effects_list <- function(x, type = c("species", "traits"),
+                                            supported_only = FALSE,
+                                            species = NULL, ...) {
+  type <- match.arg(type)
+  checkmate::assert_flag(supported_only)
+  rlang::check_dots_empty()
+  set_color_scheme_local()
+  rows <- do.call(rbind, lapply(names(x), function(model) {
+    stats <- keep_species(effects_panel(x[[model]], type), species, type)
+    if (ncol(stats$point) != 1L) {
+      stop(insight::format_error(c(
+        "A plot of several fits draws one effect.",
+        x = paste0("Effects: ", paste0("'", colnames(stats$point), "'",
+                                       collapse = ", "), "."),
+        i = "Name one numeric covariate in 'variables'."
+      )), call. = FALSE)
+    }
+    data.frame(model = model, effect_rows(stats, "row", x[[model]]$probs),
+               check.names = FALSE)
+  }))
+  rows$model <- factor(rows$model, levels = names(x))
+  if (supported_only) rows <- rows[rows$sig, , drop = FALSE]
+  effect_intervals(
+    rows, if (type == "species") x[[1L]]$species_column else "Trait"
+  ) +
+    mvgam_facet_series(scales = "fixed", var = "model")
+}
+
+
+#' The summary matrices of the chosen species
+#'
+#' @param stats The summary matrices of one panel
+#' @param species The species to keep, or `NULL` for all
+#' @param type `"species"` or `"traits"`
+#' @return `stats`, its rows restricted to `species`
+#' @noRd
+keep_species <- function(stats, species, type) {
+  if (is.null(species)) {
+    return(stats)
+  }
+  checkmate::assert_character(species, any.missing = FALSE, min.len = 1L,
+                              unique = TRUE)
+  if (type == "traits") {
+    stop(insight::format_error(c(
+      "'species' applies to 'type = \"species\"'.",
+      i = "Trait effects are common to the species."
+    )), call. = FALSE)
+  }
+  rows <- resolve_series(species, rownames(stats$point))
+  lapply(stats, function(m) m[rows, , drop = FALSE])
+}
+
+
 #' Each species' or trait's effect of one covariate, with its interval
 #'
-#' The rows run in order of their estimate.
+#' The rows run in order of their estimate, averaged over the fits when
+#' there are several.
 #'
 #' @param rows Data frame from `effect_rows()` for one effect, with its
 #'   rows named `row`
-#' @param rows_lab Character label of the rows
+#' @param rows_lab Character label of the rows, or `NULL` for none
+#' @param x_lab Character label of the estimates
 #' @return A `ggplot` object
 #' @noRd
-effect_intervals <- function(rows, rows_lab) {
+effect_intervals <- function(rows, rows_lab,
+                             x_lab = paste0("Effect of ", rows$effect[1L])) {
   checkmate::assert_data_frame(rows)
-  checkmate::assert_string(rows_lab)
+  checkmate::assert_string(rows_lab, null.ok = TRUE)
   bounds <- grep("^Q", names(rows), value = TRUE)
-  rows$row <- factor(rows$row, levels = rows$row[order(rows$Estimate)])
+  rows$row <- stats::reorder(factor(rows$row), rows$Estimate)
   ggplot2::ggplot(rows, ggplot2::aes(x = .data$Estimate, y = .data$row)) +
     reference_line(xintercept = 0) +
     ggplot2::geom_pointrange(
       ggplot2::aes(xmin = .data[[bounds[1L]]], xmax = .data[[bounds[2L]]]),
       colour = mvgam_colour("dark_highlight")
     ) +
-    ggplot2::labs(x = paste0("Effect of ", rows$effect[1L]), y = rows_lab) +
+    ggplot2::labs(x = x_lab, y = rows_lab) +
     mvgam_theme()
 }

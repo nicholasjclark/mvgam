@@ -4042,7 +4042,8 @@ extract_and_validate_trend_components <- function(data, mv_spec,
       "series"
     }
     by_lv_res <- detect_and_rewrite_by_lv(
-      mv_spec$base_formula, target = target, series_var = series_var
+      mv_spec$base_formula, target = target, series_var = series_var,
+      single_factor = factor_active && spec_n_lv(parsed_trend) == 1L
     )
     if (by_lv_res$has_by_lv) {
       if (!factor_active && identical(attr(data, "mvgam_series_source"),
@@ -4055,12 +4056,8 @@ extract_and_validate_trend_components <- function(data, mv_spec,
                      "response its own effect in 'formula'.")
         )), call. = FALSE)
       }
-      if (factor_active && spec_n_lv(parsed_trend) < 2L) {
-        stop(insight::format_error(c(
-          "'lv_axis()' requires at least two latent factors.",
-          x = "The trend has one factor, which takes every effect.",
-          i = "Drop 'lv_axis()' from the term, or raise 'n_lv'."
-        )), call. = FALSE)
+      if (factor_active && spec_n_lv(parsed_trend) == 1L) {
+        refuse_redundant_lv_axis(by_lv_res$formula)
       }
       had_by_lv <- TRUE
       by_lv_target <- target

@@ -21,6 +21,13 @@
 * The far upper tails of COM-Poisson and `tweedie()` are computed directly, where one minus the lower tail rounded to zero
 * A `constant()` prior holds a trend parameter at its value, as in brms. `prior(constant(1), class = sigma_trend)` fixes the latent scales of a multivariate probit
 * Fixes to `constant()` priors and `mo()` terms, mainly in `trend_formula`
+* `conditional_effects(series = )` draws the series it names. It drew the first series whichever was named. Several names draw a panel each
+* `species_effects()` takes a named list of fits and compares a covariate's effects across them. Its plots take `species`
+* `plot(fit, type = "data")` draws the observed data of any fit
+* `jsdgam(n_lv = 0)` fits the species without latent factors, to compare with a factor model
+* `plot()` and `summary()` of `residual_cor()` take `series`, to show one species' correlations with every other
+* The `Est.Error` of a correlation in `residual_cor()` is the posterior SD of the correlation. It was too large. Estimates and intervals are unchanged
+* `lv_axis()` terms work in a model with one latent factor
 * The ordered beta family of brms 2.24.0 (`"ordbeta"`) is supported
 * A `time` covariate in `trend_formula`, as in `s(time)`, is fitted on the values of `time`. Models whose times are not 1, 2, 3, ... were fitted on the order of the times and should be refitted (thanks to @npatt01 #122)
 * `trend_formula` takes matrix covariates, for distributed lag effects (thanks to @matt-w-rees #32)
