@@ -89,7 +89,8 @@ every argument.
   [`brms::zero_inflated_beta()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
   or
   [`brms::zero_one_inflated_beta()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  when the bounds are attainable.
+  when the bounds are attainable. `"ordbeta"`, the ordered beta family
+  of brms 2.24.0, lets one predictor move the bounds and the mean.
 
 - Compositions and choices among categories:
 

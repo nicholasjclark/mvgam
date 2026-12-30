@@ -83,6 +83,7 @@
 - Fixes to
   [`constant()`](https://paulbuerkner.com/brms/reference/constant.html)
   priors and `mo()` terms, mainly in `trend_formula`
+- The ordered beta family of brms 2.24.0 (`"ordbeta"`) is supported
 - mvgam no longer warns about a model’s design: terms shared by the
   observation and trend formulas, a simplex
   [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)

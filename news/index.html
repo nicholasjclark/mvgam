@@ -100,6 +100,7 @@
 <li>A <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> prior holds a trend parameter at its value, as in brms. <code>prior(constant(1), class = sigma_trend)</code> fixes the latent scales of a multivariate probit</li>
 <li>Fixes to <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> priors and <code>mo()</code> terms, mainly in <code>trend_formula</code>
 </li>
+<li>The ordered beta family of brms 2.24.0 (<code>"ordbeta"</code>) is supported</li>
 <li>mvgam no longer warns about a model’s design: terms shared by the observation and trend formulas, a simplex <code><a href="../reference/jsdgam.html">jsdgam()</a></code> formula without a species term, a phylogeny that is not ultrametric or an intercept-only <code>nmix("poisson_poisson")</code>
 </li>
 <li>
