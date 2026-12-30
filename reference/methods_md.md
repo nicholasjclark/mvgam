@@ -140,7 +140,7 @@ md
 #> 
 #> ## Implementation
 #> 
-#> Fitted with mvgam 2.0.0.9001 (brms 2.24.1; Stan 2.40.0 via cmdstanr). Hamiltonian Monte Carlo: 2 chains, 1000 warmup + 1000 sampling iterations per chain.
+#> Fitted with mvgam 2.0.0.9001 (brms 2.24.3; Stan 2.40.0 via cmdstanr). Hamiltonian Monte Carlo: 2 chains, 1000 warmup + 1000 sampling iterations per chain.
 #> 
 #> ```
 #> mvgam(

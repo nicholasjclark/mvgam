@@ -100,6 +100,11 @@ without factors. It refuses:
 
 - the brms autocorrelation terms
 
+Both formulas refuse a smooth with shape constraints, such as
+`s(x, bs = "mpi")` from scam or `s(x, bs = "sc", xt = "m+")` from mgcv.
+brms fits the basis without its constraint. `mo()` gives a monotonic
+effect of an integer or an ordered factor in either formula.
+
 ## Multivariate models
 
 A multivariate model, written with `mvbind()` or `bf() + bf()`, takes
@@ -175,7 +180,7 @@ get_prior(f, data = simdat$data_train, family = poisson())
 #>       default
 #>  (vectorized)
 stancode(f, data = simdat$data_train, family = poisson())
-#> // Generated with mvgam 2.0.0.9001 using brms 2.24.1
+#> // Generated with mvgam 2.0.0.9001 using brms 2.24.3
 #> functions {
 #>   
 #> }

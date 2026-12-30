@@ -148,7 +148,12 @@ the response was observed.</p></li>
 <li><p><code>mi()</code>, which brms imputes as a response</p></li>
 <li><p><code>cs()</code>, which shifts an ordinal response's thresholds</p></li>
 <li><p>the brms autocorrelation terms</p></li>
-</ul></div>
+</ul><p>Both formulas refuse a smooth with shape constraints, such as
+<code>s(x, bs = "mpi")</code> from <span class="pkg">scam</span> or
+<code>s(x, bs = "sc", xt = "m+")</code> from <span class="pkg">mgcv</span>. brms fits the basis
+without its constraint. <code>mo()</code> gives a monotonic effect of an integer
+or an ordered factor in either formula.</p>
+    </div>
     <div class="section level2">
     <h2 id="multivariate-models">Multivariate models<a class="anchor" aria-label="anchor" href="#multivariate-models"></a></h2>
 
@@ -220,7 +225,7 @@ types need separate models.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (vectorized)</span>
 <span class="r-in"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/stancode.html" class="external-link">stancode</a></span><span class="op">(</span><span class="va">f</span>, data <span class="op">=</span> <span class="va">simdat</span><span class="op">$</span><span class="va">data_train</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> // Generated with mvgam 2.0.0.9001 using brms 2.24.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> // Generated with mvgam 2.0.0.9001 using brms 2.24.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> functions {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> }</span>

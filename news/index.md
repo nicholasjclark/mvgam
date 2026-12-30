@@ -80,6 +80,9 @@
   prior holds a trend parameter at its value, as in brms.
   `prior(constant(1), class = sigma_trend)` fixes the latent scales of a
   multivariate probit
+- Fixes to
+  [`constant()`](https://paulbuerkner.com/brms/reference/constant.html)
+  priors and `mo()` terms, mainly in `trend_formula`
 - mvgam no longer warns about a model’s design: terms shared by the
   observation and trend formulas, a simplex
   [`jsdgam()`](https://nicholasjclark.github.io/mvgam/reference/jsdgam.md)

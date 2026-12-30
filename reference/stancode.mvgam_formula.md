@@ -255,7 +255,7 @@ mf <- mvgam_formula(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1))
 # parameters carry a `_trend` suffix.
 code <- stancode(mf, data = dat, family = poisson())
 code
-#> // Generated with mvgam 2.0.0.9001 using brms 2.24.1
+#> // Generated with mvgam 2.0.0.9001 using brms 2.24.3
 #> functions {
 #>   
 #> }
