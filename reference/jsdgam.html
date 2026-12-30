@@ -180,7 +180,7 @@ composition matrix.</p></dd>
 <dd><p>Optional held-out <code>data.frame</code>, stored on the fit
 as <code>object$test_data</code>. Fitting draws no forecasts. <code><a href="https://generics.r-lib.org/reference/forecast.html" class="external-link">forecast()</a></code>
 called without <code>newdata</code> forecasts these times, carrying the fitted
-latent state forward. <code>plot(fit, type = "series")</code> overlays them.
+latent state forward. <code>plot(fit, type = "data")</code> overlays them.
 <code>posterior_predict()</code> on these data uses the covariate part alone.
 The section 'Which prediction function?' of <code><a href="predict.mvgam.html">predict.mvgam()</a></code>
 compares the two.</p></dd>
@@ -235,8 +235,11 @@ tails.</p></dd>
 
 
 <dt id="arg-n-lv">n_lv<a class="anchor" aria-label="anchor" href="#arg-n-lv"></a></dt>
-<dd><p>Integer number of latent factors, from 1 to the number
-of species. Defaults to 2. The residual covariance
+<dd><p>Integer number of latent factors, from 0 to the number
+of species. Defaults to 2. <code>n_lv = 0</code> fits the species' responses
+to the covariates of <code>formula</code> without any factors. Compare its
+<code><a href="species_effects.html">species_effects()</a></code> with those of a factor model to see what the
+factors change. The residual covariance
 <code>Z Z' + diag(Psi^2)</code> has rank at most the number of species.
 Further columns of <code>Z</code> add nothing.</p>
 <p>Under the default normal prior on <code>Z</code>, or a structured prior

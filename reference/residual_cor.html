@@ -237,9 +237,10 @@ in the same way, before its global and group correlations are mixed.</p>
 contemporaneous shocks. Its transition matrix spreads each shock
 across series at every step. The two correlations can differ
 substantially.</p>
-<p>Intervals and spreads of correlations are computed on the Fisher-z
-scale, <code>atanh(r)</code>, then back-transformed. The intervals stay inside
-<code>(-1, 1)</code>. The reported matrix summarises each entry
+<p>The estimate and interval of a correlation are computed on the
+Fisher-z scale, <code>atanh(r)</code>, then back-transformed. The intervals stay
+inside <code>(-1, 1)</code>. <code>Est.Error</code> is the spread of the correlation's own
+draws. The reported matrix summarises each entry
 separately. It need not be positive semi-definite, most visibly when
 a few factors drive many series. A computation that factorises the
 matrix, such as <code><a href="https://rdrr.io/r/base/chol.html" class="external-link">chol()</a></code>, takes <code>summary = FALSE</code>, whose per-draw

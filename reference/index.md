@@ -605,7 +605,10 @@ responses to covariates and community summaries.
 - [`species_effects()`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
   [`summary(`*`<mvgam_species_effects>`*`)`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
   [`print(`*`<mvgam_species_effects>`*`)`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
+  [`summary(`*`<mvgam_species_effects_list>`*`)`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
+  [`print(`*`<mvgam_species_effects_list>`*`)`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
   [`plot(`*`<mvgam_species_effects>`*`)`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
+  [`plot(`*`<mvgam_species_effects_list>`*`)`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
   : How each species responds to covariates
 
 - [`variance_partition()`](https://nicholasjclark.github.io/mvgam/reference/variance_partition.md)

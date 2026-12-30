@@ -8,7 +8,7 @@ Draws one of the standard views of a fitted model, chosen by `type`.
 # S3 method for class 'mvgam'
 plot(
   x,
-  type = c("residuals", "smooths", "trend", "factors", "series", "latent_state"),
+  type = c("residuals", "smooths", "trend", "factors", "data", "latent_state", "series"),
   series = NULL,
   resp = NULL,
   ndraws = NULL,
@@ -69,7 +69,7 @@ plot(
       [`active_factors()`](https://nicholasjclark.github.io/mvgam/reference/active_factors.md)
       reports the variance each factor carries.
 
-  `"series"`
+  `"data"`
 
   :   The observed data the fit carries. An
       [`occ()`](https://nicholasjclark.github.io/mvgam/reference/occ.md),
@@ -82,7 +82,7 @@ plot(
       fit does, draws each series' proportion of sites above zero and
       its mean over sites.
       [`mvgam_data()`](https://nicholasjclark.github.io/mvgam/reference/mvgam_data.md)
-      plots data before a fit.
+      plots data before a fit. `"series"` draws the same plot.
 
   `"latent_state"`
 
@@ -100,7 +100,7 @@ plot(
 
 - series:
 
-  A series index or name. `"trend"` and `"series"` also take `"all"`,
+  A series index or name. `"trend"` and `"data"` also take `"all"`,
   their default. `"residuals"` draws one series, the first by default.
   `"latent_state"` draws the series it names, all by default.
   `"smooths"` and `"factors"` ignore it.
@@ -113,7 +113,7 @@ plot(
 - ndraws:
 
   The number of posterior draws, or `NULL` for every draw. `"residuals"`
-  takes 100 by default. `"factors"` and `"series"` ignore it.
+  takes 100 by default. `"factors"` and `"data"` ignore it.
 
 - component:
 
@@ -174,6 +174,10 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
 
 # Residual diagnostics, the default
 plot(mod)
+
+
+# The observed data
+plot(mod, type = "data")
 
 
 # The smooth of x and the latent AR(1) trend

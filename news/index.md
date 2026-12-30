@@ -83,6 +83,24 @@
 - Fixes to
   [`constant()`](https://paulbuerkner.com/brms/reference/constant.html)
   priors and `mo()` terms, mainly in `trend_formula`
+- `conditional_effects(series = )` draws the series it names. It drew
+  the first series whichever was named. Several names draw a panel each
+- [`species_effects()`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
+  takes a named list of fits and compares a covariate’s effects across
+  them. Its plots take `species`
+- `plot(fit, type = "data")` draws the observed data of any fit
+- `jsdgam(n_lv = 0)` fits the species without latent factors, to compare
+  with a factor model
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) of
+  [`residual_cor()`](https://nicholasjclark.github.io/mvgam/reference/residual_cor.md)
+  take `series`, to show one species’ correlations with every other
+- The `Est.Error` of a correlation in
+  [`residual_cor()`](https://nicholasjclark.github.io/mvgam/reference/residual_cor.md)
+  is the posterior SD of the correlation. It was too large. Estimates
+  and intervals are unchanged
+- [`lv_axis()`](https://nicholasjclark.github.io/mvgam/reference/lv_axis.md)
+  terms work in a model with one latent factor
 - The ordered beta family of brms 2.24.0 (`"ordbeta"`) is supported
 - A `time` covariate in `trend_formula`, as in `s(time)`, is fitted on
   the values of `time`. Models whose times are not 1, 2, 3, … were

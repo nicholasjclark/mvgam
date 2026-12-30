@@ -16,8 +16,8 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
 <meta property="og:title" content="Joint species distribution models with mvgam">
-<meta name="description" content="Fit joint species distribution models in R with mvgam, using latent factors for residual species correlations and ordination.">
-<meta property="og:description" content="Fit joint species distribution models in R with mvgam, using latent factors for residual species correlations and ordination.">
+<meta name="description" content="Fit joint species distribution models in R with mvgam. A worked analysis of ant communities covers species responses to habitat, community turnover, species associations and prediction at new sites.">
+<meta property="og:description" content="Fit joint species distribution models in R with mvgam. A worked analysis of ant communities covers species responses to habitat, community turnover, species associations and prediction at new sites.">
 <meta property="og:image" content="https://nicholasjclark.github.io/mvgam/logo.png">
 </head>
 <body>
@@ -102,7 +102,7 @@
                         <h4 data-toc-skip class="author">Nicholas J
 Clark</h4>
             
-            <h4 data-toc-skip class="date">2026-12-22</h4>
+            <h4 data-toc-skip class="date">2026-12-30</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/nicholasjclark/mvgam/blob/master/vignettes/articles/jsdgam.Rmd" class="external-link"><code>vignettes/articles/jsdgam.Rmd</code></a></small>
       <div class="d-none name"><code>jsdgam.Rmd</code></div>
@@ -110,368 +110,366 @@ Clark</h4>
 
     
     
-<p>Joint species distribution models (JSDMs) assign the species
-co-occurrence that remains once the measured environment is accounted
-for to a few latent factors (Warton et al. <a href="https://doi.org/10.1016/j.tree.2015.09.007" class="external-link">2015</a>; Ovaskainen
-et al. <a href="https://doi.org/10.1111/ele.12757" class="external-link">2017</a>). The
-loadings imply a residual covariance among species. The factor scores
-ordinate the sites.</p>
-<p><code><a href="../reference/jsdgam.html">jsdgam()</a></code> fits this model with the loadings identified by
-a QR rotation (Heaps and Jermyn <a href="https://doi.org/10.1007/s11222-024-10454-0" class="external-link">2024</a>). This
-article fits it to counts of epigaeic ants at 30 sites in south-eastern
-Australia (Gibb et al. <a href="https://doi.org/10.1007/s00442-014-3101-9" class="external-link">2015</a>) and adds
-three extensions in turn: environmental effects that act through the
-factors, a loadings prior informed by species traits and a prior under
-which the data decide how many factors are active. The <a href="https://nicholasjclark.github.io/mvgam/cheatsheets/jsdgam_cheatsheet.pdf">JSDM
-cheatsheet</a> summarises the functions on one page.</p>
+<p>Most of the native vegetation around Canberra has been cleared for
+grazing, crops and housing. Since the early 1980s, landholders have
+replanted patches of pasture with eucalypts and wattles. Gibb et al. (<a href="https://doi.org/10.1007/s00442-014-3101-9" class="external-link">2015</a>) trapped ants
+at 30 sites, from treeless pasture through plantings of different ages
+to woodland that was never cleared. I use their survey to find which
+ants a site loses and gains under trees. I then predict the ants of two
+paddocks that nobody has trapped.</p>
+<p>The models are joint species distribution models, fitted with
+<code><a href="../reference/jsdgam.html">jsdgam()</a></code>. Each species has its own relationship with
+habitat. A few latent factors, shared by all the species, take up the
+site-to-site variation that the habitat variables miss (Warton et al. <a href="https://doi.org/10.1016/j.tree.2015.09.007" class="external-link">2015</a>). The <a href="https://nicholasjclark.github.io/mvgam/cheatsheets/jsdgam_cheatsheet.pdf">cheatsheet</a>
+lists the functions on one page.</p>
 <div class="section level2">
-<h2 id="the-data">The data<a class="anchor" aria-label="anchor" href="#the-data"></a>
+<h2 id="trap-records-of-41-ants">Trap records of 41 ants<a class="anchor" aria-label="anchor" href="#trap-records-of-41-ants"></a>
 </h2>
-<p><code>antTraits</code> from the mvabund package holds counts of 41
-ant species at 30 sites, five environmental covariates and five species
-traits. Two traits are ordinal scores, which the code below converts to
-numbers. <code><a href="../reference/jsdgam.html">jsdgam()</a></code> takes one row per site and species:</p>
+<p>The data come with the mvabund package. Each site had ten pitfall
+traps, opened for 18 days in spring and again in autumn. Each number is
+how many of those 20 catches held the species. It measures how
+widespread an ant was at a site. It is no guide to how many ants lived
+there.</p>
+<p><code><a href="../reference/pivot_species_matrix.html">pivot_species_matrix()</a></code> turns a table with one row per
+site and one column per species into the long format
+<code><a href="../reference/jsdgam.html">jsdgam()</a></code> takes. I divide the habitat variables by 10. An
+effect is then the change for 10% more cover:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">antTraits</span>, package <span class="op">=</span> <span class="st">"mvabund"</span><span class="op">)</span></span>
-<span><span class="va">abund</span> <span class="op">&lt;-</span> <span class="va">antTraits</span><span class="op">$</span><span class="va">abund</span></span>
-<span><span class="co"># Restore the species names that make.names() mangled, such as</span></span>
-<span><span class="co"># "Pheidole.sp..A" for "Pheidole sp. A"</span></span>
-<span><span class="va">species_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"\\.(?=\\S)"</span>, <span class="st">" "</span>,</span>
-<span>                      <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"\\.\\."</span>, <span class="st">". "</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">abund</span><span class="op">)</span><span class="op">)</span>, perl <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">abund</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">species_names</span></span>
-<span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">antTraits</span><span class="op">$</span><span class="va">env</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">traits</span> <span class="op">&lt;-</span> <span class="va">antTraits</span><span class="op">$</span><span class="va">traits</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">traits</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">species_names</span></span>
-<span><span class="co"># Pilosity and polymorphism are scores stored as unordered factors</span></span>
-<span><span class="va">traits</span><span class="op">$</span><span class="va">Pilosity</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">traits</span><span class="op">$</span><span class="va">Pilosity</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">traits</span><span class="op">$</span><span class="va">Polymorphism</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">traits</span><span class="op">$</span><span class="va">Polymorphism</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">ants</span> <span class="op">&lt;-</span> <span class="va">antTraits</span><span class="op">$</span><span class="va">abund</span></span>
+<span><span class="va">habitat</span> <span class="op">&lt;-</span> <span class="va">antTraits</span><span class="op">$</span><span class="va">env</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Bare.ground"</span>, <span class="st">"Canopy.cover"</span>, <span class="st">"Shrub.cover"</span><span class="op">)</span><span class="op">]</span> <span class="op">/</span> <span class="fl">10</span></span>
 <span></span>
-<span><span class="va">ant_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  site <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">abund</span><span class="op">)</span><span class="op">)</span>, times <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">abund</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  species <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">abund</span><span class="op">)</span>, each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">abund</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                   levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">abund</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  counts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">abund</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">ant_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pivot_species_matrix.html">pivot_species_matrix</a></span><span class="op">(</span></span>
+<span>  <span class="va">ants</span>, site_covs <span class="op">=</span> <span class="va">habitat</span>,</span>
+<span>  site_id_name <span class="op">=</span> <span class="st">"site"</span>, series_name <span class="op">=</span> <span class="st">"species"</span>, values_to <span class="op">=</span> <span class="st">"records"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">ant_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">ant_data</span>, <span class="va">env</span><span class="op">[</span><span class="va">ant_data</span><span class="op">$</span><span class="va">site</span>, <span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<p>Because the variance of each species’ counts rises well above its
-mean, the counts take a negative binomial family:</p>
+<span><span class="va">ant_data</span><span class="op">$</span><span class="va">catches</span> <span class="op">&lt;-</span> <span class="fl">20</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">ant_data</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                       species site records Bare.ground Canopy.cover Shrub.cover</span></span>
+<span><span class="co">#&gt; 1        Amblyopone.australis    1       0         0.9         0.35        0.05</span></span>
+<span><span class="co">#&gt; 2     Aphaenogaster.longiceps    1       0         0.9         0.35        0.05</span></span>
+<span><span class="co">#&gt; 3 Camponotus.cinereus.amperei    1       0         0.9         0.35        0.05</span></span>
+<span><span class="co">#&gt; 4         Camponotus.claripes    1       2         0.9         0.35        0.05</span></span>
+<span><span class="co">#&gt; 5      Camponotus.consobrinus    1       1         0.9         0.35        0.05</span></span>
+<span><span class="co">#&gt; 6        Camponotus.nigriceps    1       6         0.9         0.35        0.05</span></span>
+<span><span class="co">#&gt;   catches</span></span>
+<span><span class="co">#&gt; 1      20</span></span>
+<span><span class="co">#&gt; 2      20</span></span>
+<span><span class="co">#&gt; 3      20</span></span>
+<span><span class="co">#&gt; 4      20</span></span>
+<span><span class="co">#&gt; 5      20</span></span>
+<span><span class="co">#&gt; 6      20</span></span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">moments</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">ant_data</span><span class="op">$</span><span class="va">counts</span>, <span class="va">ant_data</span><span class="op">$</span><span class="va">species</span>, <span class="va">mean</span><span class="op">)</span>,</span>
-<span>  var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">ant_data</span><span class="op">$</span><span class="va">counts</span>, <span class="va">ant_data</span><span class="op">$</span><span class="va">species</span>, <span class="va">var</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">moments</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">mean</span>, <span class="va">var</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_abline</a></span><span class="op">(</span>linetype <span class="op">=</span> <span class="st">"dashed"</span>, colour <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"#8F2727"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>trans <span class="op">=</span> <span class="st">"log1p"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>trans <span class="op">=</span> <span class="st">"log1p"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Mean count"</span>, y <span class="op">=</span> <span class="st">"Variance of counts"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure" style="text-align: center">
-<img src="figures/jsdgam-mean-variance-1.png" alt="Mean and variance of each species' counts on log1p axes. The dashed line marks the equality a Poisson family would imply." width="85%"><p class="caption">
-Mean and variance of each species’ counts on log1p axes. The dashed line
-marks the equality a Poisson family would imply.
-</p>
-</div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">antTraits</span><span class="op">$</span><span class="va">env</span><span class="op">$</span><span class="va">Canopy.cover</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  [1]  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.00</span></span>
+<span><span class="co">#&gt; [13]  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.00  0.25</span></span>
+<span><span class="co">#&gt; [25]  3.50  6.80 12.25 14.30 15.75 16.60</span></span></code></pre></div>
+<p>Only six of the 30 sites have more than 1% canopy cover. Every result
+about canopy below rests on those six.</p>
 </div>
 <div class="section level2">
-<h2 id="latent-factors-alone">Latent factors alone<a class="anchor" aria-label="anchor" href="#latent-factors-alone"></a>
+<h2 id="canopy-effects-with-and-without-latent-factors">Canopy effects with and without latent factors<a class="anchor" aria-label="anchor" href="#canopy-effects-with-and-without-latent-factors"></a>
 </h2>
-<p>The first model leaves all structure among species to two latent
-factors. <code>factor_formula = ~ -1</code> puts no covariates on the
-factors:</p>
+<p>I start without factors, by setting <code>n_lv = 0</code>. Each
+species gets its own slope for each habitat variable. The slopes are
+drawn from a common distribution, which steadies the estimates of ants
+with few records. A species cannot appear in more than 20 catches. The
+beta-binomial family respects that limit:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">mod_base</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jsdgam.html">jsdgam</a></span><span class="op">(</span></span>
-<span>  <span class="va">counts</span> <span class="op">~</span> <span class="fl">1</span>,</span>
-<span>  factor_formula <span class="op">=</span> <span class="op">~</span> <span class="op">-</span><span class="fl">1</span>,</span>
+<code class="sourceCode R"><span><span class="va">mod_alone</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jsdgam.html">jsdgam</a></span><span class="op">(</span></span>
+<span>  <span class="va">records</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">catches</span><span class="op">)</span> <span class="op">~</span> <span class="va">Bare.ground</span> <span class="op">+</span> <span class="va">Canopy.cover</span> <span class="op">+</span> <span class="va">Shrub.cover</span> <span class="op">+</span></span>
+<span>    <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="va">Bare.ground</span> <span class="op">+</span> <span class="va">Canopy.cover</span> <span class="op">+</span> <span class="va">Shrub.cover</span> <span class="op">|</span> <span class="va">species</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">ant_data</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">negbinomial</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  n_lv <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">beta_binomial</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  unit <span class="op">=</span> <span class="va">site</span>,</span>
 <span>  species <span class="op">=</span> <span class="va">species</span>,</span>
-<span>  chains <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">2025</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
+<span>  n_lv <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  chains <span class="op">=</span> <span class="fl">4</span>, cores <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">2025</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/ordinate.html">ordinate()</a></code> draws the posterior medians of the site
-scores and the species loadings as a biplot:</p>
+<p>The usual joint model keeps those slopes and adds two factors:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ordinate.html">ordinate</a></span><span class="op">(</span><span class="va">mod_base</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">mod_slopes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">mod_alone</span>, n_lv <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span></span></code></pre></div>
+<p>The raw records show a few widespread ants and many scarce ones:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mod_alone</span>, type <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/jsdgam-ordinate-base-1.png" alt="Biplot of the site scores (numbered points) and species loadings (arrows) from the model with latent factors alone." width="85%"><p class="caption">
-Biplot of the site scores (numbered points) and species loadings
-(arrows) from the model with latent factors alone.
+<img src="figures/jsdgam-raw-1.png" alt="Proportion of the 30 sites where each ant was trapped (left). Its mean number of records per site, with the central 80% of sites (right)." width="85%"><p class="caption">
+Proportion of the 30 sites where each ant was trapped (left). Its mean
+number of records per site, with the central 80% of sites (right).
 </p>
 </div>
-<p>The loadings of Aphaenogaster longiceps and Crematogaster sp. A lie
-furthest from the origin. Their abundances vary most across sites beyond
-what the intercepts predict.</p>
+<p><code><a href="../reference/species_effects.html">species_effects()</a></code> takes a list of models and compares
+the effect of canopy in each:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">effects</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/species_effects.html">species_effects</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"No factors"</span> <span class="op">=</span> <span class="va">mod_alone</span>, <span class="st">"Two factors"</span> <span class="op">=</span> <span class="va">mod_slopes</span><span class="op">)</span>,</span>
+<span>  variables <span class="op">=</span> <span class="st">"Canopy.cover"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">effects</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="figures/jsdgam-two-models-1.png" alt="Change in the log odds of a trap record for 10% more canopy cover, with 95% credible intervals." width="85%"><p class="caption">
+Change in the log odds of a trap record for 10% more canopy cover, with
+95% credible intervals.
+</p>
+</div>
+<p><em>Iridomyrmex rufoniger</em> is at the bottom of the figure. It
+averaged 15.8 records at open sites and 3.3 at the six shaded ones. The
+first model shows a clear decline. In the second, its interval crosses
+zero, as do those of the other ants that were scarcer in shade.</p>
+<p>The factors cause this. They can follow any difference between sites.
+A factor that runs from open to shaded sites explains the missing ants
+as well as canopy does, which leaves the canopy slopes uncertain. Every
+joint model with free latent factors is open to the same problem. It is
+worth fitting the model without factors to see what changes.</p>
 </div>
 <div class="section level2">
-<h2 id="environmental-effects-on-the-factors">Environmental effects on the factors<a class="anchor" aria-label="anchor" href="#environmental-effects-on-the-factors"></a>
+<h2 id="habitat-effects-that-act-through-the-factors">Habitat effects that act through the factors<a class="anchor" aria-label="anchor" href="#habitat-effects-that-act-through-the-factors"></a>
 </h2>
-<p>A constrained ordination lets the environment move the sites along
-the factors. <code><a href="../reference/lv_axis.html">lv_axis()</a></code> in <code>factor_formula</code> gives
-each factor its own slope on a covariate. Each species then responds to
-the covariate through its loadings, with two slopes per covariate in
-place of 41:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">mod_env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jsdgam.html">jsdgam</a></span><span class="op">(</span></span>
-<span>  <span class="va">counts</span> <span class="op">~</span> <span class="fl">1</span>,</span>
+<p>The conflict goes away if habitat is allowed to explain the factors.
+<code><a href="../reference/lv_axis.html">lv_axis()</a></code> in <code>factor_formula</code> gives each factor
+its own response to each habitat variable. A species responds to habitat
+through its loadings on the factors:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mod_shared</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jsdgam.html">jsdgam</a></span><span class="op">(</span></span>
+<span>  <span class="va">records</span> <span class="op">|</span> <span class="fu">trials</span><span class="op">(</span><span class="va">catches</span><span class="op">)</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">species</span><span class="op">)</span>,</span>
 <span>  factor_formula <span class="op">=</span> <span class="op">~</span> <span class="op">-</span><span class="fl">1</span> <span class="op">+</span> <span class="va">Bare.ground</span><span class="op">:</span><span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="va">Canopy.cover</span><span class="op">:</span><span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="va">Shrub.cover</span><span class="op">:</span><span class="fu"><a href="../reference/lv_axis.html">lv_axis</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">ant_data</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">negbinomial</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  n_lv <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">beta_binomial</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  unit <span class="op">=</span> <span class="va">site</span>,</span>
 <span>  species <span class="op">=</span> <span class="va">species</span>,</span>
-<span>  chains <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">2025</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef</a></span><span class="op">(</span><span class="va">mod_env</span>, trend_effects <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                               Estimate Est.Error       Q2.5     Q97.5</span></span>
-<span><span class="co">#&gt; Bare.ground:.trend1_trend   0.14965399 0.2196317 -0.2882700 0.5743736</span></span>
-<span><span class="co">#&gt; Bare.ground:.trend2_trend   0.14799538 0.2412444 -0.3392141 0.5947688</span></span>
-<span><span class="co">#&gt; .trend1:Canopy.cover_trend  0.39962106 0.3542080 -0.3703361 1.0261020</span></span>
-<span><span class="co">#&gt; .trend2:Canopy.cover_trend  0.58088138 0.4424341 -0.5632464 1.2409565</span></span>
-<span><span class="co">#&gt; .trend1:Shrub.cover_trend  -0.01727280 0.2196022 -0.4395489 0.4176590</span></span>
-<span><span class="co">#&gt; .trend2:Shrub.cover_trend   0.09705056 0.2289041 -0.3580461 0.5441978</span></span></code></pre></div>
-<p><code><a href="https://rdrr.io/pkg/nlme/man/fixed.effects.html" class="external-link">fixef()</a></code> reports the slopes in the same rotated basis as
-the identified loadings <code>Z_tilde</code>. A species’ response is the
-product of its loadings and these slopes. <code><a href="../reference/species_effects.html">species_effects()</a></code>
-returns each species’ response to each covariate, draw by draw, on the
-log scale of expected counts. A black outline marks a response whose
-sign has a posterior probability above 0.95:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">se</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/species_effects.html">species_effects</a></span><span class="op">(</span><span class="va">mod_env</span>, variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Bare.ground"</span>, <span class="st">"Canopy.cover"</span>,</span>
-<span>                                             <span class="st">"Shrub.cover"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">se</span><span class="op">)</span></span></code></pre></div>
-<div class="figure" style="text-align: center">
-<img src="figures/jsdgam-species-effects-1.png" alt="Posterior mean response of each species to one standard deviation of each covariate, on the log scale of expected counts. Outlined cells have a posterior probability of their sign above 0.95." width="85%"><p class="caption">
-Posterior mean response of each species to one standard deviation of
-each covariate, on the log scale of expected counts. Outlined cells have
-a posterior probability of their sign above 0.95.
-</p>
-</div>
-<p>Under denser canopy 9 of the 41 species become more abundant and 10
-less abundant, each with a posterior probability above 0.95. The mean
-responses run from -1.01 for Monomorium rothsteini to 1.91 for
-Aphaenogaster longiceps. <code>summary(se)</code> lists every species’
-estimate and interval.</p>
-</div>
-<div class="section level2">
-<h2 id="trait-informed-loadings">Trait-informed loadings<a class="anchor" aria-label="anchor" href="#trait-informed-loadings"></a>
-</h2>
-<p>The default prior treats every species’ loadings as independent. The
-<code>traits</code> argument replaces it with the structured prior of
-Heaps and Jermyn (<a href="https://doi.org/10.1007/s11222-024-10454-0" class="external-link">2024</a>). Each column
-of loadings is drawn from a multivariate normal whose covariance among
-species comes from a kernel on the standardised traits, with one length
-scale per trait. A short length scale lets that trait separate species’
-loadings. A long one leaves them exchangeable.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">mod_traits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jsdgam.html">jsdgam</a></span><span class="op">(</span></span>
-<span>  <span class="va">counts</span> <span class="op">~</span> <span class="fl">1</span>,</span>
-<span>  factor_formula <span class="op">=</span> <span class="op">~</span> <span class="op">-</span><span class="fl">1</span>,</span>
-<span>  data <span class="op">=</span> <span class="va">ant_data</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">negbinomial</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  n_lv <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  traits <span class="op">=</span> <span class="va">traits</span>,</span>
-<span>  unit <span class="op">=</span> <span class="va">site</span>,</span>
-<span>  species <span class="op">=</span> <span class="va">species</span>,</span>
-<span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span>,</span>
-<span>  chains <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">2025</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
+<span>  chains <span class="op">=</span> <span class="fl">4</span>, cores <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">2025</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Each length scale is named for its trait:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/mcmc_plot.brmsfit.html" class="external-link">mcmc_plot</a></span><span class="op">(</span><span class="va">mod_traits</span>, variable <span class="op">=</span> <span class="st">"theta_features"</span>, regex <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>          type <span class="op">=</span> <span class="st">"intervals"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure" style="text-align: center">
-<img src="figures/jsdgam-theta-1.png" alt="Posterior medians with 50% and 90% credible intervals of the length scale of each trait." width="85%"><p class="caption">
-Posterior medians with 50% and 90% credible intervals of the length
-scale of each trait.
-</p>
-</div>
-<p>The median length scale of Femur length, 0.29, is the shortest of the
-traits. It falls below the 5% quantile of every other trait’s length
-scale. A shorter length scale gives a trait’s differences between
-species more weight in the loadings prior.
-<code><a href="../reference/compare_loadings.html">compare_loadings()</a></code> aligns the two fits’ loadings by a
-Procrustes rotation and draws how far each species moved:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/species_effects.html">species_effects</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"No factors"</span> <span class="op">=</span> <span class="va">mod_alone</span>, <span class="st">"Two factors"</span> <span class="op">=</span> <span class="va">mod_slopes</span>,</span>
+<span>       <span class="st">"Through the factors"</span> <span class="op">=</span> <span class="va">mod_shared</span><span class="op">)</span>,</span>
+<span>  variables <span class="op">=</span> <span class="st">"Canopy.cover"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; Species by sign of response, prob_nonzero &gt; 0.95</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  model               effect       positive negative species</span></span>
+<span><span class="co">#&gt;  No factors          Canopy.cover 8        11       41     </span></span>
+<span><span class="co">#&gt;  Two factors         Canopy.cover 9         0       41     </span></span>
+<span><span class="co">#&gt;  Through the factors Canopy.cover 9        12       41     </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; summary() gives each species' estimate and interval in each model.</span></span></code></pre></div>
+<p>Most of the declines return. This model has a cost. With two factors,
+all 41 ants must respond to habitat along the same two directions. An
+ant with an unusual response to shrub cover, say, would be described
+poorly.</p>
+<p><code><a href="../reference/pp_check.mvgam.html">pp_check()</a></code> compares the records with those the model
+expects. <code>incl_autocor = TRUE</code> uses the factor values
+estimated for these sites:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/compare_loadings.html">compare_loadings</a></span><span class="op">(</span><span class="va">mod_base</span>, <span class="va">mod_traits</span>,</span>
-<span>                 labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"uninformed"</span>, <span class="st">"trait-informed"</span><span class="op">)</span>,</span>
-<span>                 label_species <span class="op">=</span> <span class="st">"shift"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pp_check.mvgam.html">pp_check</a></span><span class="op">(</span><span class="va">mod_shared</span>, type <span class="op">=</span> <span class="st">"rootogram"</span>, ndraws <span class="op">=</span> <span class="fl">200</span>, incl_autocor <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Catches holding the species, of 20"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/jsdgam-compare-loadings-1.png" alt="Posterior median loadings of each species without and with the trait prior, aligned to a shared basis. Labels mark the ten species that moved furthest." width="85%"><p class="caption">
-Posterior median loadings of each species without and with the trait
-prior, aligned to a shared basis. Labels mark the ten species that moved
-furthest.
+<img src="figures/jsdgam-check-1.png" alt="Observed trap records (bars) and those the model expects (line, with a 90% interval), on a square-root scale." width="85%"><p class="caption">
+Observed trap records (bars) and those the model expects (line, with a
+90% interval), on a square-root scale.
 </p>
 </div>
-<p>Leave-one-out cross-validation compares the two priors on the same
-likelihood:</p>
+<p>The model reproduces the many absences and the small peak at 20.</p>
+</div>
+<div class="section level2">
+<h2 id="fitted-canopy-responses-of-six-ants">Fitted canopy responses of six ants<a class="anchor" aria-label="anchor" href="#fitted-canopy-responses-of-six-ants"></a>
+</h2>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">loo_cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mc-stan.org/loo/reference/loo_compare.html" class="external-link">loo_compare</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>uninformed <span class="op">=</span> <span class="fu"><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo</a></span><span class="op">(</span><span class="va">mod_base</span><span class="op">)</span>,</span>
-<span>                            `trait-informed` <span class="op">=</span> <span class="fu"><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo</a></span><span class="op">(</span><span class="va">mod_traits</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">loo_cmp</span></span>
-<span><span class="co">#&gt;           model elpd_diff se_diff p_worse diag_diff       diag_elpd</span></span>
-<span><span class="co">#&gt;  trait-informed       0.0     0.0      NA           18 k_psis &gt; 0.7</span></span>
-<span><span class="co">#&gt;      uninformed     -30.7     7.0    1.00           20 k_psis &gt; 0.7</span></span></code></pre></div>
-<p>Leave-one-out ranks the trait-informed prior first. The other trails
-it by 30.7 (SE 7.0) in expected log predictive density.</p>
+<code class="sourceCode R"><span><span class="va">six</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Iridomyrmex.rufoniger"</span>, <span class="st">"Iridomyrmex.bicknelli"</span>,</span>
+<span>         <span class="st">"Monomorium.rothsteini"</span>, <span class="st">"Aphaenogaster.longiceps"</span>,</span>
+<span>         <span class="st">"Camponotus.nigriceps"</span>, <span class="st">"Iridomyrmex.purpureus"</span><span class="op">)</span></span>
+<span><span class="va">canopy_axis</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span><span class="st">"Canopy cover (%)"</span>,</span>
+<span>                                  labels <span class="op">=</span> \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fl">10</span> <span class="op">*</span> <span class="va">x</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/conditional_effects.brmsfit.html" class="external-link">conditional_effects</a></span><span class="op">(</span><span class="va">mod_shared</span>, <span class="st">"Canopy.cover"</span>, series <span class="op">=</span> <span class="va">six</span>,</span>
+<span>                    points <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">canopy_axis</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="figures/jsdgam-curves-1.png" alt="Expected trap records along canopy cover at average bare ground and shrub cover, with 95% credible intervals. Points are the 30 sites. Each panel has its own vertical scale." width="85%"><p class="caption">
+Expected trap records along canopy cover at average bare ground and
+shrub cover, with 95% credible intervals. Points are the 30 sites. Each
+panel has its own vertical scale.
+</p>
+</div>
+<p><em>I. rufoniger</em> had 14 records at the most lightly shaded site
+and one or none at the sites with more than 12% cover. <em>A.
+longiceps</em> had 20 records at two shaded sites and none at two
+others, hence its wide interval.</p>
+<p>The curve for the meat ant, <em>I. purpureus</em>, is misleading. The
+model gives it a clear gain. Two sites with moderate canopy produce that
+gain. The three most shaded sites had one record or none. The model fits
+a straight line on the logit scale, which cannot rise and then fall. I
+would not report that meat ants gain from canopy.</p>
 </div>
 <div class="section level2">
-<h2 id="residual-correlations">Residual correlations<a class="anchor" aria-label="anchor" href="#residual-correlations"></a>
+<h2 id="the-community-along-the-canopy-gradient">The community along the canopy gradient<a class="anchor" aria-label="anchor" href="#the-community-along-the-canopy-gradient"></a>
 </h2>
-<p><code><a href="../reference/residual_cor.html">residual_cor()</a></code> summarises the posterior residual
-correlation between every pair of species.
-<code>plot(cluster = TRUE)</code> orders the species to bring blocks of
-co-occurring species onto the diagonal:</p>
+<p><code><a href="../reference/community.html">community()</a></code> adds the species up at each point of a
+gradient. Give it species traits and it averages them over the
+community, weighting each species by its expected records. Here the
+trait is whether an ant is an <em>Iridomyrmex</em>. The average is then
+the proportion of records that belong to the genus:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rcor</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/residual_cor.html">residual_cor</a></span><span class="op">(</span><span class="va">mod_traits</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">rcor</span>, cluster <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<div class="figure" style="text-align: center">
-<img src="figures/jsdgam-resid-cor-1.png" alt="Posterior mean residual correlations from the trait-informed model. Outlined cells have a posterior probability of their sign above 0.95." width="95%"><p class="caption">
-Posterior mean residual correlations from the trait-informed model.
-Outlined cells have a posterior probability of their sign above 0.95.
-</p>
-</div>
-<p>Of the 820 species pairs, 343 correlate positively and 62 negatively,
-each with a posterior probability of its sign above 0.95. A residual
-correlation may reflect a shared response to an unmeasured driver or an
-interaction between species. The model alone cannot tell the two
-apart.</p>
-</div>
-<div class="section level2">
-<h2 id="the-community-along-a-gradient">The community along a gradient<a class="anchor" aria-label="anchor" href="#the-community-along-a-gradient"></a>
-</h2>
-<p>Ecologists report a community by its richness and the traits of its
-species. To see how canopy cover changes both, <code><a href="../reference/community.html">community()</a></code>
-predicts every species along a gradient of canopy cover and combines the
-predictions draw by draw. It averages over the latent factors, which
-gives the expected community of a site with that cover:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">canopy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Canopy.cover <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.5</span>, <span class="fl">1.5</span>, length.out <span class="op">=</span> <span class="fl">25</span><span class="op">)</span>,</span>
-<span>                     Bare.ground <span class="op">=</span> <span class="fl">0</span>, Shrub.cover <span class="op">=</span> <span class="fl">0</span>, site <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">cm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/community.html">community</a></span><span class="op">(</span><span class="va">mod_env</span>, newdata <span class="op">=</span> <span class="va">canopy</span>, traits <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">cm</span><span class="op">)</span></span></code></pre></div>
-<div class="figure" style="text-align: center">
-<img src="figures/jsdgam-community-1.png" alt="Posterior median expected richness along canopy cover, with nested 20%, 40%, 60% and 80% credible intervals." width="85%"><p class="caption">
-Posterior median expected richness along canopy cover, with nested 20%,
-40%, 60% and 80% credible intervals.
-</p>
-</div>
-<p>Expected richness barely changes, from 24.2 species at the most open
-sites to 23.6 under the densest canopy. The posterior probability that
-dense canopy holds fewer species is 0.61.</p>
-<p>Richness counts species without regard to how common they are. Each
-species weighs into diversity and traits by its expected count. A Hill
-number gives how many equally common species would match the community’s
-evenness. Each trait panel gives the trait of an average individual
-ant:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">cm</span>, type <span class="op">=</span> <span class="st">"diversity"</span><span class="op">)</span></span></code></pre></div>
-<div class="figure" style="text-align: center">
-<img src="figures/jsdgam-community-diversity-1.png" alt="Hill numbers and abundance-weighted mean traits along canopy cover, with nested 20%, 40%, 60% and 80% credible intervals." width="85%"><p class="caption">
-Hill numbers and abundance-weighted mean traits along canopy cover, with
-nested 20%, 40%, 60% and 80% credible intervals.
-</p>
-</div>
-<p>The exponential of Shannon entropy, the Hill number of order one,
-peaks at 24 species near a canopy cover of -0.1 and falls to 18 under
-the densest canopy. Dense canopy keeps a list of species as long as open
-ground does, while a few of them come to dominate the counts.</p>
-<p><code>plot(cm, type = "cooccurrence")</code> draws the pairs of
-species found together more or less often than canopy cover
-predicts.</p>
-</div>
-<div class="section level2">
-<h2 id="how-many-factors">How many factors?<a class="anchor" aria-label="anchor" href="#how-many-factors"></a>
-</h2>
-<p>The models so far fixed two factors. A multiplicative gamma process
-prior (Bhattacharya and Dunson <a href="https://doi.org/10.1093/biomet/asr013" class="external-link">2011</a>) shrinks each
-column of loadings more strongly than the one before. With a generous
-ceiling, the data decide how many columns stay away from zero. The prior
-combines with the trait kernel through <code>loadings_prior</code>:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">mod_mgp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jsdgam.html">jsdgam</a></span><span class="op">(</span></span>
-<span>  <span class="va">counts</span> <span class="op">~</span> <span class="fl">1</span>,</span>
-<span>  factor_formula <span class="op">=</span> <span class="op">~</span> <span class="op">-</span><span class="fl">1</span>,</span>
-<span>  data <span class="op">=</span> <span class="va">ant_data</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">negbinomial</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  n_lv <span class="op">=</span> <span class="fl">6</span>,</span>
-<span>  loadings_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>column_shrinkage <span class="op">=</span> <span class="st">"mgp"</span>, features <span class="op">=</span> <span class="va">traits</span><span class="op">)</span>,</span>
-<span>  unit <span class="op">=</span> <span class="va">site</span>,</span>
-<span>  species <span class="op">=</span> <span class="va">species</span>,</span>
-<span>  chains <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">2025</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
+<code class="sourceCode R"><span><span class="va">genus</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  Iridomyrmex <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ants</span><span class="op">)</span>, <span class="st">"Iridomyrmex"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  row.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ants</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">along_canopy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/community.html">community</a></span><span class="op">(</span></span>
+<span>  <span class="va">mod_shared</span>, traits <span class="op">=</span> <span class="va">genus</span>,</span>
+<span>  newdata <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/marginaleffects/man/datagrid.html" class="external-link">datagrid</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">mod_shared</span>,</span>
+<span>                     Canopy.cover <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1.6</span>, by <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/active_factors.html">active_factors()</a></code> splits the covariance the factors give
-the species into principal dimensions. A dimension is active when its
-variance is at least a tenth of the leading dimension’s, with posterior
-probability of at least one half.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">af</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/active_factors.html">active_factors</a></span><span class="op">(</span><span class="va">mod_mgp</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">af</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">along_canopy</span><span class="op">)</span> <span class="op">+</span> <span class="va">canopy_axis</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/jsdgam-active-factors-1.png" alt="Posterior probability that each factor, largest first, is active. The dashed line marks the threshold." width="85%"><p class="caption">
-Posterior probability that each factor, largest first, is active. The
-dashed line marks the threshold.
+<img src="figures/jsdgam-richness-1.png" alt="Expected number of the 41 species trapped at a site, with 20%, 40%, 60% and 80% credible intervals." width="85%"><p class="caption">
+Expected number of the 41 species trapped at a site, with 20%, 40%, 60%
+and 80% credible intervals.
 </p>
 </div>
-<p>In this fit, 2 of the 6 factors are active, against the 2 the earlier
-models fixed.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">along_canopy</span>, type <span class="op">=</span> <span class="st">"diversity"</span><span class="op">)</span> <span class="op">+</span> <span class="va">canopy_axis</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="figures/jsdgam-diversity-1.png" alt="Two measures of diversity (Hill numbers) and the proportion of records that belong to Iridomyrmex, with the same intervals." width="85%"><p class="caption">
+Two measures of diversity (Hill numbers) and the proportion of records
+that belong to Iridomyrmex, with the same intervals.
+</p>
+</div>
+<p>The model expects about one species fewer under the densest canopy,
+with enough uncertainty that there may be no loss at all. The proportion
+of records that belong to <em>Iridomyrmex</em> falls from about 27% to
+about 17%.</p>
+<p>The ordination shows which ants go with which sites:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ordinate.html">ordinate</a></span><span class="op">(</span><span class="va">mod_shared</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="figures/jsdgam-ordination-1.png" alt="Biplot of the sites (numbers) and the species loadings (arrows)." width="85%"><p class="caption">
+Biplot of the sites (numbers) and the species loadings (arrows).
+</p>
+</div>
+<p>Four of the six shaded sites (16, 17, 19 and 20) lie on the left, in
+the direction of <em>A. longiceps</em> and <em>Paraparatrechina</em> sp.
+B. Ants of open country, such as <em>I. rufoniger</em> and
+<em>Monomorium rothsteini</em>, point the other way.</p>
 </div>
 <div class="section level2">
-<h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+<h2 id="meat-ants-and-iridomyrmex-rufoniger">Meat ants and <em>Iridomyrmex rufoniger</em><a class="anchor" aria-label="anchor" href="#meat-ants-and-iridomyrmex-rufoniger"></a>
 </h2>
-<p>The trait prior and column shrinkage tested two assumptions of the
-first ant community models: independent loadings and two factors.
-Leave-one-out ranked the trait-informed prior first, by 30.7 in expected
-log predictive density against a standard error of 7.0. Given a ceiling
-of 6 factors, the shrinkage prior kept 2 active, against the 2 the first
-models assumed. Each extension is one argument to a single
-<code><a href="../reference/jsdgam.html">jsdgam()</a></code> call, as are the environmental slopes that gave
-all 41 species a canopy response from three covariates.</p>
+<p>Meat ants defend food against other ants. Four sites had nine or more
+records of them:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ants</span><span class="op">[</span><span class="va">ants</span><span class="op">$</span><span class="va">Iridomyrmex.purpureus</span> <span class="op">&gt;=</span> <span class="fl">9</span>,</span>
+<span>     <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Iridomyrmex.purpureus"</span>, <span class="st">"Iridomyrmex.rufoniger"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    Iridomyrmex.purpureus Iridomyrmex.rufoniger</span></span>
+<span><span class="co">#&gt; 4                      9                     6</span></span>
+<span><span class="co">#&gt; 10                    18                     5</span></span>
+<span><span class="co">#&gt; 16                    13                     4</span></span>
+<span><span class="co">#&gt; 18                    10                     0</span></span></code></pre></div>
+<p><em>I. rufoniger</em> was scarce at all four. Two of them, sites 4
+and 10, had no canopy. At 18 of the other 22 open sites it was in at
+least 17 of the 20 catches.</p>
+<p><code><a href="../reference/residual_cor.html">residual_cor()</a></code> gives the correlations between species
+that the factors imply. Here are those of the meat ant:</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/residual_cor.html">residual_cor</a></span><span class="op">(</span><span class="va">mod_shared</span><span class="op">)</span>, series <span class="op">=</span> <span class="st">"Iridomyrmex.purpureus"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="figures/jsdgam-associations-1.png" alt="Posterior mean correlation of the meat ant with each other species, with 95% credible intervals." width="85%"><p class="caption">
+Posterior mean correlation of the meat ant with each other species, with
+95% credible intervals.
+</p>
+</div>
+<p>These correlations are not evidence of competition. Habitat acts
+through the same loadings that produce them. Two ants with opposite
+responses to canopy will be negatively correlated for that reason
+alone.</p>
+<p>Gibb and Hochuli (<a href="https://doi.org/10.1890/03-0007" class="external-link">2004</a>)
+tested the idea with an experiment on sandstone outcrops in
+south-eastern Australia. Their survey linked meat ants with several
+other species. When they caged the meat ants out for a year, only other
+<em>Iridomyrmex</em> changed in abundance. <em>I. rufoniger</em> is
+therefore the pair here with the best claim to competition. The other
+negative correlations may only reflect habitat.</p>
 </div>
 <div class="section level2">
-<h2 id="where-to-next">Where to next<a class="anchor" aria-label="anchor" href="#where-to-next"></a>
+<h2 id="ants-to-expect-in-a-new-paddock">Ants to expect in a new paddock<a class="anchor" aria-label="anchor" href="#ants-to-expect-in-a-new-paddock"></a>
 </h2>
-<p>Each function used here has a help page, such as
-<code><a href="../reference/jsdgam.html">?jsdgam</a></code>, <code><a href="../reference/lv_axis.html">?lv_axis</a></code> or <code><a href="../reference/ordinate.html">?ordinate</a></code>,
-with its arguments and output. <code><a href="../reference/how_to_cite.mvgam.html">how_to_cite()</a></code> writes a
-methods paragraph for a fitted model, naming the architecture it used.
-<code><a href="../reference/jsdgam.html">jsdgam()</a></code> also takes a phylogeny through <code>phylo</code>,
-trait-mediated environmental responses through <code>trait_slopes</code>
-and imperfect detection through the <code><a href="../reference/occ.html">occ()</a></code>,
-<code><a href="../reference/nmix.html">nmix()</a></code> and <code><a href="../reference/distsamp.html">distsamp()</a></code> families.</p>
-<p>Related articles:</p>
-<ul>
-<li>
-<a href="dfm.html">Dynamic factor models</a> give the factors
-dynamics over time.</li>
-<li>
-<a href="nmix.html">N-mixture models</a> cover the closure-unit
-families that <code><a href="../reference/occ.html">occ()</a></code> belongs to.</li>
-<li>
-<a href="distance.html">Distance sampling</a> fits
-<code><a href="../reference/jsdgam.html">jsdgam()</a></code> to a bird community counted by distance band.</li>
-<li>
-<a href="mvgam_overview.html">mvgam overview</a> introduces the
-observation and trend formulas.</li>
-</ul>
+<p>Take two untrapped paddocks, one bare of trees and one with 10%
+canopy. Bare ground and shrub cover are average in both.
+<code><a href="../reference/community.html">community()</a></code> gives the chance of trapping each ant
+there:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">paddocks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/marginaleffects/man/datagrid.html" class="external-link">datagrid</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">mod_shared</span>, Canopy.cover <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">presence</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="../reference/community.html">community</a></span><span class="op">(</span><span class="va">mod_shared</span>, newdata <span class="op">=</span> <span class="va">paddocks</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">presence</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">presence</span>, <span class="va">species</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">six</span>,</span>
+<span>       select <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">Canopy.cover</span>, <span class="va">Q50</span>, <span class="va">Q2.5</span>, <span class="va">Q97.5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 12 × 5</span></span>
+<span><span class="co">#&gt;    species                 Canopy.cover   Q50   Q2.5 Q97.5</span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;                          &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt;  1 Aphaenogaster.longiceps            0 0.140 0.0628 0.280</span></span>
+<span><span class="co">#&gt;  2 Camponotus.nigriceps               0 0.213 0.100  0.371</span></span>
+<span><span class="co">#&gt;  3 Iridomyrmex.bicknelli              0 0.774 0.630  0.884</span></span>
+<span><span class="co">#&gt;  4 Iridomyrmex.purpureus              0 0.331 0.181  0.493</span></span>
+<span><span class="co">#&gt;  5 Iridomyrmex.rufoniger              0 0.944 0.872  0.983</span></span>
+<span><span class="co">#&gt;  6 Monomorium.rothsteini              0 0.562 0.403  0.714</span></span>
+<span><span class="co">#&gt;  7 Aphaenogaster.longiceps            1 0.528 0.236  0.802</span></span>
+<span><span class="co">#&gt;  8 Camponotus.nigriceps               1 0.417 0.202  0.682</span></span>
+<span><span class="co">#&gt;  9 Iridomyrmex.bicknelli              1 0.503 0.243  0.753</span></span>
+<span><span class="co">#&gt; 10 Iridomyrmex.purpureus              1 0.582 0.340  0.790</span></span>
+<span><span class="co">#&gt; 11 Iridomyrmex.rufoniger              1 0.713 0.425  0.897</span></span>
+<span><span class="co">#&gt; 12 Monomorium.rothsteini              1 0.223 0.0701 0.465</span></span></code></pre></div>
+<p><code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> gives the number of catches to expect.
+<code>process_error = TRUE</code> includes the differences between sites
+that habitat does not explain:</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">rufoniger</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/marginaleffects/man/datagrid.html" class="external-link">datagrid</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">mod_shared</span>, Canopy.cover <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>                      species <span class="op">=</span> <span class="st">"Iridomyrmex.rufoniger"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">mod_shared</span>, newdata <span class="op">=</span> <span class="va">rufoniger</span>, process_error <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      Estimate Est.Error Q2.5 Q97.5</span></span>
+<span><span class="co">#&gt; [1,]  13.1255  6.877614    0    20</span></span>
+<span><span class="co">#&gt; [2,]   6.1595  6.684963    0    20</span></span></code></pre></div>
+<p>The model is useful for saying which ants are likely to be there. It
+says very little about how widespread each will be. Even for <em>I.
+rufoniger</em> in the open paddock, the interval runs from no catches to
+all 20. Three habitat measurements leave most of the difference between
+sites unexplained.</p>
+</div>
+<div class="section level2">
+<h2 id="limits-of-this-survey">Limits of this survey<a class="anchor" aria-label="anchor" href="#limits-of-this-survey"></a>
+</h2>
+<p>Canopy cover reached only 17% at these sites. The results should not
+be carried over to closed forest. Five of the 30 sites were remnants
+that had never been cleared. The table does not say which. If they are
+among the shaded sites, some of what I have called a canopy effect is an
+effect of site history.</p>
+</div>
+<div class="section level2">
+<h2 id="other-kinds-of-survey">Other kinds of survey<a class="anchor" aria-label="anchor" href="#other-kinds-of-survey"></a>
+</h2>
+<p>Presence and absence data use <code>family = bernoulli()</code>.
+Counts of animals use <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson()</a></code> or
+<code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">negbinomial()</a></code>. Where a species can be present and go
+undetected, <code><a href="../reference/occ.html">occ()</a></code>, <code><a href="../reference/nmix.html">nmix()</a></code> and
+<code><a href="../reference/distsamp.html">distsamp()</a></code> model detection separately. The <a href="occupancy.html">occupancy</a> and <a href="distance.html">distance
+sampling</a> articles fit them to several species. The
+<code>traits</code> and <code>phylo</code> arguments let similar or
+related species have similar loadings (Heaps and Jermyn <a href="https://doi.org/10.1007/s11222-024-10454-0" class="external-link">2024</a>). For sites
+visited repeatedly, the <a href="dfm.html">dynamic factor</a> article
+shows factors that change through time.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Bhattacharya A and Dunson DB (2011). Sparse Bayesian infinite factor
-models. <em>Biometrika</em> 98(2), 291-306. <a href="https://doi.org/10.1093/biomet/asr013" class="external-link">doi:10.1093/biomet/asr013</a></p>
+<p>Gibb H and Hochuli DF (2004). Removal experiment reveals limited
+effects of a behaviorally dominant species on ant assemblages.
+<em>Ecology</em> 85(3), 648-657. <a href="https://doi.org/10.1890/03-0007" class="external-link">doi:10.1890/03-0007</a></p>
 <p>Gibb H, Stoklosa J, Warton DI, Brown AM, Andrew NR and Cunningham SA
 (2015). Does morphology predict trophic position and habitat use of ant
 species and assemblages? <em>Oecologia</em> 177(2), 519-531. <a href="https://doi.org/10.1007/s00442-014-3101-9" class="external-link">doi:10.1007/s00442-014-3101-9</a></p>
 <p>Heaps SE and Jermyn IH (2024). Structured prior distributions for the
 covariance matrix in latent factor models. <em>Statistics and
 Computing</em> 34, 143. <a href="https://doi.org/10.1007/s11222-024-10454-0" class="external-link">doi:10.1007/s11222-024-10454-0</a></p>
-<p>Ovaskainen O, Tikhonov G, Norberg A, Blanchet FG, Duan L, Dunson D,
-Roslin T and Abrego N (2017). How to make more out of community data? A
-conceptual framework and its implementation as models and software.
-<em>Ecology Letters</em> 20(5), 561-576. <a href="https://doi.org/10.1111/ele.12757" class="external-link">doi:10.1111/ele.12757</a></p>
 <p>Warton DI, Blanchet FG, O’Hara RB, Ovaskainen O, Taskinen S, Walker
 SC and Hui FKC (2015). So many variables: joint modeling in community
 ecology. <em>Trends in Ecology and Evolution</em> 30(12), 766-779. <a href="https://doi.org/10.1016/j.tree.2015.09.007" class="external-link">doi:10.1016/j.tree.2015.09.007</a></p>

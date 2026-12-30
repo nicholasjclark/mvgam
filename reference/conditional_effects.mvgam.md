@@ -116,9 +116,10 @@ as.data.frame(x, row.names = NULL, optional = FALSE, ...)
   factor model whose `trend_formula` uses
   [`lv_axis()`](https://nicholasjclark.github.io/mvgam/reference/lv_axis.md)
   gives each series its own effect. `NULL` then draws a panel per
-  series. `"all"` draws a panel per series for any model. A single
-  integer or character value picks one series and filters the prediction
-  grid to its observations.
+  series. `"all"` draws a panel per series for any model. Names or
+  integer positions choose the series to draw. One series fills the
+  panel. Several take a panel each. `points` then shows the observations
+  of the series drawn.
 
 - resp:
 

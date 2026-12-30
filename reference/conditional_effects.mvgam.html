@@ -197,8 +197,9 @@ draws one panel per effect at the reference series, as brms does
 for a grouping factor. A factor model whose <code>trend_formula</code> uses
 <code><a href="lv_axis.html">lv_axis()</a></code> gives each series its own effect. <code>NULL</code> then draws a
 panel per series. <code>"all"</code> draws a panel per series for any model.
-A single integer or character value picks one series and filters
-the prediction grid to its observations.</p></dd>
+Names or integer positions choose the series to draw. One series
+fills the panel. Several take a panel each. <code>points</code> then shows
+the observations of the series drawn.</p></dd>
 
 
 <dt id="arg-resp">resp<a class="anchor" aria-label="anchor" href="#arg-resp"></a></dt>

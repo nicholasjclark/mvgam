@@ -14,6 +14,7 @@ plot(
   cluster = FALSE,
   rescale = FALSE,
   supported_only = FALSE,
+  series = NULL,
   ...
 )
 
@@ -28,7 +29,7 @@ plot(
 )
 
 # S3 method for class 'mvgam_residcor'
-summary(object, ...)
+summary(object, series = NULL, ...)
 
 # S3 method for class 'mvgam_residcor'
 print(x, digits = 2L, ...)
@@ -67,6 +68,16 @@ print(x, digits = 2L, ...)
 
   Logical. `TRUE` leaves blank every pair whose `prob_nonzero` is at
   most `prob_threshold`. Defaults to `FALSE`.
+
+- series:
+
+  Names or positions of the series, or species, to report. `NULL` (the
+  default) takes them all.
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws one
+  series' correlation with each other series as an estimate and
+  interval. It draws the heatmap among several.
+  [`summary()`](https://rdrr.io/r/base/summary.html) keeps the pairs
+  that include a chosen series.
 
 - ...:
 

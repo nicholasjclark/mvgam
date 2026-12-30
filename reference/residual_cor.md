@@ -169,11 +169,12 @@ fit reports the contemporaneous shocks. Its transition matrix spreads
 each shock across series at every step. The two correlations can differ
 substantially.
 
-Intervals and spreads of correlations are computed on the Fisher-z
+The estimate and interval of a correlation are computed on the Fisher-z
 scale, `atanh(r)`, then back-transformed. The intervals stay inside
-`(-1, 1)`. The reported matrix summarises each entry separately. It need
-not be positive semi-definite, most visibly when a few factors drive
-many series. A computation that factorises the matrix, such as
+`(-1, 1)`. `Est.Error` is the spread of the correlation's own draws. The
+reported matrix summarises each entry separately. It need not be
+positive semi-definite, most visibly when a few factors drive many
+series. A computation that factorises the matrix, such as
 [`chol()`](https://rdrr.io/r/base/chol.html), takes `summary = FALSE`,
 whose per-draw matrices are valid correlation matrices. `prob_positive`
 and `prob_negative` are posterior sign probabilities. `prob_nonzero` is

@@ -54,8 +54,9 @@ across species, and across survey protocols.
 - [Joint species distribution models with
   mvgam](https://nicholasjclark.github.io/mvgam/articles/jsdgam.md):
 
-  Fit joint species distribution models in R with mvgam, using latent
-  factors for residual species correlations and ordination.
+  Fit joint species distribution models in R with mvgam. A worked
+  analysis of ant communities covers species responses to habitat,
+  community turnover, species associations and prediction at new sites.
 
 - [Integrated distribution models with
   mvgam](https://nicholasjclark.github.io/mvgam/articles/idm.md):

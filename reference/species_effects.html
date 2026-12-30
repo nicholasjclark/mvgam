@@ -103,14 +103,38 @@ uncertain.</p>
 <span>  resp <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># S3 method for class 'list'</span></span>
+<span><span class="fu">species_effects</span><span class="op">(</span><span class="va">object</span>, <span class="va">variables</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># S3 method for class 'mvgam_species_effects'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species"</span>, <span class="st">"traits"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'mvgam_species_effects'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2L</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># S3 method for class 'mvgam_species_effects_list'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species"</span>, <span class="st">"traits"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'mvgam_species_effects_list'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2L</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># S3 method for class 'mvgam_species_effects'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species"</span>, <span class="st">"traits"</span><span class="op">)</span>, supported_only <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species"</span>, <span class="st">"traits"</span><span class="op">)</span>,</span>
+<span>  supported_only <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  species <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'mvgam_species_effects_list'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species"</span>, <span class="st">"traits"</span><span class="op">)</span>,</span>
+<span>  supported_only <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  species <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -118,7 +142,9 @@ uncertain.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A fitted <code>mvgam</code> object of several series.</p></dd>
+<dd><p>A fitted <code>mvgam</code> object of several series. A named list
+of such fits compares their effects. For <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, the object
+<code>species_effects()</code> returned.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -175,6 +201,11 @@ panel, or <code>"traits"</code> for the trait by covariate panel of a
 <dd><p>Logical. <code>TRUE</code> leaves blank every effect whose
 <code>prob_nonzero</code> is at most <code>prob_threshold</code>. Defaults to <code>FALSE</code>.</p></dd>
 
+
+<dt id="arg-species">species<a class="anchor" aria-label="anchor" href="#arg-species"></a></dt>
+<dd><p>Character vector of the species to draw. <code>NULL</code> (the
+default) draws every species.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -221,6 +252,11 @@ smooth of the covariate or of the trait gives the effect averaged over
 the fitted rows. A factor trait gives one effect per level, its
 difference from the reference level. A covariate of <code>factor_formula</code>
 reaches no trait. Its trait effects are zero.</p>
+<p><em>Comparing fits</em>. A covariate's effect can change when latent factors
+or other terms join a model. Free factors can line up with a covariate
+and leave its effects uncertain. A list of fits shows this. Its
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> counts the clear responses in each fit, its <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> gains
+a <code>model</code> column and its <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> gives each fit a panel.</p>
 <p><em>Sign probability</em>. <code>prob_nonzero</code> is the larger of the posterior
 probabilities that an effect is positive and that it is negative.</p>
     </div>
@@ -234,7 +270,8 @@ University Press. <a href="https://doi.org/10.1017/9781108591720" class="externa
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="residual_cor.html">residual_cor()</a></code> for the associations the covariates leave,
 <code><a href="conditional_effects.mvgam.html">conditional_effects.mvgam()</a></code> for the shape of an effect,
-<code><a href="variance_partition.html">variance_partition()</a></code> for how much each source moves a species</p></div>
+<code><a href="variance_partition.html">variance_partition()</a></code> for how much each source moves a species,
+<code><a href="compare_loadings.html">compare_loadings()</a></code> to compare the loadings of two fits</p></div>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>

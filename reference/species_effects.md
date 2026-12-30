@@ -26,21 +26,48 @@ species_effects(
   resp = NULL
 )
 
+# S3 method for class 'list'
+species_effects(object, variables, ...)
+
 # S3 method for class 'mvgam_species_effects'
 summary(object, type = c("species", "traits"), ...)
 
 # S3 method for class 'mvgam_species_effects'
 print(x, digits = 2L, ...)
 
+# S3 method for class 'mvgam_species_effects_list'
+summary(object, type = c("species", "traits"), ...)
+
+# S3 method for class 'mvgam_species_effects_list'
+print(x, digits = 2L, ...)
+
 # S3 method for class 'mvgam_species_effects'
-plot(x, type = c("species", "traits"), supported_only = FALSE, ...)
+plot(
+  x,
+  type = c("species", "traits"),
+  supported_only = FALSE,
+  species = NULL,
+  ...
+)
+
+# S3 method for class 'mvgam_species_effects_list'
+plot(
+  x,
+  type = c("species", "traits"),
+  supported_only = FALSE,
+  species = NULL,
+  ...
+)
 ```
 
 ## Arguments
 
 - object:
 
-  A fitted `mvgam` object of several series.
+  A fitted `mvgam` object of several series. A named list of such fits
+  compares their effects. For
+  [`summary()`](https://rdrr.io/r/base/summary.html), the object
+  `species_effects()` returned.
 
 - ...:
 
@@ -98,6 +125,11 @@ plot(x, type = c("species", "traits"), supported_only = FALSE, ...)
 
   Logical. `TRUE` leaves blank every effect whose `prob_nonzero` is at
   most `prob_threshold`. Defaults to `FALSE`.
+
+- species:
+
+  Character vector of the species to draw. `NULL` (the default) draws
+  every species.
 
 ## Value
 
@@ -159,6 +191,15 @@ averaged over the fitted rows. A factor trait gives one effect per
 level, its difference from the reference level. A covariate of
 `factor_formula` reaches no trait. Its trait effects are zero.
 
+*Comparing fits*. A covariate's effect can change when latent factors or
+other terms join a model. Free factors can line up with a covariate and
+leave its effects uncertain. A list of fits shows this. Its
+[`print()`](https://rdrr.io/r/base/print.html) counts the clear
+responses in each fit, its
+[`summary()`](https://rdrr.io/r/base/summary.html) gains a `model`
+column and its [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+gives each fit a panel.
+
 *Sign probability*. `prob_nonzero` is the larger of the posterior
 probabilities that an effect is positive and that it is negative.
 
@@ -175,7 +216,9 @@ for the associations the covariates leave,
 [`conditional_effects.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/conditional_effects.mvgam.md)
 for the shape of an effect,
 [`variance_partition()`](https://nicholasjclark.github.io/mvgam/reference/variance_partition.md)
-for how much each source moves a species
+for how much each source moves a species,
+[`compare_loadings()`](https://nicholasjclark.github.io/mvgam/reference/compare_loadings.md)
+to compare the loadings of two fits
 
 ## Author
 

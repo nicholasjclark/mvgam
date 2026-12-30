@@ -109,9 +109,9 @@ mvgam_data(
 - plot:
 
   Logical. `TRUE` (default) draws the observed series with the panels of
-  `plot(fit, type = "series")`. Several series draw as one facet each.
-  One series draws four panels: the time series, a histogram, the ACF
-  and the empirical CDF.
+  `plot(fit, type = "data")`. Several series draw as one facet each. One
+  series draws four panels: the time series, a histogram, the ACF and
+  the empirical CDF.
 
 - newdata:
 

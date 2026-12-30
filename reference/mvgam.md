@@ -91,7 +91,7 @@ mvgam(
   `object$test_data`. Fitting draws no forecasts.
   [`forecast()`](https://generics.r-lib.org/reference/forecast.html)
   called without `newdata` forecasts these times, carrying the fitted
-  latent state forward. `plot(fit, type = "series")` overlays them.
+  latent state forward. `plot(fit, type = "data")` overlays them.
   `posterior_predict()` on these data uses the covariate part alone. The
   section 'Which prediction function?' of
   [`predict.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/predict.mvgam.md)

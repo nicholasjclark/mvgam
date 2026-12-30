@@ -100,6 +100,20 @@
 <li>A <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> prior holds a trend parameter at its value, as in brms. <code>prior(constant(1), class = sigma_trend)</code> fixes the latent scales of a multivariate probit</li>
 <li>Fixes to <code><a href="https://paulbuerkner.com/brms/reference/constant.html" class="external-link">constant()</a></code> priors and <code>mo()</code> terms, mainly in <code>trend_formula</code>
 </li>
+<li>
+<code>conditional_effects(series = )</code> draws the series it names. It drew the first series whichever was named. Several names draw a panel each</li>
+<li>
+<code><a href="../reference/species_effects.html">species_effects()</a></code> takes a named list of fits and compares a covariate’s effects across them. Its plots take <code>species</code>
+</li>
+<li>
+<code>plot(fit, type = "data")</code> draws the observed data of any fit</li>
+<li>
+<code>jsdgam(n_lv = 0)</code> fits the species without latent factors, to compare with a factor model</li>
+<li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of <code><a href="../reference/residual_cor.html">residual_cor()</a></code> take <code>series</code>, to show one species’ correlations with every other</li>
+<li>The <code>Est.Error</code> of a correlation in <code><a href="../reference/residual_cor.html">residual_cor()</a></code> is the posterior SD of the correlation. It was too large. Estimates and intervals are unchanged</li>
+<li>
+<code><a href="../reference/lv_axis.html">lv_axis()</a></code> terms work in a model with one latent factor</li>
 <li>The ordered beta family of brms 2.24.0 (<code>"ordbeta"</code>) is supported</li>
 <li>A <code>time</code> covariate in <code>trend_formula</code>, as in <code>s(time)</code>, is fitted on the values of <code>time</code>. Models whose times are not 1, 2, 3, … were fitted on the order of the times and should be refitted (thanks to <a href="https://github.com/npatt01" class="external-link">@npatt01</a> <a href="https://github.com/nicholasjclark/mvgam/issues/122" class="external-link">#122</a>)</li>
 <li>

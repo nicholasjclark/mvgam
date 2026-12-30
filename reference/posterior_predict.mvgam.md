@@ -199,21 +199,18 @@ mod <- mvgam(y ~ 1, trend_formula = ~ s(x, k = 5) + AR(p = 1),
              chains = 2, silent = 2)
 #> Warning: 7 of 2000 (0.3%) transitions ended with a divergence.
 #> See https://mc-stan.org/misc/warnings for details.
-#> Error: Supplied CSV file is corrupt!
 
 # Simulated counts, one row per draw and one column per observation
 pp <- posterior_predict(mod)
-#> Error: object 'mod' not found
 dim(pp)
-#> Error: object 'pp' not found
+#> [1] 2000   90
 
 # The share of observed counts inside their 90 percent predictive
 # intervals
 bounds <- apply(pp, 2, quantile, probs = c(0.05, 0.95))
-#> Error: object 'pp' not found
 y <- simdat$data_train$y
 mean(y >= bounds[1, ] & y <= bounds[2, ])
-#> Error: object 'bounds' not found
+#> [1] 0.7777778
 
 # Next: pp_check() plots the draws against the observed counts
 # }

@@ -86,6 +86,7 @@ methods.</p>
 <span>  cluster <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  rescale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  supported_only <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  series <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -100,7 +101,7 @@ methods.</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'mvgam_residcor'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, series <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'mvgam_residcor'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">2L</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
@@ -139,6 +140,14 @@ whose correlations are all small. Defaults to <code>FALSE</code>.</p></dd>
 <dt id="arg-supported-only">supported_only<a class="anchor" aria-label="anchor" href="#arg-supported-only"></a></dt>
 <dd><p>Logical. <code>TRUE</code> leaves blank every pair whose
 <code>prob_nonzero</code> is at most <code>prob_threshold</code>. Defaults to <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-series">series<a class="anchor" aria-label="anchor" href="#arg-series"></a></dt>
+<dd><p>Names or positions of the series, or species, to
+report. <code>NULL</code> (the default) takes them all. <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws one
+series' correlation with each other series as an estimate and
+interval. It draws the heatmap among several. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> keeps the
+pairs that include a chosen series.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

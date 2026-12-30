@@ -97,7 +97,7 @@ jsdgam(
   `object$test_data`. Fitting draws no forecasts.
   [`forecast()`](https://generics.r-lib.org/reference/forecast.html)
   called without `newdata` forecasts these times, carrying the fitted
-  latent state forward. `plot(fit, type = "series")` overlays them.
+  latent state forward. `plot(fit, type = "data")` overlays them.
   `posterior_predict()` on these data uses the covariate part alone. The
   section 'Which prediction function?' of
   [`predict.mvgam()`](https://nicholasjclark.github.io/mvgam/reference/predict.mvgam.md)
@@ -166,9 +166,13 @@ jsdgam(
 
 - n_lv:
 
-  Integer number of latent factors, from 1 to the number of species.
-  Defaults to 2. The residual covariance `Z Z' + diag(Psi^2)` has rank
-  at most the number of species. Further columns of `Z` add nothing.
+  Integer number of latent factors, from 0 to the number of species.
+  Defaults to 2. `n_lv = 0` fits the species' responses to the
+  covariates of `formula` without any factors. Compare its
+  [`species_effects()`](https://nicholasjclark.github.io/mvgam/reference/species_effects.md)
+  with those of a factor model to see what the factors change. The
+  residual covariance `Z Z' + diag(Psi^2)` has rank at most the number
+  of species. Further columns of `Z` add nothing.
 
   Under the default normal prior on `Z`, or a structured prior built
   from `traits`, `phylo` or `loadings_prior$distances`, `n_lv` is the
