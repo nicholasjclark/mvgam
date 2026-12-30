@@ -1,7 +1,7 @@
 ---
 title: "Joint species distribution models with mvgam"
 author: "Nicholas J Clark"
-description: "Fit joint species distribution models in R with mvgam, using latent factors for residual species correlations and ordination."
+description: "Fit joint species distribution models in R with mvgam. A worked analysis of ant communities covers species responses to habitat, community turnover, species associations and prediction at new sites."
 date: "`r Sys.Date()`"
 output:
   rmarkdown::html_document:
@@ -15,7 +15,8 @@ knitr::opts_chunk$set(
   comment = "#>",
   message = FALSE,
   warning = FALSE,
-  fig.path = "figures/jsdgam-"
+  fig.path = "figures/jsdgam-",
+  cache.path = "cache/jsdgam-"
 )
 ```
 
@@ -29,387 +30,314 @@ library(ggplot2)
 theme_set(mvgam_theme(base_size = 12))
 ```
 
-Joint species distribution models (JSDMs) assign the species
-co-occurrence that remains once the measured environment is accounted
-for to a few latent factors (Warton et al.
-[2015](https://doi.org/10.1016/j.tree.2015.09.007); Ovaskainen et al.
-[2017](https://doi.org/10.1111/ele.12757)). The loadings imply a
-residual covariance among species. The factor scores ordinate the
-sites.
+Most of the native vegetation around Canberra has been cleared for
+grazing, crops and housing. Since the early 1980s, landholders have
+replanted patches of pasture with eucalypts and wattles. Gibb et al.
+([2015](https://doi.org/10.1007/s00442-014-3101-9)) trapped ants at 30
+sites, from treeless pasture through plantings of different ages to
+woodland that was never cleared. I use their survey to find which ants a
+site loses and gains under trees. I then predict the ants of two
+paddocks that nobody has trapped.
 
-`jsdgam()` fits this model with the loadings identified by a QR
-rotation (Heaps and Jermyn
-[2024](https://doi.org/10.1007/s11222-024-10454-0)). This article
-fits it to counts of epigaeic ants at 30 sites in south-eastern
-Australia (Gibb et al.
-[2015](https://doi.org/10.1007/s00442-014-3101-9)) and adds three
-extensions in turn: environmental effects that act through the
-factors, a loadings prior informed by species traits and a prior
-under which the data decide how many factors are active. The
-[JSDM cheatsheet](https://nicholasjclark.github.io/mvgam/cheatsheets/jsdgam_cheatsheet.pdf)
-summarises the functions on one page.
+The models are joint species distribution models, fitted with
+`jsdgam()`. Each species has its own relationship with habitat. A few
+latent factors, shared by all the species, take up the site-to-site
+variation that the habitat variables miss (Warton et al.
+[2015](https://doi.org/10.1016/j.tree.2015.09.007)). The
+[cheatsheet](https://nicholasjclark.github.io/mvgam/cheatsheets/jsdgam_cheatsheet.pdf)
+lists the functions on one page.
 
-## The data
+## Trap records of 41 ants
 
-`antTraits` from the mvabund package holds counts of 41 ant species
-at 30 sites, five environmental covariates and five species traits.
-Two traits are ordinal scores, which the code below converts to
-numbers. `jsdgam()` takes one row per site and species:
+The data come with the mvabund package. Each site had ten pitfall
+traps, opened for 18 days in spring and again in autumn. Each number is
+how many of those 20 catches held the species. It measures how
+widespread an ant was at a site. It is no guide to how many ants lived
+there.
+
+`pivot_species_matrix()` turns a table with one row per site and one
+column per species into the long format `jsdgam()` takes. I divide the
+habitat variables by 10. An effect is then the change for 10% more
+cover:
 
 ```{r data}
 data(antTraits, package = "mvabund")
-abund <- antTraits$abund
-# Restore the species names that make.names() mangled, such as
-# "Pheidole.sp..A" for "Pheidole sp. A"
-species_names <- gsub("\\.(?=\\S)", " ",
-                      gsub("\\.\\.", ". ", colnames(abund)), perl = TRUE)
-colnames(abund) <- species_names
-env <- as.data.frame(scale(antTraits$env))
-traits <- antTraits$traits
-rownames(traits) <- species_names
-# Pilosity and polymorphism are scores stored as unordered factors
-traits$Pilosity <- as.numeric(as.character(traits$Pilosity))
-traits$Polymorphism <- as.numeric(as.character(traits$Polymorphism))
+ants <- antTraits$abund
+habitat <- antTraits$env[, c("Bare.ground", "Canopy.cover", "Shrub.cover")] / 10
 
-ant_data <- data.frame(
-  site = rep(seq_len(nrow(abund)), times = ncol(abund)),
-  species = factor(rep(colnames(abund), each = nrow(abund)),
-                   levels = colnames(abund)),
-  counts = as.vector(as.matrix(abund))
+ant_data <- pivot_species_matrix(
+  ants, site_covs = habitat,
+  site_id_name = "site", series_name = "species", values_to = "records"
 )
-ant_data <- cbind(ant_data, env[ant_data$site, ])
+ant_data$catches <- 20
+head(ant_data)
 ```
 
-Because the variance of each species' counts rises well above its
-mean, the counts take a negative binomial family:
-
-```{r mean-variance, fig.cap = "Mean and variance of each species' counts on log1p axes. The dashed line marks the equality a Poisson family would imply."}
-moments <- data.frame(
-  mean = tapply(ant_data$counts, ant_data$species, mean),
-  var = tapply(ant_data$counts, ant_data$species, var)
-)
-ggplot(moments, aes(mean, var)) +
-  geom_abline(linetype = "dashed", colour = "grey50") +
-  geom_point(colour = "#8F2727") +
-  scale_x_continuous(trans = "log1p") +
-  scale_y_continuous(trans = "log1p") +
-  labs(x = "Mean count", y = "Variance of counts")
+```{r canopy-raw}
+sort(antTraits$env$Canopy.cover)
 ```
 
-## Latent factors alone
+Only six of the 30 sites have more than 1% canopy cover. Every result
+about canopy below rests on those six.
 
-The first model leaves all structure among species to two latent
-factors. `factor_formula = ~ -1` puts no covariates on the factors:
+## Canopy effects with and without latent factors
 
-```{r mod-base}
-mod_base <- jsdgam(
-  counts ~ 1,
-  factor_formula = ~ -1,
+I start without factors, by setting `n_lv = 0`. Each species gets its own
+slope for each habitat variable. The slopes are drawn from a common
+distribution, which steadies the estimates of ants with few records. A
+species cannot appear in more than 20 catches. The beta-binomial family
+respects that limit:
+
+```{r mod-alone, cache = TRUE}
+mod_alone <- jsdgam(
+  records | trials(catches) ~ Bare.ground + Canopy.cover + Shrub.cover +
+    (1 + Bare.ground + Canopy.cover + Shrub.cover | species),
   data = ant_data,
-  family = negbinomial(),
-  n_lv = 2,
+  family = beta_binomial(),
   unit = site,
   species = species,
-  chains = 4, seed = 2025, silent = 2
+  n_lv = 0,
+  chains = 4, cores = 4, seed = 2025, silent = 2
 )
 ```
 
-`ordinate()` draws the posterior medians of the site scores and the
-species loadings as a biplot:
+The usual joint model keeps those slopes and adds two factors:
 
-```{r ordinate-base, fig.asp = 0.85, fig.cap = "Biplot of the site scores (numbered points) and species loadings (arrows) from the model with latent factors alone."}
-ordinate(mod_base)
+```{r mod-slopes, cache = TRUE, dependson = "mod-alone"}
+mod_slopes <- update(mod_alone, n_lv = 2, seed = 2025)
 ```
 
-```{r base-numbers, include = FALSE}
-# Squared length of each species' loading vector, which no rotation of
-# the factors changes
-z <- apply(as_draws_matrix(mod_base, variable = "Z_tilde", regex = TRUE),
-           2, median)
-sp <- sub("^Z_tilde\\[(.*),[0-9]+\\]$", "\\1", names(z))
-norms <- sort(tapply(z^2, sp, sum), decreasing = TRUE)
-lead <- names(norms)[1:2]
+The raw records show a few widespread ants and many scarce ones:
+
+```{r raw, fig.asp = 0.8, fig.cap = "Proportion of the 30 sites where each ant was trapped (left). Its mean number of records per site, with the central 80% of sites (right)."}
+plot(mod_alone, type = "data")
 ```
 
-The loadings of `r lead[1]` and `r lead[2]` lie furthest from the
-origin. Their abundances vary most across sites beyond what the
-intercepts predict.
+`species_effects()` takes a list of models and compares the effect of
+canopy in each:
 
-## Environmental effects on the factors
+```{r two-models, fig.asp = 1, fig.cap = "Change in the log odds of a trap record for 10% more canopy cover, with 95% credible intervals."}
+effects <- species_effects(
+  list("No factors" = mod_alone, "Two factors" = mod_slopes),
+  variables = "Canopy.cover"
+)
+plot(effects)
+```
 
-A constrained ordination lets the environment move the sites along
-the factors. `lv_axis()` in `factor_formula` gives each factor its own
-slope on a covariate. Each species then responds to the covariate
-through its loadings, with two slopes per covariate in place of 41:
+*Iridomyrmex rufoniger* is at the bottom of the figure. It averaged 15.8
+records at open sites and 3.3 at the six shaded ones. The first model
+shows a clear decline. In the second, its interval crosses zero, as do
+those of the other ants that were scarcer in shade.
 
-```{r mod-env}
-mod_env <- jsdgam(
-  counts ~ 1,
+The factors cause this. They can follow any difference between sites. A
+factor that runs from open to shaded sites explains the missing ants as
+well as canopy does, which leaves the canopy slopes uncertain. Every
+joint model with free latent factors is open to the same problem. It is
+worth fitting the model without factors to see what changes.
+
+## Habitat effects that act through the factors
+
+The conflict goes away if habitat is allowed to explain the factors.
+`lv_axis()` in `factor_formula` gives each factor its own response to
+each habitat variable. A species responds to habitat through its
+loadings on the factors:
+
+```{r mod-shared, cache = TRUE}
+mod_shared <- jsdgam(
+  records | trials(catches) ~ 1 + (1 | species),
   factor_formula = ~ -1 + Bare.ground:lv_axis() +
     Canopy.cover:lv_axis() + Shrub.cover:lv_axis(),
   data = ant_data,
-  family = negbinomial(),
+  family = beta_binomial(),
+  unit = site,
+  species = species,
   n_lv = 2,
-  unit = site,
-  species = species,
-  chains = 4, seed = 2025, silent = 2
-)
-fixef(mod_env, trend_effects = TRUE)
-```
-
-`fixef()` reports the slopes in the same rotated basis as the
-identified loadings `Z_tilde`. A species' response is the product of
-its loadings and these slopes. `species_effects()` returns each
-species' response to each covariate, draw by draw, on the log scale of
-expected counts. A black outline marks a response whose sign has a
-posterior probability above 0.95:
-
-```{r species-effects, fig.asp = 1.4, fig.cap = "Posterior mean response of each species to one standard deviation of each covariate, on the log scale of expected counts. Outlined cells have a posterior probability of their sign above 0.95."}
-se <- species_effects(mod_env, variables = c("Bare.ground", "Canopy.cover",
-                                             "Shrub.cover"))
-plot(se)
-```
-
-```{r canopy-numbers, include = FALSE}
-canopy_fx <- subset(summary(se), effect == "Canopy.cover")
-n_up <- sum(canopy_fx$sig & canopy_fx$Estimate > 0)
-n_down <- sum(canopy_fx$sig & canopy_fx$Estimate < 0)
-top <- canopy_fx$species[which.max(canopy_fx$Estimate)]
-bottom <- canopy_fx$species[which.min(canopy_fx$Estimate)]
-fe_range <- sprintf("%.2f", range(canopy_fx$Estimate))
-```
-
-Under denser canopy `r n_up` of the 41 species become more abundant and
-`r n_down` less abundant, each with a posterior probability above 0.95.
-The mean responses run from `r fe_range[1]` for `r bottom` to
-`r fe_range[2]` for `r top`. `summary(se)` lists every species'
-estimate and interval.
-
-## Trait-informed loadings
-
-The default prior treats every species' loadings as independent. The
-`traits` argument replaces it with the structured prior of Heaps and
-Jermyn ([2024](https://doi.org/10.1007/s11222-024-10454-0)). Each
-column of loadings is drawn from a multivariate normal whose
-covariance among species comes from a kernel on the standardised
-traits, with one length scale per trait. A short length scale lets
-that trait separate species' loadings. A long one leaves them
-exchangeable.
-
-```{r mod-traits}
-mod_traits <- jsdgam(
-  counts ~ 1,
-  factor_formula = ~ -1,
-  data = ant_data,
-  family = negbinomial(),
-  n_lv = 2,
-  traits = traits,
-  unit = site,
-  species = species,
-  control = list(adapt_delta = 0.95),
-  chains = 4, seed = 2025, silent = 2
+  chains = 4, cores = 4, seed = 2025, silent = 2
 )
 ```
 
-Each length scale is named for its trait:
-
-```{r theta, fig.asp = 0.5, fig.cap = "Posterior medians with 50% and 90% credible intervals of the length scale of each trait."}
-mcmc_plot(mod_traits, variable = "theta_features", regex = TRUE,
-          type = "intervals")
-```
-
-```{r theta-numbers, include = FALSE}
-theta <- as_draws_matrix(mod_traits, variable = "theta_features",
-                         regex = TRUE)
-theta_med <- apply(theta, 2, median)
-short <- which.min(theta_med)
-shortest <- sub("theta_features_", "", names(theta_med)[short])
-n_below <- sum(theta_med[short] <
-                 apply(theta[, -short, drop = FALSE], 2, quantile, 0.05))
-```
-
-The median length scale of `r gsub("\\.", " ", shortest)`,
-`r sprintf("%.2f", theta_med[short])`, is the shortest of the traits.
-It falls below the 5% quantile of `r if (n_below == length(theta_med) - 1) "every other trait's length scale" else paste(n_below, "of the other", length(theta_med) - 1, "traits' length scales")`. A shorter length scale
-gives a trait's differences between species more weight in the
-loadings prior. `compare_loadings()`
-aligns the two fits' loadings by a Procrustes rotation and draws how
-far each species moved:
-
-```{r compare-loadings, fig.asp = 0.75, fig.cap = "Posterior median loadings of each species without and with the trait prior, aligned to a shared basis. Labels mark the ten species that moved furthest."}
-compare_loadings(mod_base, mod_traits,
-                 labels = c("uninformed", "trait-informed"),
-                 label_species = "shift")
-```
-
-Leave-one-out cross-validation compares the two priors on the same
-likelihood:
-
-```{r loo}
-loo_cmp <- loo_compare(list(uninformed = loo(mod_base),
-                            `trait-informed` = loo(mod_traits)))
-loo_cmp
-```
-
-```{r loo-numbers, include = FALSE}
-loo_first <- loo_cmp$model[1]
-fe_diff <- sprintf("%.1f", -loo_cmp[2, "elpd_diff"])
-fe_se <- sprintf("%.1f", loo_cmp[2, "se_diff"])
-```
-
-Leave-one-out ranks the `r loo_first` prior first. The other trails
-it by `r fe_diff` (SE `r fe_se`) in expected log predictive density.
-
-## Residual correlations
-
-`residual_cor()` summarises the posterior residual correlation
-between every pair of species. `plot(cluster = TRUE)` orders the
-species to bring blocks of co-occurring species onto the diagonal:
-
-```{r resid-cor, fig.asp = 1, out.width = "95%", fig.cap = "Posterior mean residual correlations from the trait-informed model. Outlined cells have a posterior probability of their sign above 0.95."}
-rcor <- residual_cor(mod_traits)
-plot(rcor, cluster = TRUE)
-```
-
-```{r cor-numbers, include = FALSE}
-pairs <- summary(rcor)
-clear_pos <- sum(pairs$sig & pairs$Estimate > 0)
-clear_neg <- sum(pairs$sig & pairs$Estimate < 0)
-```
-
-Of the `r nrow(pairs)` species pairs, `r clear_pos` correlate
-positively and `r clear_neg` negatively, each with a posterior
-probability of its sign above 0.95. A residual correlation may reflect a shared
-response to an unmeasured driver or an interaction between species.
-The model alone cannot tell the two apart.
-
-## The community along a gradient
-
-Ecologists report a community by its richness and the traits of its
-species. To see how canopy cover changes both, `community()` predicts
-every species along a gradient of canopy cover and combines the
-predictions draw by draw. It averages over the latent factors, which
-gives the expected community of a site with that cover:
-
-```{r community, fig.cap = "Posterior median expected richness along canopy cover, with nested 20%, 40%, 60% and 80% credible intervals."}
-canopy <- data.frame(Canopy.cover = seq(-1.5, 1.5, length.out = 25),
-                     Bare.ground = 0, Shrub.cover = 0, site = 1)
-cm <- community(mod_env, newdata = canopy, traits = traits)
-plot(cm)
-```
-
-```{r community-numbers, include = FALSE}
-ends <- c(1L, ncol(cm$richness))
-rich_med <- sprintf("%.1f", apply(cm$richness[, ends], 2, median))
-p_fewer <- sprintf("%.2f", mean(cm$richness[, ends[2]] <
-                                  cm$richness[, ends[1]]))
-shannon <- apply(cm$diversity$`Hill q = 1`, 2, median)
-peak <- canopy$Canopy.cover[which.max(shannon)]
-shannon_med <- sprintf("%.0f", c(max(shannon), shannon[ends[2]]))
-```
-
-Expected richness barely changes, from `r rich_med[1]` species at the
-most open sites to `r rich_med[2]` under the densest canopy. The
-posterior probability that dense canopy holds fewer species is
-`r p_fewer`.
-
-Richness counts species without regard to how common they are. Each
-species weighs into diversity and traits by its expected count. A Hill
-number gives how many equally common species would match the
-community's evenness. Each trait panel gives the trait of an average
-individual ant:
-
-```{r community-diversity, fig.asp = 1, fig.cap = "Hill numbers and abundance-weighted mean traits along canopy cover, with nested 20%, 40%, 60% and 80% credible intervals."}
-plot(cm, type = "diversity")
-```
-
-The exponential of Shannon entropy, the Hill number of order one,
-peaks at `r shannon_med[1]` species near a canopy cover of
-`r sprintf("%.1f", peak)` and falls to `r shannon_med[2]` under the
-densest canopy. Dense canopy keeps a list of species as long as open
-ground does, while a few of them come to dominate the counts.
-
-`plot(cm, type = "cooccurrence")` draws the pairs of species found
-together more or less often than canopy cover predicts.
-
-## How many factors?
-
-The models so far fixed two factors. A multiplicative gamma process
-prior (Bhattacharya and Dunson
-[2011](https://doi.org/10.1093/biomet/asr013)) shrinks each column of
-loadings more strongly than the one before. With a generous ceiling,
-the data decide how many columns stay away from zero. The prior
-combines with the trait kernel through `loadings_prior`:
-
-```{r mod-mgp}
-mod_mgp <- jsdgam(
-  counts ~ 1,
-  factor_formula = ~ -1,
-  data = ant_data,
-  family = negbinomial(),
-  n_lv = 6,
-  loadings_prior = list(column_shrinkage = "mgp", features = traits),
-  unit = site,
-  species = species,
-  chains = 4, seed = 2025, silent = 2
+```{r three-models}
+species_effects(
+  list("No factors" = mod_alone, "Two factors" = mod_slopes,
+       "Through the factors" = mod_shared),
+  variables = "Canopy.cover"
 )
 ```
 
-`active_factors()` splits the covariance the factors give the
-species into principal dimensions. A dimension is active when its
-variance is at least a tenth of the leading dimension's, with
-posterior probability of at least one half.
+Most of the declines return. This model has a cost. With two factors,
+all 41 ants must respond to habitat along the same two directions. An
+ant with an unusual response to shrub cover, say, would be described
+poorly.
 
-```{r active-factors, fig.asp = 0.5, fig.cap = "Posterior probability that each factor, largest first, is active. The dashed line marks the threshold."}
-af <- active_factors(mod_mgp)
-plot(af)
+`pp_check()` compares the records with those the model expects.
+`incl_autocor = TRUE` uses the factor values estimated for these sites:
+
+```{r check, fig.cap = "Observed trap records (bars) and those the model expects (line, with a 90% interval), on a square-root scale."}
+pp_check(mod_shared, type = "rootogram", ndraws = 200, incl_autocor = TRUE) +
+  labs(x = "Catches holding the species, of 20")
 ```
 
-```{r af-numbers, include = FALSE}
-n_active <- sum(af$per_factor$is_active)
+The model reproduces the many absences and the small peak at 20.
+
+## Fitted canopy responses of six ants
+
+```{r curves, fig.asp = 0.7, fig.cap = "Expected trap records along canopy cover at average bare ground and shrub cover, with 95% credible intervals. Points are the 30 sites. Each panel has its own vertical scale."}
+six <- c("Iridomyrmex.rufoniger", "Iridomyrmex.bicknelli",
+         "Monomorium.rothsteini", "Aphaenogaster.longiceps",
+         "Camponotus.nigriceps", "Iridomyrmex.purpureus")
+canopy_axis <- scale_x_continuous("Canopy cover (%)",
+                                  labels = \(x) 10 * x)
+
+conditional_effects(mod_shared, "Canopy.cover", series = six,
+                    points = TRUE)[[1]] + canopy_axis
 ```
 
-In this fit, `r n_active` of the 6 factors are active, against the 2
-the earlier models fixed.
+*I. rufoniger* had 14 records at the most lightly shaded site and one or
+none at the sites with more than 12% cover. *A. longiceps* had 20
+records at two shaded sites and none at two others, hence its wide
+interval.
 
-## Summary
+The curve for the meat ant, *I. purpureus*, is misleading. The model
+gives it a clear gain. Two sites with moderate canopy produce that gain.
+The three most shaded sites had one record or none. The model fits a
+straight line on the logit scale, which cannot rise and then fall. I
+would not report that meat ants gain from canopy.
 
-The trait prior and column shrinkage tested two assumptions of the
-first ant community models: independent loadings and two factors.
-Leave-one-out ranked the `r loo_first` prior first, by `r fe_diff` in
-expected log predictive density against a standard error of
-`r fe_se`. Given a ceiling of 6 factors, the shrinkage prior kept
-`r n_active` active, against the 2 the first models assumed. Each
-extension is one argument to a single `jsdgam()` call, as are the
-environmental slopes that gave all 41 species a canopy response from
-three covariates.
+## The community along the canopy gradient
 
-## Where to next
+`community()` adds the species up at each point of a gradient. Give it
+species traits and it averages them over the community, weighting each
+species by its expected records. Here the trait is whether an ant is an
+*Iridomyrmex*. The average is then the proportion of records that belong
+to the genus:
 
-Each function used here has a help page, such as `?jsdgam`,
-`?lv_axis` or `?ordinate`, with its arguments and output.
-`how_to_cite()` writes a methods paragraph for a fitted model, naming
-the architecture it used. `jsdgam()` also takes a phylogeny through
-`phylo`, trait-mediated environmental responses through
-`trait_slopes` and imperfect detection through the `occ()`, `nmix()`
-and `distsamp()` families.
+```{r community, cache = TRUE, dependson = "mod-shared"}
+genus <- data.frame(
+  Iridomyrmex = as.numeric(startsWith(names(ants), "Iridomyrmex")),
+  row.names = names(ants)
+)
+along_canopy <- community(
+  mod_shared, traits = genus,
+  newdata = datagrid(model = mod_shared,
+                     Canopy.cover = seq(0, 1.6, by = 0.2))
+)
+```
 
-Related articles:
+```{r richness, fig.cap = "Expected number of the 41 species trapped at a site, with 20%, 40%, 60% and 80% credible intervals."}
+plot(along_canopy) + canopy_axis
+```
 
-- [Dynamic factor models](dfm.html)
-  give the factors dynamics over time.
-- [N-mixture models](nmix.html)
-  cover the closure-unit families that `occ()` belongs to.
-- [Distance sampling](distance.html)
-  fits `jsdgam()` to a bird community counted by distance band.
-- [mvgam overview](mvgam_overview.html)
-  introduces the observation and trend formulas.
+```{r diversity, fig.asp = 0.45, fig.cap = "Two measures of diversity (Hill numbers) and the proportion of records that belong to Iridomyrmex, with the same intervals."}
+plot(along_canopy, type = "diversity") + canopy_axis
+```
+
+The model expects about one species fewer under the densest canopy, with
+enough uncertainty that there may be no loss at all. The
+proportion of records that belong to *Iridomyrmex* falls from about
+27% to about 17%.
+
+The ordination shows which ants go with which sites:
+
+```{r ordination, fig.asp = 0.85, fig.cap = "Biplot of the sites (numbers) and the species loadings (arrows)."}
+ordinate(mod_shared)
+```
+
+Four of the six shaded sites (16, 17, 19 and 20) lie on the left, in the
+direction of *A. longiceps* and *Paraparatrechina* sp. B. Ants of open
+country, such as *I. rufoniger* and *Monomorium rothsteini*, point the
+other way.
+
+## Meat ants and *Iridomyrmex rufoniger*
+
+Meat ants defend food against other ants. Four sites had nine or more
+records of them:
+
+```{r meat-ants}
+ants[ants$Iridomyrmex.purpureus >= 9,
+     c("Iridomyrmex.purpureus", "Iridomyrmex.rufoniger")]
+```
+
+*I. rufoniger* was scarce at all four. Two of them, sites 4 and 10, had
+no canopy. At 18 of the other 22 open sites it was in at least 17 of the
+20 catches.
+
+`residual_cor()` gives the correlations between species that the factors
+imply. Here are those of the meat ant:
+
+```{r associations, fig.asp = 1.1, fig.cap = "Posterior mean correlation of the meat ant with each other species, with 95% credible intervals."}
+plot(residual_cor(mod_shared), series = "Iridomyrmex.purpureus")
+```
+
+These correlations are not evidence of competition. Habitat acts through
+the same loadings that produce them. Two ants with opposite responses to
+canopy will be negatively correlated for that reason alone.
+
+Gibb and Hochuli ([2004](https://doi.org/10.1890/03-0007)) tested the
+idea with an experiment on sandstone outcrops in south-eastern
+Australia. Their survey linked meat ants with several other species.
+When they caged the meat ants out for a year, only other *Iridomyrmex*
+changed in abundance. *I. rufoniger* is therefore the pair here with the
+best claim to competition. The other negative correlations may only
+reflect habitat.
+
+## Ants to expect in a new paddock
+
+Take two untrapped paddocks, one bare of trees and one with 10% canopy.
+Bare ground and shrub cover are average in both. `community()` gives the
+chance of trapping each ant there:
+
+```{r new-paddocks, cache = TRUE, dependson = "mod-shared"}
+paddocks <- datagrid(model = mod_shared, Canopy.cover = c(0, 1))
+presence <- summary(community(mod_shared, newdata = paddocks))$presence
+```
+
+```{r presence}
+subset(presence, species %in% six,
+       select = c(species, Canopy.cover, Q50, Q2.5, Q97.5))
+```
+
+`predict()` gives the number of catches to expect. `process_error = TRUE`
+includes the differences between sites that habitat does not explain:
+
+```{r records}
+rufoniger <- datagrid(model = mod_shared, Canopy.cover = c(0, 1),
+                      species = "Iridomyrmex.rufoniger")
+predict(mod_shared, newdata = rufoniger, process_error = TRUE)
+```
+
+The model is useful for saying which ants are likely to be there. It
+says very little about how widespread each will be. Even for
+*I. rufoniger* in the open paddock, the interval runs from no catches to
+all 20. Three habitat measurements leave most of the difference between
+sites unexplained.
+
+## Limits of this survey
+
+Canopy cover reached only 17% at these sites. The results should not be
+carried over to closed forest. Five of the 30 sites were remnants that
+had never been cleared. The table does not say which. If they are among
+the shaded sites, some of what I have called a canopy effect is an
+effect of site history.
+
+## Other kinds of survey
+
+Presence and absence data use `family = bernoulli()`. Counts of animals
+use `poisson()` or `negbinomial()`. Where a species can be present and
+go undetected, `occ()`, `nmix()` and `distsamp()` model detection
+separately. The [occupancy](occupancy.html) and
+[distance sampling](distance.html) articles fit them to several species.
+The `traits` and `phylo` arguments let similar or related species have
+similar loadings (Heaps and Jermyn
+[2024](https://doi.org/10.1007/s11222-024-10454-0)). For sites visited
+repeatedly, the [dynamic factor](dfm.html) article shows factors that
+change through time.
 
 ## References
 
-Bhattacharya A and Dunson DB (2011). Sparse Bayesian infinite factor
-models. *Biometrika* 98(2), 291-306.
-[doi:10.1093/biomet/asr013](https://doi.org/10.1093/biomet/asr013)
+Gibb H and Hochuli DF (2004). Removal experiment reveals limited effects
+of a behaviorally dominant species on ant assemblages. *Ecology* 85(3),
+648-657.
+[doi:10.1890/03-0007](https://doi.org/10.1890/03-0007)
 
 Gibb H, Stoklosa J, Warton DI, Brown AM, Andrew NR and Cunningham SA
 (2015). Does morphology predict trophic position and habitat use of
@@ -420,12 +348,6 @@ Heaps SE and Jermyn IH (2024). Structured prior distributions for the
 covariance matrix in latent factor models. *Statistics and Computing*
 34, 143.
 [doi:10.1007/s11222-024-10454-0](https://doi.org/10.1007/s11222-024-10454-0)
-
-Ovaskainen O, Tikhonov G, Norberg A, Blanchet FG, Duan L, Dunson D,
-Roslin T and Abrego N (2017). How to make more out of community data?
-A conceptual framework and its implementation as models and software.
-*Ecology Letters* 20(5), 561-576.
-[doi:10.1111/ele.12757](https://doi.org/10.1111/ele.12757)
 
 Warton DI, Blanchet FG, O'Hara RB, Ovaskainen O, Taskinen S, Walker SC
 and Hui FKC (2015). So many variables: joint modeling in community
